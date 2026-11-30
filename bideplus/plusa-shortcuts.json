@@ -19,7 +19,8 @@
             "url": "/#favoritos",
             "color": "#01573C",
             "text_color": "#FFFFFF",
-            "icon": "/icons-bide-rojo/atajos/favoritos.svg"
+            "icon": "/icons-bide-rojo/atajos/favoritos.svg",
+            "personal": true
         },
         {
             "id": "avisos",
@@ -38,7 +39,8 @@
             "url": "/#avisos",
             "color": "#01573C",
             "text_color": "#FFFFFF",
-            "icon": "/icons-bide-rojo/atajos/avisos.svg"
+            "icon": "/icons-bide-rojo/atajos/avisos.svg",
+            "personal": true
         },
         {
             "id": "planificador",
