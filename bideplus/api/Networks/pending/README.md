@@ -15,5 +15,5 @@ Fichas completas de redes que todavía no se pueden publicar. No se cargan: `Cor
 | Tiempo real y avisos de las villavesas | Moventis TCC (operador), por correo | 11/11/2026 | Pendiente |
 
 Para publicar una: mover su ficha a `api/Networks/`, y ejecutar `php scripts/build-database.php --network=<red>`,
-`build-network-map.php`, `build-offline-data.php`, `build-sitemap.php`, `build-networks-js.php`, `build-networks-css.php`
-y `build-404.php`. Sus iconos provisionales ya están en `icons-<red>/`.
+`build-network-map.php`, `build-offline-data.php`, `build-sitemap.php`, `build-networks-js.php`, `build-networks-css.php`,
+`build-404.php` y `build-plusa-shortcuts.php`. Sus iconos provisionales ya están en `icons-<red>/`.

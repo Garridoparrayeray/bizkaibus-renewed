@@ -209,6 +209,50 @@ for slug, net in registry.items():
     if missing:
         failures.append('piezas de la red ' + slug)
 
+# plusa-shortcuts.json: los atajos de Bide+ en Plusa, de scripts/build-plusa-shortcuts.php desde api/Networks. Al día y
+# con el contrato que lee Plusa: una entrada por red, textos en los cuatro idiomas, colores #RRGGBB (el texto, el de
+# .tile en css/style-menu.css) e icono cuadrado de hasta 64 KB.
+fresh_shortcuts = os.path.join(os.environ.get('RUNNER_TEMP') or os.environ.get('TEMP') or '/tmp', 'networks-check-shortcuts.json')
+r = subprocess.run([PHP, ROOT + 'scripts/build-plusa-shortcuts.php', '--output=' + fresh_shortcuts], capture_output=True, text=True)
+stale_shortcuts = r.returncode != 0 or open(fresh_shortcuts, encoding='utf-8').read() != open(ROOT + 'plusa-shortcuts.json', encoding='utf-8').read()
+shortcuts = json.load(open(ROOT + 'plusa-shortcuts.json', encoding='utf-8'))
+tile_rule = re.search(r'^\.tile \{[^}]*?(?:^|\s)color: #([0-9a-fA-F]{3}|[0-9a-fA-F]{6});', open(ROOT + 'css/style-menu.css', encoding='utf-8').read(), re.M)
+tile_text = ''
+if tile_rule:
+    tile_hex = tile_rule.group(1)
+    if len(tile_hex) == 3:
+        tile_hex = ''.join(c * 2 for c in tile_hex)
+    tile_text = '#' + tile_hex.upper()
+contract = []
+if shortcuts.get('version') != 1 or shortcuts.get('app') != 'bide-plus':
+    contract.append('version o app')
+if [s.get('id') for s in shortcuts.get('shortcuts', [])] != list(registry):
+    contract.append('no hay una entrada por red, en el orden del registro')
+for s in shortcuts.get('shortcuts', []):
+    sid = str(s.get('id'))
+    texts_ok = all(set(s.get(k, {})) == {'es', 'eu', 'en', 'fr'} and all(s[k].values()) for k in ('name', 'description'))
+    if not re.fullmatch(r'[a-z0-9-]+', sid) or not texts_ok or max(len(n) for n in s.get('name', {'': ''}).values()) > 30:
+        contract.append(sid + ': id o textos')
+    if s.get('url') != '/?red=' + sid or not all(re.fullmatch(r'#[0-9A-F]{6}', str(s.get(k))) for k in ('color', 'text_color')):
+        contract.append(sid + ': url o colores')
+    if s.get('text_color') != tile_text:
+        contract.append(sid + ': text_color distinto del de .tile en css/style-menu.css')
+    icon = ROOT + str(s.get('icon', '')).lstrip('/')
+    head = b''
+    if os.path.isfile(icon):
+        head = open(icon, 'rb').read(24)
+    square = head[:8] == b'\x89PNG\r\n\x1a\n' and head[16:20] == head[20:24]
+    if not str(s.get('icon', '')).startswith('/') or not square or os.path.getsize(icon) > 65536:
+        contract.append(sid + ': icono que falta, no es un PNG cuadrado o pasa de 64 KB')
+shortcuts_result = 'al día (' + r.stdout.strip() + ')'
+if stale_shortcuts:
+    shortcuts_result = 'desactualizado, ejecuta php scripts/build-plusa-shortcuts.php'
+if contract:
+    shortcuts_result += ' | contrato: ' + '; '.join(contract)
+print('plusa-shortcuts.json:', shortcuts_result)
+if stale_shortcuts or contract:
+    failures.append('plusa-shortcuts.json desactualizado o fuera del contrato')
+
 
 # Seguridad: cabeceras de vercel.json, sin scripts en línea (la CSP los bloquearía) y HTML escapado.
 vercel = json.load(open(ROOT + 'vercel.json', encoding='utf-8'))

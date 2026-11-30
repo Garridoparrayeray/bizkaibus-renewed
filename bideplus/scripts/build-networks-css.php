@@ -36,9 +36,9 @@ $aSwatches = [];
 $aPalettes = [];
 foreach (Networks::all() as $sSlug => $aNetwork) {
     $aBrand = $aNetwork['brand'];
-    $aTiles[] = cssRule('.tile--' . $sSlug, ['--c' => $aBrand['tile_color'] ?? $aBrand['theme_color']]);
+    $aTiles[] = cssRule('.tile--' . $sSlug, ['--c' => Networks::tileColor($aNetwork)]);
     if (Networks::splashLogoPath($aNetwork) !== null) {
-        $aSplashes[] = cssRule('.splash--' . $sSlug, ['background' => $aBrand['tile_color'] ?? $aBrand['theme_color']]);
+        $aSplashes[] = cssRule('.splash--' . $sSlug, ['background' => Networks::tileColor($aNetwork)]);
     }
     if (isset($aBrand['swatch_color'])) {
         $aSwatches[] = cssRule('html.bide .bide-swatch--' . $sSlug, ['background' => $aBrand['swatch_color']]);
