@@ -469,10 +469,11 @@ function bideInfoView(): string
 }
 
 // El pie de Plusa (lib/plusa-footer/, copia sin tocar del de plusa.es): «web», al final de la página en el navegador;
-// «app», al final de Info con la app instalada. Ayuda es Info y Privacidad, el aviso legal (los abre js/bide.js).
+// «app», al final de Info con la app instalada. Ayuda es Info y Privacidad, el aviso legal (los abre js/bide.js). Sus
+// idiomas (langs, bide.plusaLangs: euskera y castellano, o solo el inglés o el francés), como un texto más.
 function bidePlusaFooter(string $sPlacement): string
 {
-    return '<plusa-footer app="' . htmlspecialchars(bideSite()['name']) . '" sector="mobility" privacy="/#privacidad" help="/#info" placement="' . $sPlacement . '"></plusa-footer>';
+    return '<plusa-footer app="' . htmlspecialchars(bideSite()['name']) . '" sector="mobility" privacy="/#privacidad" help="/#info" placement="' . $sPlacement . '" langs="' . htmlspecialchars(\Core\Lang::t('bide.plusaLangs', 'es')) . '" data-i18n-attr="langs:bide.plusaLangs"></plusa-footer>';
 }
 
 /*

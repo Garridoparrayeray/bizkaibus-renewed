@@ -32,23 +32,23 @@ const STYLE = `
     footer {
         background: #141210;
         color: #E9E4DE;
-        padding: 18px 28px;
+        padding: 20px 28px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px 22px;
-        font: 13px/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+        gap: 10px 24px;
+        font: 1rem/1.4 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
-    .app { color: #FFFFFF; font-weight: 800; font-size: 15px; }
-    .links { font-size: 12px; color: #8F877E; }
+    .app { color: #FFFFFF; font-weight: 800; font-size: 1.125rem; }
+    .links { font-size: 0.875rem; color: #A8A097; }
     .product { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-    .brand { display: inline-flex; align-items: center; gap: 6px; color: #FFFFFF; font-weight: 800; font-size: 15px; text-decoration: none; }
+    .brand { display: inline-flex; align-items: center; gap: 6px; color: #FFFFFF; font-weight: 800; font-size: 1.125rem; text-decoration: none; }
     a { color: #A8A097; text-decoration: none; }
     a:hover { color: #FFFFFF; text-decoration: underline; }
     a:focus-visible { color: #FFFFFF; outline: 2px solid #FF7A1A; outline-offset: 2px; }
     /* Estrecho (móvil o panel de Info): nombre, «producto de» y enlaces, uno por línea */
     @container (max-width: 600px) {
-        footer { flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 18px; }
+        footer { flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 18px; }
         .product { margin-left: 0; order: 1; }
         .links { order: 2; }
     }
@@ -115,7 +115,7 @@ function markSvg(sector) {
         }
         return PIECE_OFF;
     };
-    return `<svg width="18" height="18" viewBox="0 0 512 512" aria-hidden="true"><g transform="rotate(-8 256 256)">`
+    return `<svg width="20" height="20" viewBox="0 0 512 512" aria-hidden="true"><g transform="rotate(-8 256 256)">`
         + `<rect x="204" y="46" width="104" height="148" rx="4" fill="${lit('business')}"/>`
         + `<rect x="318" y="204" width="148" height="104" rx="4" fill="${lit('energy')}"/>`
         + `<rect x="204" y="318" width="104" height="148" rx="4" fill="${lit('hospitality')}"/>`
