@@ -3,6 +3,101 @@
     "app": "bide-plus",
     "shortcuts": [
         {
+            "id": "favoritos",
+            "name": {
+                "es": "Tus favoritos",
+                "eu": "Zure gogokoak",
+                "en": "Your favourites",
+                "fr": "Vos favoris"
+            },
+            "description": {
+                "es": "Busca una parada o línea y guárdala para verla aquí.",
+                "eu": "Bilatu parada edo linea bat eta gorde hemen ikusteko.",
+                "en": "Search for a stop or line and save it to see it here.",
+                "fr": "Cherchez un arrêt ou une ligne et enregistrez-le pour le voir ici."
+            },
+            "url": "/#favoritos",
+            "color": "#01573C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bide-rojo/atajos/favoritos.svg"
+        },
+        {
+            "id": "avisos",
+            "name": {
+                "es": "Avisos de tus favoritos",
+                "eu": "Zure gogokoen abisuak",
+                "en": "Alerts for your favourites",
+                "fr": "Alertes de vos favoris"
+            },
+            "description": {
+                "es": "Incidencias de mis líneas",
+                "eu": "Nire lineen intzidentziak",
+                "en": "Disruptions on my lines",
+                "fr": "Perturbations de mes lignes"
+            },
+            "url": "/#avisos",
+            "color": "#01573C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bide-rojo/atajos/avisos.svg"
+        },
+        {
+            "id": "planificador",
+            "name": {
+                "es": "¿A dónde vas?",
+                "eu": "Nora zoaz?",
+                "en": "Where are you going?",
+                "fr": "Où allez-vous ?"
+            },
+            "description": {
+                "es": "Cómo llegar",
+                "eu": "Nola iritsi",
+                "en": "Get there",
+                "fr": "Itinéraire"
+            },
+            "url": "/#planificador",
+            "color": "#01573C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bide-rojo/atajos/planificador.svg"
+        },
+        {
+            "id": "mapa",
+            "name": {
+                "es": "Mapa de la red",
+                "eu": "Sarearen mapa",
+                "en": "Network map",
+                "fr": "Plan du réseau"
+            },
+            "description": {
+                "es": "Todas las líneas, sus paradas y transbordos",
+                "eu": "Linea guztiak, haien geltokiak eta aldaketak",
+                "en": "Every line, its stops and transfers",
+                "fr": "Toutes les lignes, leurs arrêts et leurs correspondances"
+            },
+            "url": "/mapa",
+            "color": "#01573C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bide-rojo/atajos/mapa.svg"
+        },
+        {
+            "id": "estado",
+            "name": {
+                "es": "Estado de las redes",
+                "eu": "Sareen egoera",
+                "en": "Network status",
+                "fr": "État des réseaux"
+            },
+            "description": {
+                "es": "Qué va en directo ahora en cada red",
+                "eu": "Zer dabilen zuzenean orain sare bakoitzean",
+                "en": "What is running live on each network now",
+                "fr": "Ce qui circule en direct en ce moment sur chaque réseau"
+            },
+            "url": "/estado",
+            "color": "#01573C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bide-rojo/atajos/estado.svg"
+        },
+        {
             "id": "bus",
             "name": {
                 "es": "Bizkaibus+",

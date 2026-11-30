@@ -2,7 +2,6 @@
 // «¿A dónde vas?» del inicio: la tarjeta con origen y destino (sugerencias debajo de cada campo), las opciones debajo
 // («Cómo llegar»), la hoja de filtros y la pantalla del viaje elegido. Lo mueve js/route/main.js con el planificador.
 $sFiltersIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7H20M7 12H17M10 17H14"/></svg>';
-$sSwapIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4V20M12 8L8 4L4 8M16 20V4M20 16L16 20L12 16"/></svg>';
 $sHomeNetworks = implode(',', \Core\Networks::defaultFavorites());
 ?>
         <form class="planner" aria-labelledby="planner-title" novalidate data-planner-card data-planner-screens data-home-networks="<?= htmlspecialchars($sHomeNetworks) ?>">
@@ -25,7 +24,7 @@ $sHomeNetworks = implode(',', \Core\Networks::defaultFavorites());
                     </div>
                     <p id="to-error" class="planner-error" role="alert" hidden></p>
                     <ul id="to-list" class="planner-suggestions" role="listbox" data-i18n-attr="aria-label:route.toList" hidden></ul>
-                    <button type="button" class="planner-swap" data-planner-swap data-i18n-attr="aria-label:menu.planner.swap" aria-label="Intercambiar origen y destino"><?= $sSwapIcon ?></button>
+                    <button type="button" class="planner-swap" data-planner-swap data-i18n-attr="aria-label:menu.planner.swap" aria-label="Intercambiar origen y destino"><?= BIDE_ICONS['intercambiar'] ?></button>
                 </div>
                 <fieldset class="planner-when">
                     <legend class="bide-visually-hidden" data-i18n="menu.planner.when">Cuándo</legend>

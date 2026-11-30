@@ -1,28 +1,45 @@
 <?php
 
-// Genera plusa-shortcuts.json: los atajos que Plusa (plusa.es, el lanzador de las apps «+») enseña de Bide+, uno por
-// red de api/Networks, con el nombre, el texto, el color y el icono de su ficha en el inicio.
-// Uso: php scripts/build-plusa-shortcuts.php [--output=ruta]
+// Genera plusa-shortcuts.json: los atajos que Plusa (plusa.es, el lanzador de las apps «+») enseña de Bide+. Primero
+// sus funciones (FUNCTIONS), con su pictograma de la app pasado a un icono en icons-bide-rojo/atajos/, y después una
+// por red de api/Networks, con el nombre, el texto, el color y el icono de su ficha en el inicio.
+// Uso: php scripts/build-plusa-shortcuts.php [--output=ruta del JSON] [--icons=carpeta de los iconos de las funciones]
 
 declare(strict_types=1);
 
 require __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/../api/Views/bide-components.php';
 
 use Core\Lang;
 use Core\Networks;
 
 // Cómo conoce Plusa a Bide+.
 const APP_ID = 'bide-plus';
-// El texto de las fichas va en blanco sobre su color (.tile de css/style-menu.css; tests/static-checks.py lo compara).
+// El texto va en blanco sobre su color, como en las fichas (.tile de css/style-menu.css) y en el verde de Bide+.
 const TEXT_COLOR = '#FFFFFF';
 // Lo que Plusa admite en cada atajo.
 const MAX_NAME_LENGTH = 30;
 const MAX_ICON_BYTES = 65536;
+// Las funciones, delante de las redes: la dirección que abre esa pantalla (en la web y con la app instalada), las
+// claves de js/i18n.js de su nombre y su texto y su pictograma de BIDE_ICONS. tests/static-checks.py vigila las
+// direcciones.
+const FUNCTIONS = [
+    'favoritos' => ['/#favoritos', 'app.favorites.title', 'app.favorites.empty', 'favoritos'],
+    'avisos' => ['/#avisos', 'bide.alerts.title', 'app.myLinesIncidents', 'avisos'],
+    'planificador' => ['/#planificador', 'menu.planner.title', 'route.title', 'intercambiar'],
+    'mapa' => ['/mapa', 'map.title', 'map.subtitle', 'mapa'],
+    'estado' => ['/estado', 'status.title', 'status.subtitle', 'estado'],
+];
+const FUNCTION_ICONS = '/icons-bide-rojo/atajos/';
 
-$aOptions = getopt('', ['output:']);
+$aOptions = getopt('', ['output:', 'icons:']);
 $sOutput = __DIR__ . '/../plusa-shortcuts.json';
 if (isset($aOptions['output'])) {
     $sOutput = $aOptions['output'];
+}
+$sIconsDir = __DIR__ . '/..' . FUNCTION_ICONS;
+if (isset($aOptions['icons'])) {
+    $sIconsDir = rtrim($aOptions['icons'], '/\\') . '/';
 }
 
 function hexColor(string $sColor): string
@@ -48,8 +65,17 @@ function tileIcon(array $aNetwork): string
     return $sPath;
 }
 
-// Un texto de la ficha en cada idioma de Bide+.
-function texts(array $aNetwork, string $sKey): array
+// El pictograma de una función como icono cuadrado: el SVG de la app tal cual, del color del texto sobre el de fondo.
+function functionIcon(string $sSvg, string $sBackground): string
+{
+    $sMark = str_replace([' aria-hidden="true"', 'currentColor'], ['', TEXT_COLOR], $sSvg);
+    $sMark = preg_replace('/^<svg /', '<svg x="40" y="40" width="112" height="112" ', $sMark, 1);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">'
+        . '<rect width="192" height="192" fill="' . $sBackground . '"/>' . $sMark . "</svg>\n";
+}
+
+// Un texto de la ficha de una red en cada idioma de Bide+.
+function networkTexts(array $aNetwork, string $sKey): array
 {
     $aTexts = [];
     foreach (Lang::LANGS as $sLang) {
@@ -58,28 +84,54 @@ function texts(array $aNetwork, string $sKey): array
     return $aTexts;
 }
 
-$aShortcuts = [];
-foreach (Networks::all() as $sSlug => $aNetwork) {
-    $aNames = texts($aNetwork, 'name');
+// Un texto de la interfaz (js/i18n.js) en cada idioma de Bide+.
+function interfaceTexts(string $sKey): array
+{
+    $aTexts = [];
+    foreach (Lang::LANGS as $sLang) {
+        $aTexts[$sLang] = Lang::t($sKey, $sLang);
+    }
+    return $aTexts;
+}
+
+// El atajo, si su id y sus nombres caben en lo que admite Plusa.
+function shortcut(string $sId, array $aNames, array $aDescriptions, string $sUrl, string $sColor, string $sIcon): array
+{
+    if (!preg_match('/^[a-z0-9-]+$/', $sId)) {
+        throw new InvalidArgumentException('Id que no vale: ' . $sId);
+    }
     foreach ($aNames as $sName) {
         if ($sName === '' || mb_strlen($sName) > MAX_NAME_LENGTH) {
-            throw new LengthException($sSlug . ': nombre vacío o de más de ' . MAX_NAME_LENGTH . ' caracteres');
+            throw new LengthException($sId . ': nombre vacío o de más de ' . MAX_NAME_LENGTH . ' caracteres');
         }
     }
-    if (!preg_match('/^[a-z0-9-]+$/', $sSlug)) {
-        throw new InvalidArgumentException('Red con un nombre interno que no vale de id: ' . $sSlug);
-    }
-    $aShortcuts[] = [
-        'id' => $sSlug,
+    return [
+        'id' => $sId,
         'name' => $aNames,
-        'description' => texts($aNetwork, 'tile'),
-        'url' => '/?red=' . $sSlug,
-        'color' => hexColor(Networks::tileColor($aNetwork)),
+        'description' => $aDescriptions,
+        'url' => $sUrl,
+        'color' => hexColor($sColor),
         'text_color' => TEXT_COLOR,
-        'icon' => tileIcon($aNetwork),
+        'icon' => $sIcon,
     ];
+}
+
+$aShortcuts = [];
+if (!is_dir($sIconsDir)) {
+    mkdir($sIconsDir, 0777, true);
+}
+$sGreen = hexColor(bideSite()['brand_color']);
+foreach (FUNCTIONS as $sId => [$sUrl, $sNameKey, $sDescriptionKey, $sPictogram]) {
+    file_put_contents($sIconsDir . $sId . '.svg', functionIcon(BIDE_ICONS[$sPictogram], $sGreen));
+    $sIcon = FUNCTION_ICONS . $sId . '.svg';
+    $aShortcuts[] = shortcut($sId, interfaceTexts($sNameKey), interfaceTexts($sDescriptionKey), $sUrl, $sGreen, $sIcon);
+}
+foreach (Networks::all() as $sSlug => $aNetwork) {
+    $aNames = networkTexts($aNetwork, 'name');
+    $sUrl = '/?red=' . $sSlug;
+    $aShortcuts[] = shortcut($sSlug, $aNames, networkTexts($aNetwork, 'tile'), $sUrl, Networks::tileColor($aNetwork), tileIcon($aNetwork));
 }
 
 $aJson = ['version' => 1, 'app' => APP_ID, 'shortcuts' => $aShortcuts];
 file_put_contents($sOutput, json_encode($aJson, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
-echo 'plusa-shortcuts.json: ' . count($aShortcuts) . " redes\n";
+echo 'plusa-shortcuts.json: ' . count(FUNCTIONS) . ' funciones y ' . (count($aShortcuts) - count(FUNCTIONS)) . " redes\n";
