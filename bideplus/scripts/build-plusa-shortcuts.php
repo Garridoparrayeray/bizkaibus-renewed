@@ -20,15 +20,15 @@ const TEXT_COLOR = '#FFFFFF';
 // Lo que Plusa admite en cada atajo.
 const MAX_NAME_LENGTH = 30;
 const MAX_ICON_BYTES = 65536;
-// Las funciones, delante de las redes: la dirección que abre esa pantalla (en la web y con la app instalada), las
-// claves de js/i18n.js de su nombre y su texto y su pictograma de BIDE_ICONS. tests/static-checks.py vigila las
-// direcciones.
+// Las funciones, delante de las redes: dirección (en la web y con la app instalada), claves de js/i18n.js de nombre y
+// texto, pictograma de BIDE_ICONS y si enseña lo guardado en el móvil (personal: en iPhone, Plusa no lo ofrece porque
+// lo abre fuera de la app instalada). tests/static-checks.py vigila las direcciones.
 const FUNCTIONS = [
-    'favoritos' => ['/#favoritos', 'app.favorites.title', 'app.favorites.empty', 'favoritos'],
-    'avisos' => ['/#avisos', 'bide.alerts.title', 'app.myLinesIncidents', 'avisos'],
-    'planificador' => ['/#planificador', 'menu.planner.title', 'route.title', 'intercambiar'],
-    'mapa' => ['/mapa', 'map.title', 'map.subtitle', 'mapa'],
-    'estado' => ['/estado', 'status.title', 'status.subtitle', 'estado'],
+    'favoritos' => ['/#favoritos', 'app.favorites.title', 'app.favorites.empty', 'favoritos', true],
+    'avisos' => ['/#avisos', 'bide.alerts.title', 'app.myLinesIncidents', 'avisos', true],
+    'planificador' => ['/#planificador', 'menu.planner.title', 'route.title', 'intercambiar', false],
+    'mapa' => ['/mapa', 'map.title', 'map.subtitle', 'mapa', false],
+    'estado' => ['/estado', 'status.title', 'status.subtitle', 'estado', false],
 ];
 const FUNCTION_ICONS = '/icons-bide-rojo/atajos/';
 
@@ -95,7 +95,7 @@ function interfaceTexts(string $sKey): array
 }
 
 // El atajo, si su id y sus nombres caben en lo que admite Plusa.
-function shortcut(string $sId, array $aNames, array $aDescriptions, string $sUrl, string $sColor, string $sIcon): array
+function shortcut(string $sId, array $aNames, array $aDescriptions, string $sUrl, string $sColor, string $sIcon, bool $bPersonal = false): array
 {
     if (!preg_match('/^[a-z0-9-]+$/', $sId)) {
         throw new InvalidArgumentException('Id que no vale: ' . $sId);
@@ -105,7 +105,7 @@ function shortcut(string $sId, array $aNames, array $aDescriptions, string $sUrl
             throw new LengthException($sId . ': nombre vacío o de más de ' . MAX_NAME_LENGTH . ' caracteres');
         }
     }
-    return [
+    $aShortcut = [
         'id' => $sId,
         'name' => $aNames,
         'description' => $aDescriptions,
@@ -114,6 +114,10 @@ function shortcut(string $sId, array $aNames, array $aDescriptions, string $sUrl
         'text_color' => TEXT_COLOR,
         'icon' => $sIcon,
     ];
+    if ($bPersonal) {
+        $aShortcut['personal'] = true;
+    }
+    return $aShortcut;
 }
 
 $aShortcuts = [];
@@ -121,10 +125,10 @@ if (!is_dir($sIconsDir)) {
     mkdir($sIconsDir, 0777, true);
 }
 $sGreen = hexColor(bideSite()['brand_color']);
-foreach (FUNCTIONS as $sId => [$sUrl, $sNameKey, $sDescriptionKey, $sPictogram]) {
+foreach (FUNCTIONS as $sId => [$sUrl, $sNameKey, $sDescriptionKey, $sPictogram, $bPersonal]) {
     file_put_contents($sIconsDir . $sId . '.svg', functionIcon(BIDE_ICONS[$sPictogram], $sGreen));
     $sIcon = FUNCTION_ICONS . $sId . '.svg';
-    $aShortcuts[] = shortcut($sId, interfaceTexts($sNameKey), interfaceTexts($sDescriptionKey), $sUrl, $sGreen, $sIcon);
+    $aShortcuts[] = shortcut($sId, interfaceTexts($sNameKey), interfaceTexts($sDescriptionKey), $sUrl, $sGreen, $sIcon, $bPersonal);
 }
 foreach (Networks::all() as $sSlug => $aNetwork) {
     $aNames = networkTexts($aNetwork, 'name');
