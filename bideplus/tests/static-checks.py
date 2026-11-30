@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import urllib.parse
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')).replace('\\', '/') + '/'
 PHP = os.environ.get('PHP_PATH') or shutil.which('php') or 'C:/xampp/php/php.exe'
@@ -209,41 +210,102 @@ for slug, net in registry.items():
     if missing:
         failures.append('piezas de la red ' + slug)
 
-# plusa-shortcuts.json: los atajos de Bide+ en Plusa, de scripts/build-plusa-shortcuts.php desde api/Networks. Al día y
-# con el contrato que lee Plusa: una entrada por red, textos en los cuatro idiomas, colores #RRGGBB (el texto, el de
-# .tile en css/style-menu.css) e icono cuadrado de hasta 64 KB.
-fresh_shortcuts = os.path.join(os.environ.get('RUNNER_TEMP') or os.environ.get('TEMP') or '/tmp', 'networks-check-shortcuts.json')
-r = subprocess.run([PHP, ROOT + 'scripts/build-plusa-shortcuts.php', '--output=' + fresh_shortcuts], capture_output=True, text=True)
+# plusa-shortcuts.json: los atajos de Bide+ en Plusa, de scripts/build-plusa-shortcuts.php (con los iconos de sus
+# funciones, en icons-bide-rojo/atajos/). Al día y con el contrato que lee Plusa: las funciones delante y una entrada por
+# red, textos en los cuatro idiomas, direcciones de la app que abren algo, colores #RRGGBB e icono cuadrado de 64 KB.
+def css_hex(value):
+    if len(value) == 3:
+        value = ''.join(c * 2 for c in value)
+    return '#' + value.upper()
+
+
+def luminance(color):
+    channels = []
+    for start in (1, 3, 5):
+        channel = int(color[start:start + 2], 16) / 255
+        if channel <= 0.03928:
+            channels.append(channel / 12.92)
+        else:
+            channels.append(((channel + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+
+
+def contrast(first, second):
+    light, dark = sorted((luminance(first), luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+check_dir = os.path.join(os.environ.get('RUNNER_TEMP') or os.environ.get('TEMP') or '/tmp', 'shortcuts-check')
+fresh_shortcuts = os.path.join(check_dir, 'plusa-shortcuts.json')
+fresh_icons = os.path.join(check_dir, 'atajos')
+shutil.rmtree(check_dir, ignore_errors=True)
+os.makedirs(fresh_icons)
+r = subprocess.run([PHP, ROOT + 'scripts/build-plusa-shortcuts.php', '--output=' + fresh_shortcuts, '--icons=' + fresh_icons], capture_output=True, text=True)
 stale_shortcuts = r.returncode != 0 or open(fresh_shortcuts, encoding='utf-8').read() != open(ROOT + 'plusa-shortcuts.json', encoding='utf-8').read()
+kept_icons = ROOT + 'icons-bide-rojo/atajos/'
+stale_shortcuts = stale_shortcuts or not os.path.isdir(kept_icons) or sorted(os.listdir(fresh_icons)) != sorted(os.listdir(kept_icons))
+for name in os.listdir(fresh_icons):
+    stale_shortcuts = stale_shortcuts or open(os.path.join(fresh_icons, name), encoding='utf-8').read() != open(kept_icons + name, encoding='utf-8').read()
 shortcuts = json.load(open(ROOT + 'plusa-shortcuts.json', encoding='utf-8'))
 tile_rule = re.search(r'^\.tile \{[^}]*?(?:^|\s)color: #([0-9a-fA-F]{3}|[0-9a-fA-F]{6});', open(ROOT + 'css/style-menu.css', encoding='utf-8').read(), re.M)
 tile_text = ''
 if tile_rule:
-    tile_hex = tile_rule.group(1)
-    if len(tile_hex) == 3:
-        tile_hex = ''.join(c * 2 for c in tile_hex)
-    tile_text = '#' + tile_hex.upper()
+    tile_text = css_hex(tile_rule.group(1))
+bide_green = css_hex(re.search(r'--bide-green: #([0-9a-fA-F]{6});', open(ROOT + 'css/style-networks.css', encoding='utf-8').read()).group(1))
+# Lo que abre algo en Bide+: una página (Core\PagePath) y, en el inicio, una vista de js/bide.js, el aviso legal o la
+# tarjeta del planificador (js/route/main.js) tras «#», o una red con ?red=.
+bide_js = open(ROOT + 'js/bide.js', encoding='utf-8').read() + open(ROOT + 'js/route/main.js', encoding='utf-8').read()
+link_hashes = set(re.findall(r"'([a-z-]+)'", re.search(r'const VIEWS = \[([^\]]*)\]', bide_js).group(1)))
+link_hashes |= set(re.findall(r"const (?:LEGAL_LINK|PLANNER_HASH) = '([a-z-]+)'", bide_js))
+items = shortcuts.get('shortcuts', [])
+page_paths = sorted({urllib.parse.urlsplit(str(s.get('url'))).path for s in items})
+page_check = "require '" + ROOT + "api/Core/PagePath.php'; echo json_encode(array_map(fn($p) => Core\\PagePath::canonical($p), json_decode(stream_get_contents(STDIN), true)));"
+canonical = json.loads(subprocess.run([PHP, '-r', page_check], input=json.dumps(page_paths), capture_output=True, text=True).stdout)
+pages = {path for path, canonical_path in zip(page_paths, canonical) if path == canonical_path}
+
+
+def opens_something(url):
+    parts = urllib.parse.urlsplit(url)
+    query = urllib.parse.parse_qs(parts.query)
+    if parts.scheme or parts.netloc or parts.path not in pages:
+        return False
+    if parts.fragment and (parts.path != '/' or parts.fragment not in link_hashes):
+        return False
+    return set(query) <= {'red'} and all(red in registry for red in query.get('red', []))
+
+
 contract = []
 if shortcuts.get('version') != 1 or shortcuts.get('app') != 'bide-plus':
     contract.append('version o app')
-if [s.get('id') for s in shortcuts.get('shortcuts', [])] != list(registry):
-    contract.append('no hay una entrada por red, en el orden del registro')
-for s in shortcuts.get('shortcuts', []):
+ids = [str(s.get('id')) for s in items]
+functions = ids[:len(ids) - len(registry)]
+if ids[len(functions):] != list(registry) or not functions or len(set(ids)) != len(ids):
+    contract.append('faltan las funciones delante, una entrada por red en el orden del registro o hay ids repetidos')
+for s in items:
     sid = str(s.get('id'))
+    url = str(s.get('url'))
     texts_ok = all(set(s.get(k, {})) == {'es', 'eu', 'en', 'fr'} and all(s[k].values()) for k in ('name', 'description'))
     if not re.fullmatch(r'[a-z0-9-]+', sid) or not texts_ok or max(len(n) for n in s.get('name', {'': ''}).values()) > 30:
         contract.append(sid + ': id o textos')
-    if s.get('url') != '/?red=' + sid or not all(re.fullmatch(r'#[0-9A-F]{6}', str(s.get(k))) for k in ('color', 'text_color')):
-        contract.append(sid + ': url o colores')
-    if s.get('text_color') != tile_text:
-        contract.append(sid + ': text_color distinto del de .tile en css/style-menu.css')
-    icon = ROOT + str(s.get('icon', '')).lstrip('/')
-    head = b''
-    if os.path.isfile(icon):
-        head = open(icon, 'rb').read(24)
-    square = head[:8] == b'\x89PNG\r\n\x1a\n' and head[16:20] == head[20:24]
-    if not str(s.get('icon', '')).startswith('/') or not square or os.path.getsize(icon) > 65536:
-        contract.append(sid + ': icono que falta, no es un PNG cuadrado o pasa de 64 KB')
+    if not opens_something(url):
+        contract.append(sid + ': dirección que no abre nada en Bide+ (' + url + ')')
+    colors_ok = all(re.fullmatch(r'#[0-9A-F]{6}', str(s.get(k))) for k in ('color', 'text_color'))
+    if not colors_ok:
+        contract.append(sid + ': colores que no son #RRGGBB')
+    elif sid in functions and (s['color'] != bide_green or contrast(s['color'], s['text_color']) < 4.5):
+        contract.append(sid + ': no va en el verde de Bide+ o su texto no llega al contraste AA (4,5:1)')
+    elif sid not in functions and (url != '/?red=' + sid or s['text_color'] != tile_text):
+        contract.append(sid + ': url o color del texto distintos de su ficha (.tile en css/style-menu.css)')
+    icon_path = str(s.get('icon', ''))
+    data = b''
+    if icon_path.startswith('/') and os.path.isfile(ROOT + icon_path.lstrip('/')):
+        data = open(ROOT + icon_path.lstrip('/'), 'rb').read()
+    png_square = data[:8] == b'\x89PNG\r\n\x1a\n' and data[16:20] == data[20:24]
+    svg_text = data.decode('utf-8', 'replace')
+    svg_box = re.match(r'<svg [^>]*viewBox="0 0 (\d+) (\d+)"', svg_text)
+    svg_square = bool(svg_box) and svg_box.group(1) == svg_box.group(2) and not re.search(r'<script|href=|url\(', svg_text, re.I)
+    if not (png_square or svg_square) or len(data) > 65536:
+        contract.append(sid + ': icono que falta, no es un PNG o SVG cuadrado (sin scripts ni enlaces) o pasa de 64 KB')
 shortcuts_result = 'al día (' + r.stdout.strip() + ')'
 if stale_shortcuts:
     shortcuts_result = 'desactualizado, ejecuta php scripts/build-plusa-shortcuts.php'

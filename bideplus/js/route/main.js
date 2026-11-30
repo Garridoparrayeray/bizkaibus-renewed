@@ -21,6 +21,8 @@ const POSITION_MAX_AGE_MS = 60000;
 // Lo que se espera al directo antes de enseñar las opciones; si tarda más, se enseñan y se repintan cuando llegue.
 const LIVE_WAIT_MS = 2500;
 const LINK_HASH = /^v\d+\./;
+// La dirección de la tarjeta (/#planificador), como /#info o /#favoritos para sus vistas: la usa el atajo de Plusa.
+const PLANNER_HASH = 'planificador';
 
 const app = {
     started: false, manifest: null, networks: new Map(), slugs: [], stopKeys: new Set(), hubs: null,
@@ -514,6 +516,10 @@ const restore = async () => {
         await openReceived(sHash);
         return;
     }
+    if (sHash === PLANNER_HASH) {
+        openPlanner();
+        return;
+    }
     if (!parsed.query && !parsed.start) {
         return;
     }
@@ -552,9 +558,21 @@ const reopenTrip = async (chosen) => {
     }
 };
 
+// /#planificador, al abrir o desde un enlace de la página: el destino listo para escribir (al enfocarlo arranca el
+// planificador) y la dirección sin él, como al cerrar una vista.
+const openPlanner = () => {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    byId('to-input').focus();
+};
+
 window.addEventListener('popstate', (event) => {
     if (!(event.state && event.state.routeTrip)) {
         closeTrip();
+    }
+});
+window.addEventListener('hashchange', () => {
+    if (location.hash === '#' + PLANNER_HASH) {
+        openPlanner();
     }
 });
 
