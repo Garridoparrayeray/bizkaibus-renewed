@@ -7,6 +7,8 @@
         APPS[slug] = { name: BideNetworks.name(slug), storageKey: BideNetworks.get(slug).favoritesKey };
     });
     const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info'];
+    // El aviso legal también tiene dirección (/#privacidad), como las vistas: la usa el pie de Plusa.
+    const LEGAL_LINK = 'privacidad';
     const INSTALL_DISMISS_KEY = 'bide_install_dismissed';
     const INSTALL_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
     // Con Avisos abierto, las incidencias se renuevan solas (el CDN guarda cada consulta un minuto).
@@ -389,13 +391,38 @@
         dialog.close();
     }
 
+    // En las páginas de línea, parada y red, el aviso legal llega aparte (js/deferred.js): entra antes de abrirse.
+    function openLegal() {
+        if (typeof BideDeferred !== 'undefined') BideDeferred.ensure();
+        document.getElementById('legal-panel').showModal();
+    }
+
+    // Un enlace a /#info, /#ajustes… o /#privacidad (los del pie de Plusa, en su shadow DOM): lo que abre, para abrirlo
+    // aquí mismo, como sus botones. Con Ctrl, Mayús o Alt sigue siendo un enlace normal.
+    function linkedView(e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return '';
+        const link = e.composedPath().find((node) => node instanceof HTMLAnchorElement);
+        if (!link || link.origin !== location.origin || link.pathname !== '/' || link.search) return '';
+        const target = link.hash.slice(1);
+        if (target === LEGAL_LINK || VIEWS.includes(target)) return target;
+        return '';
+    }
+
+    function openLinkedView(e, target) {
+        e.preventDefault();
+        if (target === LEGAL_LINK) openLegal();
+        else if (target !== currentView) showView(target, true);
+    }
+
     document.addEventListener('click', (e) => {
         const tab = e.target.closest('[data-bide-tab]');
         const dialog = e.target.closest('dialog[open]');
-        if (tab && dialog) selectTabFromDialog(dialog, tab.getAttribute('data-bide-tab'));
+        const linked = linkedView(e);
+        if (linked) openLinkedView(e, linked);
+        else if (tab && dialog) selectTabFromDialog(dialog, tab.getAttribute('data-bide-tab'));
         else if (tab) selectTab(tab.getAttribute('data-bide-tab'));
         else if (e.target.closest('[data-bide-close]')) closeView();
-        else if (e.target.closest('[data-bide-legal]')) document.getElementById('legal-panel').showModal();
+        else if (e.target.closest('[data-bide-legal]')) openLegal();
         else if (e.target.closest('[data-bide-menu-open]')) document.getElementById('bide-menu-sheet').showModal();
         else if (e.target.closest('[data-bide-menu-close]') || e.target.id === 'bide-menu-sheet') dialog.close();
     });
@@ -467,5 +494,10 @@
         showView(initialView, false);
     } else {
         setActiveTab(null);
+    }
+    // Abierto por su dirección (/#privacidad): el aviso legal, y la dirección se queda sin él, como al cerrar una vista.
+    if (initialView === LEGAL_LINK) {
+        history.replaceState(history.state, '', location.pathname + location.search);
+        openLegal();
     }
 })();
