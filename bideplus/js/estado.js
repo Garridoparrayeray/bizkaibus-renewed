@@ -79,4 +79,9 @@
     });
     refresh();
     setInterval(refresh, REFRESH_MS);
+    // Otro idioma elegido (el aviso de js/lang-offer.js): la página cambia sin recargar, como el inicio y las apps.
+    window.addEventListener('bide:lang', () => {
+        I18n.applyTranslations(document);
+        refresh();
+    });
 })();
