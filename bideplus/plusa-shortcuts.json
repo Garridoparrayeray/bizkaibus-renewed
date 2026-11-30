@@ -1,0 +1,310 @@
+{
+    "version": 1,
+    "app": "bide-plus",
+    "shortcuts": [
+        {
+            "id": "bus",
+            "name": {
+                "es": "Bizkaibus+",
+                "eu": "Bizkaibus+",
+                "en": "Bizkaibus+",
+                "fr": "Bizkaibus+"
+            },
+            "description": {
+                "es": "Horarios y tiempo real",
+                "eu": "Ordutegiak eta zuzenekoa",
+                "en": "Timetables and real time",
+                "fr": "Horaires et temps réel"
+            },
+            "url": "/?red=bus",
+            "color": "#0B6E4C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-pro/icon-192.png"
+        },
+        {
+            "id": "metro",
+            "name": {
+                "es": "Metro+",
+                "eu": "Metro+",
+                "en": "Metro+",
+                "fr": "Metro+"
+            },
+            "description": {
+                "es": "Metro Bilbao",
+                "eu": "Bilboko Metroa",
+                "en": "Metro Bilbao",
+                "fr": "Metro Bilbao"
+            },
+            "url": "/?red=metro",
+            "color": "#C8102E",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-metro/icon-192.png"
+        },
+        {
+            "id": "euskotren",
+            "name": {
+                "es": "Euskotren+",
+                "eu": "Euskotren+",
+                "en": "Euskotren+",
+                "fr": "Euskotren+"
+            },
+            "description": {
+                "es": "Horarios",
+                "eu": "Ordutegiak",
+                "en": "Timetables",
+                "fr": "Horaires"
+            },
+            "url": "/?red=euskotren",
+            "color": "#003F8C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-euskotren/icon-192.png"
+        },
+        {
+            "id": "renfe",
+            "name": {
+                "es": "Renfe Cercanías+",
+                "eu": "Renfe Aldiriak+",
+                "en": "Renfe Cercanías+",
+                "fr": "Renfe Cercanías+"
+            },
+            "description": {
+                "es": "Cercanías en Bilbao y Donostia",
+                "eu": "Bilbo eta Donostiako aldiriak",
+                "en": "Commuter trains in Bilbao and Donostia",
+                "fr": "Trains de banlieue à Bilbao et Donostia"
+            },
+            "url": "/?red=renfe",
+            "color": "#74349A",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-renfe/icon-192.png"
+        },
+        {
+            "id": "lurraldebus",
+            "name": {
+                "es": "Lurraldebus+",
+                "eu": "Lurraldebus+",
+                "en": "Lurraldebus+",
+                "fr": "Lurraldebus+"
+            },
+            "description": {
+                "es": "Autobuses de Gipuzkoa",
+                "eu": "Gipuzkoako autobusak",
+                "en": "Gipuzkoa buses",
+                "fr": "Bus du Gipuzkoa"
+            },
+            "url": "/?red=lurraldebus",
+            "color": "#2A9AB2",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-lurraldebus/icon-192.png"
+        },
+        {
+            "id": "tranvia-bilbao",
+            "name": {
+                "es": "Tranvía Bilbao+",
+                "eu": "Tranbia Bilbo+",
+                "en": "Tranvía Bilbao+",
+                "fr": "Tranvía Bilbao+"
+            },
+            "description": {
+                "es": "Horarios y tiempo real",
+                "eu": "Ordutegiak eta zuzenekoa",
+                "en": "Timetables and real time",
+                "fr": "Horaires et temps réel"
+            },
+            "url": "/?red=tranvia-bilbao",
+            "color": "#4EB848",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-tranvia-bilbao/icon-192.png"
+        },
+        {
+            "id": "tranvia-vitoria",
+            "name": {
+                "es": "Tranvía Vitoria+",
+                "eu": "Tranbia Gasteiz+",
+                "en": "Tranvía Vitoria+",
+                "fr": "Tranvía Vitoria+"
+            },
+            "description": {
+                "es": "Horarios y tiempo real",
+                "eu": "Ordutegiak eta zuzenekoa",
+                "en": "Timetables and real time",
+                "fr": "Horaires et temps réel"
+            },
+            "url": "/?red=tranvia-vitoria",
+            "color": "#60AE27",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-tranvia-vitoria/icon-192.png"
+        },
+        {
+            "id": "bilbobus",
+            "name": {
+                "es": "Bilbobus+",
+                "eu": "Bilbobus+",
+                "en": "Bilbobus+",
+                "fr": "Bilbobus+"
+            },
+            "description": {
+                "es": "Autobuses de Bilbao",
+                "eu": "Bilboko autobusak",
+                "en": "Bilbao buses",
+                "fr": "Bus de Bilbao"
+            },
+            "url": "/?red=bilbobus",
+            "color": "#C0362C",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bilbobus/icon-192.png"
+        },
+        {
+            "id": "tuvisa",
+            "name": {
+                "es": "Tuvisa+",
+                "eu": "Tuvisa+",
+                "en": "Tuvisa+",
+                "fr": "Tuvisa+"
+            },
+            "description": {
+                "es": "Autobuses de Vitoria-Gasteiz",
+                "eu": "Gasteizko autobusak",
+                "en": "Vitoria-Gasteiz buses",
+                "fr": "Bus de Vitoria-Gasteiz"
+            },
+            "url": "/?red=tuvisa",
+            "color": "#00796B",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-tuvisa/icon-192.png"
+        },
+        {
+            "id": "dbus",
+            "name": {
+                "es": "Dbus+",
+                "eu": "Dbus+",
+                "en": "Dbus+",
+                "fr": "Dbus+"
+            },
+            "description": {
+                "es": "Autobuses de Donostia",
+                "eu": "Donostiako autobusak",
+                "en": "Donostia buses",
+                "fr": "Bus de Donostia"
+            },
+            "url": "/?red=dbus",
+            "color": "#0141AD",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-dbus/icon-192.png"
+        },
+        {
+            "id": "alavabus",
+            "name": {
+                "es": "Álavabus+",
+                "eu": "Álavabus+",
+                "en": "Álavabus+",
+                "fr": "Álavabus+"
+            },
+            "description": {
+                "es": "Autobuses de Álava",
+                "eu": "Arabako autobusak",
+                "en": "Álava buses",
+                "fr": "Bus d’Álava"
+            },
+            "url": "/?red=alavabus",
+            "color": "#A8034F",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-alavabus/icon-192.png"
+        },
+        {
+            "id": "launion",
+            "name": {
+                "es": "La Unión+",
+                "eu": "La Unión+",
+                "en": "La Unión+",
+                "fr": "La Unión+"
+            },
+            "description": {
+                "es": "Autobuses Bilbao - Vitoria",
+                "eu": "Bilbo - Gasteiz autobusak",
+                "en": "Bilbao - Vitoria buses",
+                "fr": "Bus Bilbao - Vitoria"
+            },
+            "url": "/?red=launion",
+            "color": "#30609D",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-launion/icon-192.png"
+        },
+        {
+            "id": "renfe-ld",
+            "name": {
+                "es": "Renfe LD+",
+                "eu": "Renfe LD+",
+                "en": "Renfe LD+",
+                "fr": "Renfe LD+"
+            },
+            "description": {
+                "es": "Larga y media distancia en Euskadi y Navarra",
+                "eu": "Distantzia luzeko eta ertaineko trenak Euskadin eta Nafarroan",
+                "en": "Long and medium distance trains in the Basque Country and Navarre",
+                "fr": "Longue et moyenne distance en Euskadi et en Navarre"
+            },
+            "url": "/?red=renfe-ld",
+            "color": "#74349A",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-renfe-ld/icon-192.png"
+        },
+        {
+            "id": "txiktxak",
+            "name": {
+                "es": "Txik Txak+",
+                "eu": "Txik Txak+",
+                "en": "Txik Txak+",
+                "fr": "Txik Txak+"
+            },
+            "description": {
+                "es": "Autobuses de Iparralde",
+                "eu": "Iparraldeko autobusak",
+                "en": "Buses in the Northern Basque Country",
+                "fr": "Bus d’Iparralde"
+            },
+            "url": "/?red=txiktxak",
+            "color": "#268991",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-txiktxak/icon-192.png"
+        },
+        {
+            "id": "sncf",
+            "name": {
+                "es": "SNCF+",
+                "eu": "SNCF+",
+                "en": "SNCF+",
+                "fr": "SNCF+"
+            },
+            "description": {
+                "es": "Trenes de Iparralde",
+                "eu": "Iparraldeko trenak",
+                "en": "Trains in the Northern Basque Country",
+                "fr": "Trains d’Iparralde"
+            },
+            "url": "/?red=sncf",
+            "color": "#0C131F",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-sncf/icon-192.png"
+        },
+        {
+            "id": "villavesas",
+            "name": {
+                "es": "Villavesas+",
+                "eu": "Villavesas+",
+                "en": "Villavesas+",
+                "fr": "Villavesas+"
+            },
+            "description": {
+                "es": "Autobuses de Pamplona",
+                "eu": "Iruñeko autobusak",
+                "en": "Pamplona buses",
+                "fr": "Bus de Pampelune"
+            },
+            "url": "/?red=villavesas",
+            "color": "#0A7A3E",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-villavesas/icon-192.png"
+        }
+    ]
+}
