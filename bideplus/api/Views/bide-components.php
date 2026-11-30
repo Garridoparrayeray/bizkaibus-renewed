@@ -465,7 +465,14 @@ function bideInfoView(): string
     $sHtml .= bideUpcoming();
     $sHtml .= bideChangelog();
     $sHtml .= '<button type="button" class="bide-card bide-card-link" data-bide-legal><span data-i18n="app.legalNotice">Aviso legal y privacidad</span>' . BIDE_ICONS['next'] . '</button>';
-    return $sHtml . '</div></section>';
+    return $sHtml . '</div>' . bidePlusaFooter('app') . '</section>';
+}
+
+// El pie de Plusa (lib/plusa-footer/, copia sin tocar del de plusa.es): «web», al final de la página en el navegador;
+// «app», al final de Info con la app instalada. Ayuda es Info y Privacidad, el aviso legal (los abre js/bide.js).
+function bidePlusaFooter(string $sPlacement): string
+{
+    return '<plusa-footer app="' . htmlspecialchars(bideSite()['name']) . '" sector="mobility" privacy="/#privacidad" help="/#info" placement="' . $sPlacement . '"></plusa-footer>';
 }
 
 /*

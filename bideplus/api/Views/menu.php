@@ -227,6 +227,7 @@ $aJsonLd = [
         <?= bideAppsLinks() ?>
         <?= bideFooterAuthor('<button type="button" class="bide-footer-legal" data-bide-legal data-i18n="app.legalNotice">Aviso legal y privacidad</button>') ?>
     </footer>
+    <?= bidePlusaFooter('web') ?>
 <?= bideTabbar() ?>
 <?php require __DIR__ . '/legal.php'; ?>
     <script src="/js/menu.js" defer></script>
@@ -241,5 +242,6 @@ $aJsonLd = [
     <script src="/js/bide-info.js" defer></script>
     <script type="module" src="/js/settings.js"></script>
     <script type="module" src="/js/route/main.js"></script>
+    <script type="module" src="/lib/plusa-footer/plusa-footer.js"></script>
 </body>
 </html>

@@ -1274,6 +1274,23 @@ html.bide .bide-footer-legal {
     cursor: pointer;
 }
 
+/* ===== Pie de Plusa (lib/plusa-footer/plusa-footer.js) ===== */
+/* En la web es lo último de la página: lleva el margen inferior de iOS, con el fondo del pie */
+plusa-footer[placement="web"] {
+    padding-bottom: env(safe-area-inset-bottom);
+    background: #141210;
+}
+html.bide body.page-menu > plusa-footer {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+}
+/* Instalada, al final de Info, como una tarjeta más */
+html.bide .bide-view > plusa-footer {
+    max-width: 1000px;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
 /* ===== Página de cada app ===== */
 html.bide body.page-app .app-footer {
     display: grid;
