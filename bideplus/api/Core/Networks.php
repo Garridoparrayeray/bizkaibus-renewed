@@ -124,6 +124,15 @@ class Networks
         return $aNetwork['texts'][$sLang][$sKey] ?? $aNetwork['texts']['es'][$sKey] ?? '';
     }
 
+    // El color de la ficha de la red en el inicio (y del fondo de su pantalla de carga): el suyo o, sin él, el de la app.
+    public static function tileColor(array $aNetwork): string
+    {
+        if (isset($aNetwork['brand']['tile_color'])) {
+            return $aNetwork['brand']['tile_color'];
+        }
+        return $aNetwork['brand']['theme_color'];
+    }
+
     // Los nombres de las apps en el idioma pedido, en el orden del menú, como «A+, B+ y C+» ($sAnd, la «y»): las
     // listas de las preguntas frecuentes (APP_LISTS). Salen del registro: una red nueva entra sola.
     public static function appList(string $sLang, string $sAnd, string $sList = 'net.apps'): string
