@@ -69,6 +69,7 @@ $aPrecision = [
     <script src="/js/networks.js"></script>
     <script src="/js/estado.js" defer></script>
     <script src="/js/lang-offer.js" defer></script>
+    <script type="module" src="/lib/plusa-footer/plusa-footer.js"></script>
     <script type="application/ld+json"><?= json_encode($aJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body class="page-status">
@@ -130,5 +131,6 @@ $aPrecision = [
 
         <p class="status-foot" data-i18n="status.foot">Con los datos abiertos de cada operador, cada minuto. Bide+ es un proyecto independiente, sin relación con los operadores.</p>
     </main>
+    <?= bidePlusaFooter('web') ?>
 </body>
 </html>

@@ -49,6 +49,7 @@ const SHELL_FILES = [
     '/lib/leaflet-1.9.4/images/marker-icon-2x.png',
     '/lib/leaflet-1.9.4/images/marker-shadow.png',
     '/lib/protomaps-leaflet/protomaps-leaflet.js',
+    '/lib/plusa-footer/plusa-footer.js',
     '/js/api.js',
     '/js/offline.js',
     '/js/bide-info.js',

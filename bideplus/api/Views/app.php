@@ -317,6 +317,7 @@ if ($aContent['type'] === 'line') {
         <?= bideAppsLinks() ?>
         <?= bideFooterAuthor('<button id="legal-open" class="legal-open" type="button" data-i18n="app.legalNotice">Aviso legal y privacidad</button>') ?>
     </footer>
+    <?= bidePlusaFooter('web') ?>
 
 <?= bideTabbar() ?>
 
@@ -381,6 +382,7 @@ if ($aContent['type'] === 'line') {
     <script defer src="/js/planner-link.js"></script>
     <script type="module" src="/js/app/main.js"></script>
     <script type="module" src="/js/settings.js"></script>
+    <script type="module" src="/lib/plusa-footer/plusa-footer.js"></script>
     <script defer src="/js/bide.js"></script>
     <script defer src="/js/bide-info.js"></script>
     <script defer src="/js/sw-register.js"></script>
