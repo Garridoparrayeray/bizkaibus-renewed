@@ -377,8 +377,8 @@ jobs:
             echo "::error::La portada no lleva X-Robots-Tag noindex"
             FALLOS=1
           fi
-          if ! curl -s "$SITIO/robots.txt" | grep -qx 'Disallow: /'; then
-            echo "::error::robots.txt no dice Disallow: /"
+          if curl -s "$SITIO/robots.txt" | grep -qx 'Disallow: /'; then
+            echo "::error::robots.txt bloquea todo: Google no vería el noindex y dejaría indexada la prueba"
             FALLOS=1
           fi
           CODE=$(curl -s -o /dev/null -w '%{http_code}' "$SITIO/sitemap.xml")
