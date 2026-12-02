@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       aceptar_planificador:
-        description: 'Aceptar el planificador aunque tarde más que el de producción (un recorte real de horarios)'
+        description: 'Aceptar el planificador aunque tarde más que el de producción (un recorte real de horarios) o tenga consultas fijas sin pasar'
         type: boolean
         default: false
 
@@ -252,9 +252,15 @@ jobs:
           if [ "$ACEPTAR" = true ]; then
             ANTES=""
           fi
-          php bideplus/tests/planner-check.php \
+          if ! php bideplus/tests/planner-check.php \
             --data="$RUNNER_TEMP/plan/planificador/build/data" --engine=bideplus/engine/planner \
-            --except="$REDES_RESERVADAS" --previous="$ANTES" --out="$RUNNER_TEMP/plan/resultados.json"
+            --except="$REDES_RESERVADAS" --previous="$ANTES" --out="$RUNNER_TEMP/plan/resultados.json"; then
+            if [ "$ACEPTAR" != true ]; then
+              exit 1
+            fi
+            echo "::warning::Hay consultas fijas del planificador que no pasan: se despliega igual porque se aceptó el planificador"
+            echo "### Consultas fijas del planificador sin pasar: aceptadas a mano" >> "$GITHUB_STEP_SUMMARY"
+          fi
           python3 .github/scripts/publicar-planificador.py "$RUNNER_TEMP/plan/planificador" bideplus
           echo "### Planificador de la prueba: $(du -sh bideplus/planificador | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
 
