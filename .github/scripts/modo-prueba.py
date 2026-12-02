@@ -19,7 +19,8 @@ GOOGLE_LINE = ('    <meta name="google-site-verification" '
 GOOGLE_FILES = ('api/Views/menu.php', 'api/Views/app.php')
 INSIGHTS_LINE = '    <script defer src="/_vercel/insights/script.js"></script>\n'
 READ_COMMANDS = ('GET', 'MGET', 'HGET', 'HMGET', 'HGETALL', 'HSCAN', 'SCARD', 'SISMEMBER', 'SMEMBERS', 'EXISTS', 'TTL')
-NO_ROBOTS = 'User-agent: *\nDisallow: /\n'
+# Rastreable a propósito: con «Disallow: /» Google no llega a ver el noindex y deja indexado lo que ya tenía.
+NO_ROBOTS = 'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /pantalla/\n'
 SEO_FILES = ('sitemap-index.xml', 'llms.txt')
 SEO_DIRS = ('sitemaps',)
 
