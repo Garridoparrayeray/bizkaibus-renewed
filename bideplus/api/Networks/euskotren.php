@@ -164,8 +164,8 @@ return [
             'calendar' => 'euskadi', 'territory' => null, 'municipality' => null,
             'fallback' => ['networks' => ['dbus', 'bilbobus', 'alavabus'], 'quorum' => 2],
         ],
-        'source' => 'https://nap.transportes.gob.es/api/Fichero/download/1263',
-        'fallback_source' => 'https://opendata.euskadi.eus/transport/moveuskadi/euskotren/gtfs_euskotren.zip',
+        'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/euskotren/gtfs_euskotren.zip',
+        'fallback_source' => 'https://nap.transportes.gob.es/api/Fichero/download/1263',
         'agency_id' => 'ES:Euskotren:Operator:EUS_Tren:',
         // Ids de línea que Euskotren cambió el 19-11-2026 (E1, y la E2 que pasó a T1): los favoritos y enlaces viejos
         // llevan a la de ahora. Los cambios de después los ve solo la construcción, con la base de ayer.
