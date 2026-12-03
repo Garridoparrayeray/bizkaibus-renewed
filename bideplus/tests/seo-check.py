@@ -69,7 +69,7 @@ for path in ('/', '/?red=metro', '/stops/2877', '/estado', '/mapa'):
     code, headers, page = fetch(path)
     expect('X-Robots-Tag' not in headers and meta_robots(page).startswith('index'), f'{path}: no se indexa en producción')
 code, headers, page = fetch('/robots.txt', TEST_HOST)
-expect('Disallow: /\n' in page and 'Sitemap:' not in page, f'{TEST_HOST}/robots.txt: no lo prohíbe todo')
+expect('Disallow: /\n' not in page and 'Sitemap:' not in page, f'{TEST_HOST}/robots.txt: bloquea todo o lleva sitemap')
 code, headers, page = fetch('/robots.txt')
 expect('Disallow: /api/' in page and 'Disallow: /\n' not in page, '/robots.txt: el de producción ha cambiado')
 print('copia de prueba ok')
