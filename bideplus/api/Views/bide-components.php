@@ -144,7 +144,7 @@ function bideUpcoming(): string
 {
     $sHtml = '<section class="bide-card bide-upcoming"><h3 data-i18n="bide.upcoming.title">Próximamente</h3>';
     $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.local.title">Redes locales</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
-    $sHtml .= '<p data-i18n="bide.upcoming.local.text">Los autobuses urbanos de Euskadi llegarán a Bide+, cada uno con su logo y su «+».</p>';
+    $sHtml .= '<p data-i18n="bide.upcoming.local.text">Los autobuses urbanos de Euskal Herria llegarán a Bide+, cada uno con su logo y su «+».</p>';
     $sHtml .= '<ul class="bide-upcoming-list">';
     $sHtml .= '<li data-i18n="bide.upcoming.local.1">Se activan por paquetes de comarca o red a red.</li>';
     $sHtml .= '<li data-i18n="bide.upcoming.local.2">El funicular de Artxanda y el Puente Bizkaia (Puente Colgante), con su horario.</li>';
