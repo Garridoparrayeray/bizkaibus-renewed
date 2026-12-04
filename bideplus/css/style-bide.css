@@ -1113,6 +1113,12 @@ html.bide .bide-data {
     html.bide .bide-data dd {
         margin: 0;
     }
+    html.bide .bide-data summary {
+        cursor: pointer;
+    }
+    html.bide .bide-data details[open] summary {
+        margin-bottom: 4px;
+    }
 
 /* Versión nueva de la app */
 html.bide .bide-update-badge {
@@ -2214,3 +2220,31 @@ html.bide dialog.bide-menu-sheet {
             color: var(--bide-green);
             stroke-width: 2.25;
         }
+
+/* Investigación: los trabajos de Zenodo, un desplegable por trabajo */
+html.bide .bide-research .bide-faq-item > summary {
+    padding: 20px 0 12px;
+}
+html.bide .bide-research .bide-faq-item[open] > summary {
+    padding-bottom: 6px;
+}
+html.bide .bide-research-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 10px;
+    color: var(--bide-muted);
+    font-size: calc(14px * var(--text-scale, 1));
+}
+html.bide .bide-research-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 6px 0 14px;
+}
+    html.bide .bide-research-links .bide-button {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+    }
