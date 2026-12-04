@@ -37,7 +37,7 @@
         return window.I18n.t(key, vars);
     }
 
-    function readFavorites() {
+    function readSaved() {
         let saved = null;
         try {
             saved = JSON.parse(localStorage.getItem(KEY));
@@ -48,15 +48,25 @@
         if (!Array.isArray(saved)) {
             saved = (favList.getAttribute('data-default') || '').split(',');
         }
-        // Las locales, solo con su comarca activada.
         return saved.filter(function (slug) {
-            return order.includes(slug) && BideNetworks.isActive(slug);
+            return order.includes(slug);
         });
     }
 
+    // Las locales, solo con su comarca activada.
+    function readFavorites() {
+        return readSaved().filter(function (slug) {
+            return BideNetworks.isActive(slug);
+        });
+    }
+
+    // Las de comarcas desactivadas siguen guardadas detrás: vuelven a salir al activarlas.
     function saveFavorites(favorites) {
+        const parked = readSaved().filter(function (slug) {
+            return !BideNetworks.isActive(slug);
+        });
         try {
-            localStorage.setItem(KEY, JSON.stringify(favorites));
+            localStorage.setItem(KEY, JSON.stringify(favorites.concat(parked)));
         } catch (e) {
             return;
         }

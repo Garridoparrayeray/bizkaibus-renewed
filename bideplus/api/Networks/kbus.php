@@ -7,10 +7,9 @@ return [
     'order' => 18,
     'db' => 'kbus',
     'kind' => 'bus',
-    // Su comarca (api/Config/local-packs.php) y su pueblo, para Ajustes › Redes locales y el inicio.
+    // Su comarca (api/Config/local-packs.php), para Ajustes › Redes locales y el inicio; su pueblo, en texts (town).
     'local' => [
         'pack' => 'ezkerraldea',
-        'town' => 'Barakaldo',
     ],
     'added' => '2026-12-04',
     'brand' => [
@@ -37,6 +36,7 @@ return [
         'es' => [
             'liveSource' => 'Kbus',
             'name' => 'Kbus+',
+            'town' => 'Barakaldo',
             'tile' => 'Autobuses de Barakaldo',
             'switcher' => 'Horarios y tiempo real de Kbus en Barakaldo',
             'subtitle' => 'Horarios y tiempo real de Kbus',
@@ -49,6 +49,7 @@ return [
         'eu' => [
             'liveSource' => 'Kbusek',
             'name' => 'Kbus+',
+            'town' => 'Barakaldo',
             'tile' => 'Barakaldoko autobusak',
             'switcher' => 'Kbusen ordutegiak eta denbora errealean Barakaldon',
             'subtitle' => 'Kbusen ordutegiak eta denbora errealean',
@@ -62,6 +63,7 @@ return [
         'en' => [
             'liveSource' => 'Kbus',
             'name' => 'Kbus+',
+            'town' => 'Barakaldo',
             'tile' => 'Barakaldo buses',
             'switcher' => 'Kbus timetables and real time in Barakaldo',
             'subtitle' => 'Kbus timetables and real time',
@@ -75,6 +77,7 @@ return [
         'fr' => [
             'liveSource' => 'Kbus',
             'name' => 'Kbus+',
+            'town' => 'Barakaldo',
             'tile' => 'Bus de Barakaldo',
             'switcher' => 'Horaires et temps réel de Kbus à Barakaldo',
             'subtitle' => 'Horaires et temps réel de Kbus',
