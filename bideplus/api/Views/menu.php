@@ -195,12 +195,35 @@ $aJsonLd = [
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
             </button>
             <ul class="tiles" id="tiles-rest" hidden></ul>
-            <button type="button" id="nets-local" class="nets-all nets-local" aria-expanded="false" aria-controls="tiles-local" disabled>
-                <span><strong data-i18n="menu.nets.local">Redes locales</strong><span data-i18n="menu.nets.localText">Los autobuses urbanos de tu pueblo</span></span>
-                <span class="planner-soon" id="nets-local-soon" data-i18n="bide.upcoming.title">Próximamente</span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg>
-            </button>
             <ul class="tiles" id="tiles-local" hidden></ul>
+<?php
+// Redes locales: las comarcas activadas en Ajustes › Redes locales, una fila de fichas por comarca con el color de la
+// comarca. Sin ninguna, solo el título y «Añadir». Lo enseña y lo oculta js/menu-favorites.js.
+$aLocalPacks = \Core\Networks::localPacks();
+if ($aLocalPacks !== []): ?>
+            <section class="locals" id="locals" aria-labelledby="locals-title">
+                <div class="nets-head">
+                    <h2 id="locals-title" data-i18n="menu.nets.local">Redes locales</h2>
+                    <button type="button" class="nets-edit" id="locals-manage" data-bide-tab="locales" data-i18n="menu.locals.manage" hidden>Gestionar</button>
+                </div>
+                <p class="nets-hint locals-empty" id="locals-empty" data-i18n="menu.locals.empty">Activa la comarca de tu pueblo y tendrás aquí sus autobuses urbanos, también sin conexión.</p>
+                <div class="locals-chips" role="group" data-i18n-attr="aria-label:menu.locals.packs" aria-label="Tus comarcas">
+<?php foreach ($aLocalPacks as $sPackId => $aPack): ?>
+                    <button type="button" class="locals-chip bide-pack--<?= $sPackId ?>" data-locals-chip="<?= $sPackId ?>" aria-pressed="false" data-i18n="pack.<?= $sPackId ?>.name" hidden><?= htmlspecialchars($aPack['names']['es']) ?></button>
+<?php endforeach; ?>
+                    <button type="button" class="locals-add" data-bide-tab="locales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="menu.locals.add">Añadir</span></button>
+                </div>
+<?php foreach ($aLocalPacks as $sPackId => $aPack): ?>
+                <ul class="locals-row bide-pack--<?= $sPackId ?>" data-locals-row="<?= $sPackId ?>" hidden>
+<?php foreach ($aPack['networks'] as $sSlug => $sTown):
+    $sName = \Core\Networks::text(\Core\Networks::get($sSlug), 'name');
+    $sInitial = mb_substr($sName, 0, 1); ?>
+                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-mark" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span><?= htmlspecialchars($sTown) ?></span></span></a></li>
+<?php endforeach; ?>
+                </ul>
+<?php endforeach; ?>
+            </section>
+<?php endif; ?>
             <div class="menu-links">
                 <a class="menu-map-link" href="/mapa"><?= BIDE_ICONS['mapa'] ?><span><strong data-i18n="map.title">Mapa de la red</strong><span data-i18n="map.subtitle">Todas las líneas, sus paradas y transbordos</span></span><?= BIDE_ICONS['next'] ?></a>
                 <a class="menu-map-link" href="/estado"><?= BIDE_ICONS['estado'] ?><span><strong data-i18n="status.title">Estado de las redes</strong><span data-i18n="status.subtitle">Qué va en directo ahora en cada red</span></span><?= BIDE_ICONS['next'] ?></a>
