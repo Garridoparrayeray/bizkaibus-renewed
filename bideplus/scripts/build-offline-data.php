@@ -48,7 +48,8 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     $aData = offlineDisplayNames(buildOfflineNetwork($sSlug, $aNetwork), $aNetwork);
     $sJson = json_encode($aData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     file_put_contents("$sOut/$sSlug.json", $sJson);
-    $aIndex[] = ['slug' => $sSlug, 'bytes' => \strlen($sJson), 'generated' => $aData['generated']];
+    // lines: cuántas líneas tiene (Ajustes › Redes locales lo enseña en cada red).
+    $aIndex[] = ['slug' => $sSlug, 'bytes' => \strlen($sJson), 'generated' => $aData['generated'], 'lines' => \count($aData['lines'])];
     printf("  %s: %d viajes, %d recorridos, %d horas estimadas, %.0f KB\n", $sSlug, \count($aData['trips']), \count($aData['patterns']), \count($aData['estimates']), \strlen($sJson) / 1024);
 }
 file_put_contents("$sOut/index.json", json_encode(['format' => OFFLINE_FORMAT, 'networks' => $aIndex], JSON_UNESCAPED_SLASHES));

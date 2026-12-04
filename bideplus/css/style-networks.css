@@ -54,6 +54,15 @@
 .tile--villavesas {
     --c: #0A7A3E;
 }
+.tile--kbus {
+    --c: #C85A12;
+}
+.tile--erandio {
+    --c: #7A5230;
+}
+.tile--lejoan {
+    --c: #245C4A;
+}
 
 /* ===== Fondo de la pantalla de carga de las redes con logo propio ===== */
 .splash--lurraldebus {
@@ -132,6 +141,15 @@ html.bide .bide-swatch--sncf {
 }
 html.bide .bide-swatch--villavesas {
     background: #0A7A3E;
+}
+html.bide .bide-swatch--kbus {
+    background: #C85A12;
+}
+html.bide .bide-swatch--erandio {
+    background: #7A5230;
+}
+html.bide .bide-swatch--lejoan {
+    background: #245C4A;
 }
 
 /* ===== Paleta de la app de cada red ===== */
@@ -299,4 +317,45 @@ html.is-villavesas {
     --text: #1d2420;
     --text-secondary: #59625d;
     --backdrop: rgba(1, 12, 6, .5);
+}
+html.is-kbus {
+    --bg: #f4f0ee;
+    --border: #dfd8d4;
+    --primary: #C85A12;
+    --primary-light: #e6b594;
+    --primary-dark: #7c380b;
+    --primary-tint: #fbf2ec;
+    --text: #28221d;
+    --text-secondary: #68605a;
+    --backdrop: rgba(20, 9, 2, .5);
+}
+html.is-erandio {
+    --bg: #f1f0ef;
+    --border: #dad7d5;
+    --primary: #7A5230;
+    --primary-light: #c3b1a2;
+    --primary-dark: #4c331e;
+    --primary-tint: #f4f1ee;
+    --text: #24211f;
+    --text-secondary: #625f5c;
+    --backdrop: rgba(12, 8, 5, .5);
+}
+html.is-lejoan {
+    --bg: #eff0f0;
+    --border: #d5d8d7;
+    --primary: #245C4A;
+    --primary-light: #9cb6ae;
+    --primary-dark: #16392e;
+    --primary-tint: #edf2f1;
+    --text: #1e2221;
+    --text-secondary: #5b605e;
+    --backdrop: rgba(4, 9, 7, .5);
+}
+
+/* ===== Color de cada comarca de redes locales ===== */
+.bide-pack--ezkerraldea {
+    --pack: #7E3428;
+}
+.bide-pack--eskuinaldea {
+    --pack: #245C4A;
 }
