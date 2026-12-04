@@ -143,13 +143,12 @@ function bideChangelogEntry(array $aEntry): string
 function bideUpcoming(): string
 {
     $sHtml = '<section class="bide-card bide-upcoming"><h3 data-i18n="bide.upcoming.title">Próximamente</h3>';
-    $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.live.title">Modo en directo</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
-    $sHtml .= '<p data-i18n="bide.upcoming.live.text">Bide+ no solo te dice cómo llegar: te acompaña durante todo el viaje, con el dato del operador.</p>';
+    $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.local.title">Redes locales</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
+    $sHtml .= '<p data-i18n="bide.upcoming.local.text">Los autobuses urbanos de Euskadi llegarán a Bide+, cada uno con su logo y su «+».</p>';
     $sHtml .= '<ul class="bide-upcoming-list">';
-    $sHtml .= '<li data-i18n="bide.upcoming.live.1">Tu tren o tu bus moviéndose parada a parada, con lo que falta para el transbordo y la hora de llegada.</li>';
-    $sHtml .= '<li data-i18n="bide.upcoming.live.2">Un aviso cuando toca salir de casa y otro cuando toca prepararse para bajar. Es opcional.</li>';
-    $sHtml .= '<li data-i18n="bide.upcoming.live.3">Si hay un retraso o pierdes un transbordo, otra forma de llegar al momento.</li>';
-    $sHtml .= '<li data-i18n="bide.upcoming.live.4">El coste del viaje según los transportes que elijas.</li>';
+    $sHtml .= '<li data-i18n="bide.upcoming.local.1">Se activan por paquetes de comarca o red a red.</li>';
+    $sHtml .= '<li data-i18n="bide.upcoming.local.2">El funicular de Artxanda y el Puente Bizkaia (Puente Colgante), con su horario.</li>';
+    $sHtml .= '<li data-i18n="bide.upcoming.local.3">Horario oficial de cada red; el tiempo real, solo donde el operador lo publique.</li>';
     $sHtml .= '</ul></section>';
     return $sHtml;
 }
@@ -391,8 +390,8 @@ function bideSources(): string
 }
 
 // Lo que publica cada operador, cómo calcula Bide+ sus llegadas y sus límites: dataPublished, dataMethod y dataLimits
-// de cada ficha (api/Networks). Una red sin esos textos no sale. Info y Estado de las redes.
-function bideNetworkData(): string
+// de cada ficha (api/Networks). Una red sin esos textos no sale. Info (una red por desplegable) y Estado de las redes.
+function bideNetworkData(bool $bFold = false): string
 {
     $aLabels = [
         'dataPublished' => ['bide.data.published', 'Publica'],
@@ -404,12 +403,21 @@ function bideNetworkData(): string
         if (\Core\Networks::text($aNetwork, 'dataPublished') === '') {
             continue;
         }
-        $sHtml .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong><dl>';
+        $sName = '<strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong>';
+        if ($bFold) {
+            $sHtml .= '<li><details><summary>' . $sName . '</summary><dl>';
+        } else {
+            $sHtml .= '<li>' . $sName . '<dl>';
+        }
         foreach ($aLabels as $sKey => [$sLabelKey, $sLabel]) {
             $sHtml .= '<dt data-i18n="' . $sLabelKey . '">' . $sLabel . '</dt>';
             $sHtml .= '<dd data-i18n="net.' . $sSlug . '.' . $sKey . '">' . htmlspecialchars(\Core\Networks::text($aNetwork, $sKey)) . '</dd>';
         }
-        $sHtml .= '</dl></li>';
+        if ($bFold) {
+            $sHtml .= '</dl></details></li>';
+        } else {
+            $sHtml .= '</dl></li>';
+        }
     }
     return $sHtml . '</ul>';
 }
@@ -462,7 +470,7 @@ function bideInfoView(): string
     $sHtml .= bideFaq();
     $sHtml .= bideFeedback();
     $sHtml .= bideSources();
-    $sHtml .= '<section class="bide-card bide-data-card"><h3 data-i18n="bide.data.title">Los datos de cada red</h3>' . bideNetworkDataLead('bide-note') . bideNetworkData() . '</section>';
+    $sHtml .= '<section class="bide-card bide-data-card"><h3 data-i18n="bide.data.title">Los datos de cada red</h3>' . bideNetworkDataLead('bide-note') . bideNetworkData(true) . '</section>';
     $sHtml .= '<section class="bide-card bide-author"><h3><span data-i18n="app.madeBy">Hecho por</span> ' . htmlspecialchars(bideSite()['author']) . '</h3><p class="bide-links">' . bideAuthorLinks() . '</p></section>';
     $sHtml .= bideUpcoming();
     $sHtml .= bideChangelog();
