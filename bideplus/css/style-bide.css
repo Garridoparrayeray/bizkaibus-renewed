@@ -972,6 +972,12 @@ html.bide .bide-data {
     html.bide .bide-data dd {
         margin: 0;
     }
+    html.bide .bide-data summary {
+        cursor: pointer;
+    }
+    html.bide .bide-data details[open] summary {
+        margin-bottom: 4px;
+    }
 
 /* Versión nueva de la app */
 html.bide .bide-update-badge {
