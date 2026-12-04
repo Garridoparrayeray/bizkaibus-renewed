@@ -1894,7 +1894,10 @@ html.route-trip-open body {
         }
         .nets-edit:focus-visible,
         .nets-all:focus-visible,
-        .tile-pin:focus-visible {
+        .tile-pin:focus-visible,
+        .locals-chip:focus-visible,
+        .locals-add:focus-visible,
+        .local-tile:focus-visible {
             outline: 3px solid var(--ink);
             outline-offset: 2px;
         }
@@ -2062,17 +2065,22 @@ html.is-standalone .nets-toast {
 .locals {
     margin-top: 28px;
 }
-.locals-chips {
+.locals-chips,
+.locals-row {
     display: flex;
-    gap: 8px;
-    margin: 0 -16px 12px;
-    padding: 2px 20px;
+    margin: 0 -16px;
+    padding: 2px 16px 4px;
     overflow-x: auto;
     scrollbar-width: none;
 }
-    .locals-chips::-webkit-scrollbar {
+    .locals-chips::-webkit-scrollbar,
+    .locals-row::-webkit-scrollbar {
         display: none;
     }
+.locals-chips {
+    gap: 8px;
+    margin-bottom: 12px;
+}
     .locals-chip,
     .locals-add {
         display: inline-flex;
@@ -2101,28 +2109,14 @@ html.is-standalone .nets-toast {
         border: 1.5px dashed #A9BBB1;
         color: var(--bide-green);
     }
-        .locals-add svg {
+        .locals-add > svg {
             width: 16px;
             height: 16px;
         }
-    .locals-chip:focus-visible,
-    .locals-add:focus-visible,
-    .local-tile:focus-visible {
-        outline: 3px solid var(--ink);
-        outline-offset: 2px;
-    }
 .locals-row {
-    display: flex;
     gap: 10px;
-    margin: 0 -16px;
-    padding: 2px 16px 4px;
-    overflow-x: auto;
     list-style: none;
-    scrollbar-width: none;
 }
-    .locals-row::-webkit-scrollbar {
-        display: none;
-    }
     .locals-row > li {
         flex: none;
     }

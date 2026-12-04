@@ -8,6 +8,8 @@
     // Las redes locales de comarcas sin activar esperan aquí, sin verse (Ajustes › Redes locales).
     const localList = document.getElementById('tiles-local');
     const locals = document.getElementById('locals');
+    const localsEmpty = document.getElementById('locals-empty');
+    const localsManage = document.getElementById('locals-manage');
     const SHOWN_PACK_KEY = 'bide-local-pack-shown';
     const editButton = document.getElementById('nets-edit');
     const allButton = document.getElementById('nets-all');
@@ -35,7 +37,7 @@
         return window.I18n.t(key, vars);
     }
 
-    function readFavorites() {
+    function readSaved() {
         let saved = null;
         try {
             saved = JSON.parse(localStorage.getItem(KEY));
@@ -47,30 +49,37 @@
             saved = (favList.getAttribute('data-default') || '').split(',');
         }
         return saved.filter(function (slug) {
-            return order.includes(slug) && isActive(slug);
+            return order.includes(slug);
         });
     }
 
-    // Las redes generales siempre; las locales, solo con su comarca activada.
-    function isActive(slug) {
-        return BideNetworks.isActive(slug);
+    // Las locales, solo con su comarca activada.
+    function readFavorites() {
+        return readSaved().filter(function (slug) {
+            return BideNetworks.isActive(slug);
+        });
     }
 
+    // Las de comarcas desactivadas siguen guardadas detrás: vuelven a salir al activarlas.
     function saveFavorites(favorites) {
+        const parked = readSaved().filter(function (slug) {
+            return !BideNetworks.isActive(slug);
+        });
         try {
-            localStorage.setItem(KEY, JSON.stringify(favorites));
+            localStorage.setItem(KEY, JSON.stringify(favorites.concat(parked)));
         } catch (e) {
             return;
         }
     }
 
     function render() {
+        const active = BideNetworks.activeSlugs();
         const favorites = readFavorites();
         const rest = order.filter(function (slug) {
-            return !favorites.includes(slug) && isActive(slug);
+            return active.includes(slug) && !favorites.includes(slug);
         });
         const parked = order.filter(function (slug) {
-            return !isActive(slug);
+            return !active.includes(slug);
         });
         favorites.forEach(function (slug) {
             favList.appendChild(items[order.indexOf(slug)]);
@@ -129,11 +138,7 @@
     // Las comarcas activadas, en chips, y las redes de la elegida (la última que se tocó, o la primera) en una fila.
     function renderLocals() {
         if (!locals) return;
-        const active = BideNetworks.packs.map(function (pack) {
-            return pack.id;
-        }).filter(function (id) {
-            return BideNetworks.activePacks().includes(id);
-        });
+        const active = BideNetworks.activePacks();
         let shown = shownPack;
         if (!active.includes(shown)) shown = active[0] || null;
         locals.querySelectorAll('[data-locals-chip]').forEach(function (chip) {
@@ -144,8 +149,8 @@
         locals.querySelectorAll('[data-locals-row]').forEach(function (row) {
             row.hidden = row.getAttribute('data-locals-row') !== shown;
         });
-        document.getElementById('locals-empty').hidden = active.length > 0;
-        document.getElementById('locals-manage').hidden = active.length === 0;
+        localsEmpty.hidden = active.length > 0;
+        localsManage.hidden = active.length === 0;
     }
 
     function nameOf(slug) {

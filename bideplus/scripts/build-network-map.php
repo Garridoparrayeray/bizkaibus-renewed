@@ -7,6 +7,7 @@
 
 require_once __DIR__ . '/../api/autoload.php';
 
+use Core\Color;
 use Core\Networks;
 
 const SIMPLIFY_METERS = 2.0;
@@ -330,29 +331,13 @@ function mapLineColors(string|null $sColor, string|null $sTextColor, string $sNe
     if ($sColor === null) {
         return [$sNetworkColor, null];
     }
-    if (luminance($sColor) <= MAX_LINE_LUMINANCE) {
+    if (Color::luminance($sColor) <= MAX_LINE_LUMINANCE) {
         return [$sColor, $sTextColor];
     }
-    if ($sTextColor !== null && luminance($sTextColor) <= MAX_LINE_LUMINANCE) {
+    if ($sTextColor !== null && Color::luminance($sTextColor) <= MAX_LINE_LUMINANCE) {
         return [$sTextColor, null];
     }
     return [$sNetworkColor, null];
-}
-
-// Luminancia relativa (WCAG) de un color #RRGGBB: 0 el negro, 1 el blanco.
-function luminance(string $sHex): float
-{
-    $dTotal = 0.0;
-    foreach ([0.2126, 0.7152, 0.0722] as $iIndex => $dWeight) {
-        $dChannel = hexdec(substr($sHex, 1 + $iIndex * 2, 2)) / 255;
-        if ($dChannel <= 0.03928) {
-            $dChannel = $dChannel / 12.92;
-        } else {
-            $dChannel = (($dChannel + 0.055) / 1.055) ** 2.4;
-        }
-        $dTotal += $dWeight * $dChannel;
-    }
-    return $dTotal;
 }
 
 function mergeDirections(array $aLines): array

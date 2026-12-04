@@ -14,14 +14,15 @@
 //       [--license="CC-BY 4.0"]
 //       [--trip-updates=https://…pb]
 //       [--vehicle-positions=https://…pb] [--alerts=https://…pb] [--matching=trip|stops] [--platform-matching]
-//       [--local --pack=ezkerraldea] [--region=Bizkaia] [--si] [--sin-datos]
+//       [--pack=ezkerraldea] [--region=Bizkaia] [--country=FR] [--si] [--sin-datos]
 //   php scripts/new-network.php --rehacer=getxo
 // --si no pregunta nada (lo sacado del GTFS y las opciones); sin terminal, tampoco. --sin-datos solo escribe la ficha y
-// los iconos. --local la pone en «Redes locales» del menú (scope = local: los autobuses urbanos de un pueblo),
-// fuera de las redes por defecto y de las que se guardan solas sin conexión, en la comarca --pack (una de
-// api/Config/local-packs.php; su pueblo, --city); --region, su territorio (seo.region:
-// el de los datos estructurados y el selector de territorio de «Redes locales»). --rehacer, después de retocar la
-// ficha o los iconos (icons-<red>/icon.svg y glyph.svg): vuelve a dibujar los PNG, a construir todo y a validarla.
+// los iconos. --pack la hace red local (los autobuses urbanos de un pueblo, --city) de esa comarca de
+// api/Config/local-packs.php: sale en Ajustes › Redes locales y, con su comarca activada, en el inicio y sin conexión.
+// --region y --country, su territorio y su país (ISO 3166) en los datos estructurados (seo; con --pack, los de su
+// comarca; sin --country, ES).
+// --rehacer, después de retocar la ficha o los iconos (icons-<red>/icon.svg y glyph.svg): vuelve a dibujar los PNG, a
+// construir todo y a validarla.
 //
 // Con horas previstas (--trip-updates) la red sale en directo: retrasos, vehículos en el mapa (--vehicle-positions) e
 // incidencias (--alerts, que también valen solas). Con solo posiciones, también: el retraso de cada viaje lo estima la
@@ -36,6 +37,7 @@ require __DIR__ . '/../api/autoload.php';
 require __DIR__ . '/build/download.php';
 
 use Build\Download;
+use Core\Color;
 use Core\Networks;
 
 const ROOT = __DIR__ . '/..';
@@ -63,8 +65,6 @@ const DATA_GOUV_API = 'https://www.data.gouv.fr/api';
 const NAP_API = 'https://nap.transportes.gob.es/api/Fichero/';
 // Sin route_color en el GTFS: el rojo de Bide+.
 const DEFAULT_COLOR = '#E30613';
-const MIN_CONTRAST = 3.0;
-const LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722];
 // Margen (en grados) alrededor de las paradas para la zona que comprueba tests/data-integrity.php.
 const BOUNDS_MARGIN = 0.2;
 const COVERAGE_DAYS = 14;
@@ -114,7 +114,8 @@ function ask(string $sQuestion, string $sDefault, bool $bAsk): string
 function options(): array
 {
     $aLong = ['slug:', 'name:', 'color:', 'gtfs:', 'kind:', 'city:', 'city-eu:', 'city-fr:', 'operator:', 'license:',
-        'trip-updates:', 'vehicle-positions:', 'alerts:', 'matching:', 'platform-matching', 'local', 'pack:', 'region:', 'sin-datos', 'si',
+        'trip-updates:', 'vehicle-positions:', 'alerts:', 'matching:', 'platform-matching', 'pack:', 'region:', 'country:', 'sin-datos',
+        'si',
         'rehacer:'];
     $aOptions = getopt('', $aLong);
     if (isset($aOptions['rehacer'])) {
@@ -353,8 +354,9 @@ function holidays(string $sCity): array|null
             // El calendario los publica con espacios al final («Barakaldo  »): Build\Holidays los compara sin ellos.
             $sTerritory = trim((string)$aRow[$aCalendar['territory']]);
             $aBackups = [];
+            // Las redes locales no: sus festivos son los de su pueblo, no los del territorio.
             foreach (Networks::all() as $sSlug => $aNetwork) {
-                if (($aNetwork['gtfs']['holidays']['territory'] ?? null) === $sTerritory) {
+                if (!Networks::isLocal($aNetwork) && ($aNetwork['gtfs']['holidays']['territory'] ?? null) === $sTerritory) {
                     $aBackups[] = $sSlug;
                 }
             }
@@ -389,13 +391,10 @@ function settings(array $aOptions): array
     }
     $aSet['matching'] = $aOptions['matching'] ?? 'trip';
     $aSet['platform-matching'] = isset($aOptions['platform-matching']);
-    $aSet['local'] = isset($aOptions['local']);
     $aSet['pack'] = $aOptions['pack'] ?? '';
-    $aPacks = require ROOT . '/api/Config/local-packs.php';
-    if ($aSet['local'] && !isset($aPacks[$aSet['pack']])) {
-        fail('--local va con --pack=<comarca>, una de api/Config/local-packs.php: ' . implode(', ', array_keys($aPacks)) . '.');
-    }
-    $aSet['region'] = ask('Territorio (Bizkaia, Gipuzkoa, Araba/Álava, Navarra…; vacío si no)', $aOptions['region'] ?? '', $bAsk);
+    $aTerritory = localTerritory($aSet);
+    $aSet['region'] = ask('Territorio (Bizkaia, Gipuzkoa, Araba/Álava, Navarra…; vacío si no)', $aOptions['region'] ?? $aTerritory['names']['es'] ?? '', $bAsk);
+    $aSet['country'] = $aOptions['country'] ?? $aTerritory['country'] ?? 'ES';
     if (!preg_match('/^[a-z][a-z0-9-]{1,30}$/', $aSet['slug'])) {
         fail('Nombre interno: minúsculas, números y guiones (por ejemplo, getxo o tranvia-vitoria).');
     }
@@ -422,27 +421,11 @@ function settings(array $aOptions): array
     return $aSet;
 }
 
-// Contraste (WCAG) de un color con el blanco, el de los textos sobre él.
-function contrastWithWhite(string $sColor): float
-{
-    $dLuminance = 0.0;
-    foreach (sscanf($sColor, '#%02x%02x%02x') as $i => $iChannel) {
-        $dChannel = $iChannel / 255;
-        if ($dChannel <= 0.03928) {
-            $dChannel = $dChannel / 12.92;
-        } else {
-            $dChannel = (($dChannel + 0.055) / 1.055) ** 2.4;
-        }
-        $dLuminance += LUMINANCE_WEIGHTS[$i] * $dChannel;
-    }
-    return 1.05 / ($dLuminance + 0.05);
-}
-
 // Un color claro (amarillo, verde lima) se oscurece hasta que el texto blanco se lea encima (3:1, texto grande).
 function readableColor(string $sColor): string
 {
     $sOut = $sColor;
-    for ($i = 1; contrastWithWhite($sOut) < MIN_CONTRAST && $i <= 20; $i++) {
+    for ($i = 1; Color::contrastWithWhite($sOut) < Color::MIN_CONTRAST && $i <= 20; $i++) {
         $sOut = strtoupper(mix($sColor, '#000000', $i * 0.05));
     }
     if ($sOut !== $sColor) {
@@ -711,6 +694,10 @@ function texts(array $aSet, array $aLive): array
             'dataLimits' => $aData[$sLang][2],
             'attribution' => $aAttribution[$sLang],
         ];
+        // Una red local, con su pueblo en cada idioma (Ajustes › Redes locales y el inicio, y su buscador).
+        if ($aSet['pack'] !== '') {
+            $aTexts[$sLang] = ['name' => $sName, 'town' => $aCity[$sLang]] + $aTexts[$sLang];
+        }
         if ($bLive) {
             $aTexts[$sLang] = ['liveSource' => $aSource[$sLang]] + $aTexts[$sLang];
         }
@@ -834,7 +821,7 @@ function config(array $aSet): string
     // Con territorio, el país de los datos estructurados (en ISO 3166); sin él, ninguno de los dos.
     $sCountry = '';
     if ($aSet['region'] !== '') {
-        $sCountry = 'ES';
+        $sCountry = $aSet['country'];
     }
     $aGtfs = [];
     if ($aSet['holidays'] !== null) {
@@ -848,9 +835,8 @@ function config(array $aSet): string
         'db' => $sSlug,
         'kind' => $aSet['kind'],
     ];
-    if ($aSet['local']) {
-        $aConfig['scope'] = 'local';
-        $aConfig['local'] = ['pack' => $aSet['pack'], 'town' => $aSet['city']];
+    if ($aSet['pack'] !== '') {
+        $aConfig['local'] = ['pack' => $aSet['pack']];
     }
     $aConfig += [
         'added' => (new DateTime('now', new DateTimeZone(APP_TIMEZONE)))->format('Y-m-d'),
@@ -892,6 +878,9 @@ function config(array $aSet): string
     // Con horas previstas el directo es fiable: el servicio reducido por el directo, con los valores de la red más
     // parecida (todas usan los mismos: 6 paradas, 20 min, el 60 % sin pasar durante 15 min).
     $aComments = [];
+    if (isset($aConfig['local'])) {
+        $aComments['local'] = 'Su comarca (api/Config/local-packs.php), para Ajustes › Redes locales y el inicio; su pueblo, en texts (town).';
+    }
     $aReduced = likest($aSet, $aLive, 'reduced_service.live');
     if (in_array('trip-updates', $aLive, true) && $aReduced !== null) {
         $aConfig['reduced_service'] = ['live' => $aReduced['value']];
@@ -925,6 +914,23 @@ function config(array $aSet): string
     }
     return "<?php\n\n// Creada con scripts/new-network.php. Revisa los textos (sobre todo los de euskera y francés) y, tras cualquier\n"
         . "// cambio, php scripts/new-network.php --rehacer=$sSlug.\nreturn " . $sPhp . ";\n";
+}
+
+// Con --pack, el territorio de su comarca (api/Config/local-packs.php: su nombre y su país); sin él, null. Una comarca
+// que no está ahí o una red local sin pueblo (--city) no siguen.
+function localTerritory(array $aSet): array|null
+{
+    if ($aSet['pack'] === '') {
+        return null;
+    }
+    $aConfig = Networks::localConfig();
+    if (!isset($aConfig['packs'][$aSet['pack']])) {
+        fail('--pack: una comarca de api/Config/local-packs.php (' . implode(', ', array_keys($aConfig['packs'])) . ').');
+    }
+    if ($aSet['city'] === '') {
+        fail('--pack va con --city: el pueblo de la red.');
+    }
+    return $aConfig['territories'][$aConfig['packs'][$aSet['pack']]['territory']];
 }
 
 // Lanza scripts de scripts/ con sus argumentos, uno detrás de otro; para si alguno falla.

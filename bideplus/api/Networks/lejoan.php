@@ -7,11 +7,9 @@ return [
     'order' => 20,
     'db' => 'lejoan',
     'kind' => 'bus',
-    'scope' => 'local',
-    // Su comarca (api/Config/local-packs.php) y su pueblo, para Ajustes › Redes locales y el inicio.
+    // Su comarca (api/Config/local-packs.php), para Ajustes › Redes locales y el inicio; su pueblo, en texts (town).
     'local' => [
         'pack' => 'eskuinaldea',
-        'town' => 'Leioa',
     ],
     'added' => '2026-12-04',
     'brand' => [
@@ -37,6 +35,7 @@ return [
     'texts' => [
         'es' => [
             'name' => 'Lejoan Busa+',
+            'town' => 'Leioa',
             'tile' => 'Autobuses de Leioa',
             'switcher' => 'Horarios de Lejoan Busa en Leioa',
             'subtitle' => 'Horarios de Lejoan Busa',
@@ -48,6 +47,7 @@ return [
         ],
         'eu' => [
             'name' => 'Lejoan Busa+',
+            'town' => 'Leioa',
             'tile' => 'Leioako autobusak',
             'switcher' => 'Lejoan Busaren ordutegiak Leioan',
             'subtitle' => 'Lejoan Busaren ordutegiak',
@@ -60,6 +60,7 @@ return [
         ],
         'en' => [
             'name' => 'Lejoan Busa+',
+            'town' => 'Leioa',
             'tile' => 'Leioa buses',
             'switcher' => 'Lejoan Busa timetables in Leioa',
             'subtitle' => 'Lejoan Busa timetables',
@@ -72,6 +73,7 @@ return [
         ],
         'fr' => [
             'name' => 'Lejoan Busa+',
+            'town' => 'Leioa',
             'tile' => 'Bus de Leioa',
             'switcher' => 'Horaires de Lejoan Busa à Leioa',
             'subtitle' => 'Horaires de Lejoan Busa',
@@ -123,7 +125,7 @@ return [
             'territory' => 'Bizkaia',
             'municipality' => 'Leioa',
             'fallback' => [
-                'networks' => ['bus', 'metro', 'tranvia-bilbao', 'bilbobus', 'kbus', 'erandio'],
+                'networks' => ['bus', 'metro', 'tranvia-bilbao', 'bilbobus'],
                 'quorum' => 2,
             ],
         ],

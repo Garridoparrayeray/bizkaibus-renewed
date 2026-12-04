@@ -7,11 +7,9 @@ return [
     'order' => 19,
     'db' => 'erandio',
     'kind' => 'bus',
-    'scope' => 'local',
-    // Su comarca (api/Config/local-packs.php) y su pueblo, para Ajustes › Redes locales y el inicio.
+    // Su comarca (api/Config/local-packs.php), para Ajustes › Redes locales y el inicio; su pueblo, en texts (town).
     'local' => [
         'pack' => 'eskuinaldea',
-        'town' => 'Erandio',
     ],
     'added' => '2026-12-04',
     'brand' => [
@@ -38,6 +36,7 @@ return [
         'es' => [
             'liveSource' => 'Erandio Busa',
             'name' => 'Erandio Busa+',
+            'town' => 'Erandio',
             'tile' => 'Autobuses de Erandio',
             'switcher' => 'Horarios y tiempo real de Erandio Busa en Erandio',
             'subtitle' => 'Horarios y tiempo real de Erandio Busa',
@@ -50,6 +49,7 @@ return [
         'eu' => [
             'liveSource' => 'Erandio Busak',
             'name' => 'Erandio Busa+',
+            'town' => 'Erandio',
             'tile' => 'Erandioko autobusak',
             'switcher' => 'Erandio Busaren ordutegiak eta denbora errealean Erandion',
             'subtitle' => 'Erandio Busaren ordutegiak eta denbora errealean',
@@ -63,6 +63,7 @@ return [
         'en' => [
             'liveSource' => 'Erandio Busa',
             'name' => 'Erandio Busa+',
+            'town' => 'Erandio',
             'tile' => 'Erandio buses',
             'switcher' => 'Erandio Busa timetables and real time in Erandio',
             'subtitle' => 'Erandio Busa timetables and real time',
@@ -76,6 +77,7 @@ return [
         'fr' => [
             'liveSource' => 'Erandio Busa',
             'name' => 'Erandio Busa+',
+            'town' => 'Erandio',
             'tile' => 'Bus d’Erandio',
             'switcher' => 'Horaires et temps réel d’Erandio Busa à Erandio',
             'subtitle' => 'Horaires et temps réel d’Erandio Busa',
@@ -149,7 +151,7 @@ return [
             'territory' => 'Bizkaia',
             'municipality' => 'Erandio',
             'fallback' => [
-                'networks' => ['bus', 'metro', 'tranvia-bilbao', 'bilbobus', 'kbus'],
+                'networks' => ['bus', 'metro', 'tranvia-bilbao', 'bilbobus'],
                 'quorum' => 2,
             ],
         ],
