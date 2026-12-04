@@ -53,8 +53,11 @@ html.bide .bide-wordmark {
     letter-spacing: -0.02em;
     color: var(--bide-green);
 }
+    /* El «+» ladeado −8°, como en el logo de Bide+ y en los de todas las redes. */
     html.bide .bide-wordmark > span {
+        display: inline-block;
         color: var(--bide-red);
+        transform: rotate(-8deg);
     }
 
 html.bide .bide-seg {
@@ -1085,7 +1088,9 @@ html.bide .bide-install {
         color: var(--bide-green);
     }
         html.bide .bide-install-icon > span {
+            display: inline-block;
             color: var(--bide-red);
+            transform: rotate(-8deg);
         }
     html.bide .bide-install-text {
         display: flex;
