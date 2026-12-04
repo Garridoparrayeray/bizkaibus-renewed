@@ -56,7 +56,7 @@ class Journeys
                 $iSkippedUnknownRoute++;
                 continue;
             }
-            // Un viaje de una sola parada no lleva a ningún sitio: errata del GTFS (Erandio, 4/12/2026).
+            // Un viaje de una sola parada no lleva a ningún sitio: es una errata del GTFS.
             if (count($aBuffer) < 2) {
                 $iSkippedShortTrip++;
                 continue;

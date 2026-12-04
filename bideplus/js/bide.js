@@ -6,9 +6,10 @@
     BideNetworks.slugs.forEach((slug) => {
         APPS[slug] = { name: BideNetworks.name(slug), storageKey: BideNetworks.get(slug).favoritesKey };
     });
-    const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info', 'locales'];
-    // Las vistas que cuelgan de otra: su pestaña es la de esa y, abiertas desde ella, «Volver» vuelve a ella.
+    // Las vistas que cuelgan de otra: su pestaña es la de esa y, abiertas desde ella, «Volver» vuelve a ella. Solo
+    // cuentan si la página las tiene (Redes locales, con alguna comarca).
     const VIEW_PARENTS = { locales: 'ajustes' };
+    const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info', ...Object.keys(VIEW_PARENTS).filter((view) => document.querySelector(`[data-bide-view="${view}"]`))];
     // El aviso legal también tiene dirección (/#privacidad), como las vistas: la usa el pie de Plusa.
     const LEGAL_LINK = 'privacidad';
     const INSTALL_DISMISS_KEY = 'bide_install_dismissed';
@@ -114,15 +115,38 @@
         history.replaceState(null, '', location.pathname + location.search);
     }
 
+    // Desde una vista hija (Redes locales) a otra que no es su madre: antes, atrás hasta la madre, para que su entrada
+    // no se quede en el historial.
     function selectTab(tab) {
+        if (history.state && history.state.bideParent && VIEW_PARENTS[currentView] !== tab) {
+            afterBack(() => openTab(tab));
+            history.back();
+            return;
+        }
+        openTab(tab);
+    }
+
+    function openTab(tab) {
         if (tab === 'apps') {
             if (currentView) closeView();
             else if (!isMenu) window.location.href = '/';
             return;
         }
-        const backToParent = history.state && history.state.bideParent && VIEW_PARENTS[currentView] === tab;
+        const backToParent = history.state && history.state.bideParent;
         if (currentView === tab || backToParent) closeView();
         else showView(tab, true);
+    }
+
+    // Sigue con next cuando el navegador ha vuelto atrás (popstate) o, si no avisa, a los 400 ms.
+    function afterBack(next) {
+        let done = false;
+        const run = () => {
+            if (done) return;
+            done = true;
+            next();
+        };
+        window.addEventListener('popstate', run, { once: true });
+        setTimeout(run, 400);
     }
 
     // El operador ha cambiado el id de la línea (la API da la de ahora): el favorito pasa al nuevo, sin repetirse.
@@ -385,14 +409,7 @@
     // Una pestaña dentro de un diálogo abierto (el menú ☰): al cerrarlo, el historial vuelve atrás, y la vista se abre
     // después de eso para que ese «atrás» no la cierre. Si el diálogo no estaba en el historial, se abre igual.
     function selectTabFromDialog(dialog, name) {
-        let opened = false;
-        const open = () => {
-            if (opened) return;
-            opened = true;
-            selectTab(name);
-        };
-        window.addEventListener('popstate', open, { once: true });
-        setTimeout(open, 400);
+        afterBack(() => selectTab(name));
         dialog.close();
     }
 

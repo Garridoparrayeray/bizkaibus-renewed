@@ -59,7 +59,7 @@ class Networks
         return array_slice(array_keys($aMain), 0, self::DEFAULT_FAVORITES);
     }
 
-    // Una red local (los autobuses urbanos de un pueblo): la que lleva su comarca y su pueblo en la clave local.
+    // Una red local (los autobuses urbanos de un pueblo): la que lleva su comarca en la clave local.
     public static function isLocal(array $aNetwork): bool
     {
         return isset($aNetwork['local']);
@@ -72,8 +72,8 @@ class Networks
         return self::$aLocalConfig;
     }
 
-    // Las comarcas con alguna red, en el orden de la configuración, cada una con sus redes (slug => pueblo) en el
-    // orden del registro. Una red con una comarca que no existe no sale (tests/code-quality.php lo avisa).
+    // Las comarcas con alguna red, en el orden de la configuración, cada una con sus redes (sus slugs) en el orden del
+    // registro. Una red con una comarca que no existe no sale (tests/code-quality.php lo avisa).
     public static function localPacks(): array
     {
         $aPacks = self::localConfig()['packs'];
@@ -82,7 +82,7 @@ class Networks
         }
         foreach (array_filter(self::all(), [self::class, 'isLocal']) as $sSlug => $aNetwork) {
             if (isset($aPacks[$aNetwork['local']['pack']])) {
-                $aPacks[$aNetwork['local']['pack']]['networks'][$sSlug] = $aNetwork['local']['town'];
+                $aPacks[$aNetwork['local']['pack']]['networks'][] = $sSlug;
             }
         }
         return array_filter($aPacks, fn($aPack) => $aPack['networks'] !== []);

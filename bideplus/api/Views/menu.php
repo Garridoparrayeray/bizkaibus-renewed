@@ -216,10 +216,11 @@ if ($aLocalPacks !== []): ?>
                 </div>
 <?php foreach ($aLocalPacks as $sPackId => $aPack): ?>
                 <ul class="locals-row bide-pack--<?= $sPackId ?>" data-locals-row="<?= $sPackId ?>" hidden>
-<?php foreach ($aPack['networks'] as $sSlug => $sTown):
-    $sName = \Core\Networks::text(\Core\Networks::get($sSlug), 'name');
+<?php foreach ($aPack['networks'] as $sSlug):
+    $aNetwork = \Core\Networks::get($sSlug);
+    $sName = \Core\Networks::text($aNetwork, 'name');
     $sInitial = mb_substr($sName, 0, 1); ?>
-                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-mark" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span><?= htmlspecialchars($sTown) ?></span></span></a></li>
+                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-mark" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span data-i18n="net.<?= $sSlug ?>.town"><?= htmlspecialchars(\Core\Networks::text($aNetwork, 'town')) ?></span></span></a></li>
 <?php endforeach; ?>
                 </ul>
 <?php endforeach; ?>
