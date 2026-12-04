@@ -1,4 +1,5 @@
-// Info: qué redes se guardan para usarlas sin conexión (js/offline.js) y el formulario de sugerencias y errores.
+// Info: qué redes se guardan para usarlas sin conexión (js/offline.js), las comarcas de redes locales y el formulario de
+// sugerencias y errores.
 (() => {
     const root = document.documentElement;
     if (!root.classList.contains('bide')) return;
@@ -36,6 +37,7 @@
 
     const offlineList = document.querySelector('[data-bide-offline]');
     let offlineSizes = {};
+    let offlineLines = {};
 
     function offlineDetail(slug, saved) {
         if (saved) return [translate('bide.offline.saved', { date: formatDate(saved.generated) }), formatSize(saved.bytes)].filter(Boolean).join(' · ');
@@ -51,7 +53,7 @@
         }
         const saved = BideOffline.saved();
         offlineList.appendChild(saveAllItem(saved));
-        for (const slug of BideNetworks.slugs) {
+        for (const slug of activeSlugs()) {
             const name = BideNetworks.name(slug);
             const item = createNode('li', 'bide-offline-item');
             const label = createNode('label');
@@ -75,7 +77,7 @@
         const item = createNode('li', 'bide-offline-all');
         const button = createNode('button', 'bide-offline-all-button');
         button.type = 'button';
-        const missing = BideNetworks.slugs.filter((slug) => !saved[slug]);
+        const missing = activeSlugs().filter((slug) => !saved[slug]);
         if (missing.length === 0) {
             button.textContent = translate('bide.offline.allSaved');
             button.disabled = true;
@@ -128,11 +130,109 @@
             const response = await fetch('/offline-data/index.json', { cache: 'no-store' });
             if (!response.ok) return;
             const index = await response.json();
-            for (const network of index.networks || []) offlineSizes[network.slug] = network.bytes;
+            for (const network of index.networks || []) {
+                offlineSizes[network.slug] = network.bytes;
+                offlineLines[network.slug] = network.lines;
+            }
             renderOffline();
+            renderLocalLines();
         } catch (error) {
             // Sin conexión se ven las redes sin su tamaño.
         }
+    }
+
+    // Las redes que se pueden guardar: las locales, solo con su comarca activada.
+    function activeSlugs() {
+        return BideNetworks.slugs.filter((slug) => BideNetworks.isActive(slug));
+    }
+
+    // ===== Ajustes › Redes locales =====
+
+    const locals = document.querySelector('[data-bide-view="locales"]');
+
+    // Sin tildes ni mayúsculas: «leioa» encuentra «Leioa» y «onati», «Oñati».
+    function plain(text) {
+        return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function syncLocalToggles() {
+        if (!locals) return;
+        const active = BideNetworks.activePacks();
+        locals.querySelectorAll('[data-locals-toggle]').forEach((toggle) => {
+            if (!toggle.disabled) toggle.checked = active.includes(toggle.getAttribute('data-locals-toggle'));
+        });
+    }
+
+    // En cada red, su pueblo y cuántas líneas tiene (de offline-data/index.json).
+    function renderLocalLines() {
+        if (!locals) return;
+        locals.querySelectorAll('[data-locals-lines]').forEach((cell) => {
+            const slug = cell.getAttribute('data-locals-lines');
+            const network = BideNetworks.all[slug];
+            const count = offlineLines[slug];
+            let lines = '';
+            if (count === 1) lines = translate('bide.locals.line');
+            else if (count > 1) lines = translate('bide.locals.lines', { n: count });
+            cell.textContent = [network.local.town, lines].filter(Boolean).join(' · ');
+        });
+    }
+
+    function filterLocals() {
+        const query = plain(locals.querySelector('[data-locals-search]').value);
+        const territory = locals.querySelector('[data-locals-territory][aria-pressed="true"]');
+        let shown = 0;
+        locals.querySelectorAll('[data-locals-pack]').forEach((pack) => {
+            let visible = plain(pack.getAttribute('data-search')).includes(query);
+            // Buscando, salen las de todos los territorios.
+            if (!query && territory) visible = pack.getAttribute('data-territory') === territory.getAttribute('data-locals-territory');
+            pack.hidden = !visible;
+            if (visible) shown++;
+        });
+        locals.querySelector('[data-locals-none]').hidden = shown > 0;
+    }
+
+    // Al activar una comarca, sus redes salen en el inicio y se guardan sin conexión; al desactivarla, se borran.
+    async function changePack(toggle) {
+        const id = toggle.getAttribute('data-locals-toggle');
+        const status = locals.querySelector(`[data-locals-status="${id}"]`);
+        const pack = BideNetworks.packs.find((one) => one.id === id);
+        const offline = typeof BideOffline !== 'undefined' && BideOffline.supported();
+        BideNetworks.setPack(id, toggle.checked);
+        status.textContent = '';
+        if (!offline) return;
+        toggle.disabled = true;
+        let failed = false;
+        if (toggle.checked) {
+            status.textContent = translate('bide.offline.saving');
+            for (const slug of pack.networks) await BideOffline.save(slug).catch(() => { failed = true; });
+            status.textContent = translate('bide.locals.saved');
+            if (failed) status.textContent = translate('bide.offline.error');
+        } else {
+            for (const slug of pack.networks) await BideOffline.remove(slug).catch(() => {});
+        }
+        toggle.disabled = false;
+        renderOffline();
+    }
+
+    function setUpLocals() {
+        if (!locals) return;
+        syncLocalToggles();
+        locals.addEventListener('change', (e) => {
+            if (e.target.matches('[data-locals-toggle]')) changePack(e.target);
+        });
+        locals.querySelector('[data-locals-search]').addEventListener('input', filterLocals);
+        locals.querySelectorAll('[data-locals-territory]').forEach((button) => {
+            button.addEventListener('click', () => {
+                locals.querySelectorAll('[data-locals-territory]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+                filterLocals();
+            });
+        });
+        filterLocals();
+        // Activada o desactivada en otra pestaña.
+        window.addEventListener('storage', () => {
+            syncLocalToggles();
+            renderOffline();
+        });
     }
 
     // ===== Sugerencias y errores =====
@@ -207,6 +307,7 @@
     }
 
     renderOffline();
+    setUpLocals();
     loadOfflineSizes();
     setUpFeedback();
     window.addEventListener('bide:deferred', setUpFeedback);
@@ -227,5 +328,8 @@
         window.addEventListener('online', refreshOffline);
     }
     // Al cambiar de idioma se rehace la lista con los textos nuevos.
-    window.addEventListener('bide:lang', renderOffline);
+    window.addEventListener('bide:lang', () => {
+        renderOffline();
+        renderLocalLines();
+    });
 })();

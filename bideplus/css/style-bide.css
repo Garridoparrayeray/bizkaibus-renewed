@@ -53,8 +53,11 @@ html.bide .bide-wordmark {
     letter-spacing: -0.02em;
     color: var(--bide-green);
 }
+    /* El «+» ladeado −8°, como en el logo de Bide+ y en los de todas las redes. */
     html.bide .bide-wordmark > span {
+        display: inline-block;
         color: var(--bide-red);
+        transform: rotate(-8deg);
     }
 
 html.bide .bide-seg {
@@ -662,6 +665,144 @@ html.bide .bide-offline-list {
                 color: var(--bide-muted);
                 cursor: default;
             }
+/* ===== Ajustes › Redes locales: buscador, territorios y una ficha por comarca con su interruptor ===== */
+html.bide .bide-locals-link > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+}
+    html.bide .bide-locals-link small {
+        color: var(--bide-muted);
+        font-size: calc(13.6px * var(--text-scale, 1));
+        font-weight: 600;
+    }
+html.bide .bide-locals-lead {
+    margin: 0 4px 14px;
+    color: var(--bide-muted);
+    font-size: calc(15.2px * var(--text-scale, 1));
+    line-height: 1.45;
+}
+html.bide .bide-locals-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    margin-bottom: 12px;
+    padding: 0 16px;
+    border: 1px solid var(--bide-line);
+    border-radius: 16px;
+    background: var(--bide-surface);
+    color: var(--bide-muted);
+}
+    html.bide .bide-locals-search > svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+    }
+    html.bide .bide-locals-search > input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--bide-ink);
+        font: inherit;
+        font-size: calc(15.2px * var(--text-scale, 1));
+    }
+    html.bide .bide-locals-search:focus-within {
+        outline: 3px solid var(--bide-ink);
+        outline-offset: 2px;
+    }
+html.bide .bide-locals-territories {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    width: 100%;
+    margin-bottom: 12px;
+}
+    html.bide .bide-locals-territories > button {
+        height: 40px;
+    }
+html.bide .bide-locals-packs {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 8px;
+    padding: 0;
+    list-style: none;
+}
+    html.bide .bide-pack {
+        gap: 0;
+    }
+        html.bide .bide-pack-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+            html.bide .bide-pack-mark {
+                display: flex;
+                flex: none;
+                align-items: center;
+                justify-content: center;
+                width: 52px;
+                height: 52px;
+                border-radius: 14px;
+                background: var(--pack);
+                color: #fff;
+                font-size: 18px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+            }
+            html.bide .bide-pack-text {
+                display: flex;
+                flex: 1 1 auto;
+                flex-direction: column;
+                gap: 2px;
+                min-width: 0;
+            }
+                html.bide .bide-pack-text > strong {
+                    color: var(--bide-ink);
+                    font-size: calc(16.8px * var(--text-scale, 1));
+                    font-weight: 800;
+                }
+                html.bide .bide-pack-text > small {
+                    color: var(--bide-muted);
+                    font-size: calc(13px * var(--text-scale, 1));
+                }
+            html.bide .bide-pack-head > .bide-toggle:checked {
+                background: var(--pack);
+            }
+        html.bide .bide-pack-nets {
+            margin: 12px 0 0;
+            padding: 0;
+            border-top: 1px solid var(--bide-line);
+            list-style: none;
+        }
+            html.bide .bide-pack-nets > li {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 12px;
+                padding-top: 10px;
+            }
+                html.bide .bide-pack-nets strong {
+                    color: var(--bide-ink);
+                    font-size: calc(14.4px * var(--text-scale, 1));
+                }
+                html.bide .bide-pack-nets span {
+                    color: var(--bide-muted);
+                    font-size: calc(13px * var(--text-scale, 1));
+                    text-align: right;
+                }
+        html.bide .bide-pack-status {
+            margin: 8px 0 0;
+            color: var(--bide-muted);
+            font-size: calc(13px * var(--text-scale, 1));
+        }
+            html.bide .bide-pack-status:empty {
+                display: none;
+            }
 html.bide .bide-toggle {
     position: relative;
     flex: none;
@@ -972,6 +1113,12 @@ html.bide .bide-data {
     html.bide .bide-data dd {
         margin: 0;
     }
+    html.bide .bide-data summary {
+        cursor: pointer;
+    }
+    html.bide .bide-data details[open] summary {
+        margin-bottom: 4px;
+    }
 
 /* Versión nueva de la app */
 html.bide .bide-update-badge {
@@ -1085,7 +1232,9 @@ html.bide .bide-install {
         color: var(--bide-green);
     }
         html.bide .bide-install-icon > span {
+            display: inline-block;
             color: var(--bide-red);
+            transform: rotate(-8deg);
         }
     html.bide .bide-install-text {
         display: flex;
@@ -2071,3 +2220,31 @@ html.bide dialog.bide-menu-sheet {
             color: var(--bide-green);
             stroke-width: 2.25;
         }
+
+/* Investigación: los trabajos de Zenodo, un desplegable por trabajo */
+html.bide .bide-research .bide-faq-item > summary {
+    padding: 20px 0 12px;
+}
+html.bide .bide-research .bide-faq-item[open] > summary {
+    padding-bottom: 6px;
+}
+html.bide .bide-research-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0 10px;
+    color: var(--bide-muted);
+    font-size: calc(14px * var(--text-scale, 1));
+}
+html.bide .bide-research-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 6px 0 14px;
+}
+    html.bide .bide-research-links .bide-button {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+    }

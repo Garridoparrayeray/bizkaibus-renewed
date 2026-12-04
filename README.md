@@ -23,6 +23,9 @@ Horarios, llegadas y avisos del transporte público de Euskadi en una sola aplic
 | **Txik Txak+** | Horarios y tiempo real de los autobuses de Iparralde | Syndicat des Mobilités Pays Basque-Adour, vía transport.data.gouv.fr (Open Database License, ODbL 1.0) |
 | **SNCF+** | Horarios y tiempo real de los trenes de Iparralde | SNCF, vía transport.data.gouv.fr (Open Database License, ODbL 1.0) |
 | **Villavesas+** | Horarios de las villavesas de la Comarca de Pamplona | Mancomunidad de la Comarca de Pamplona (TCC), vía el Punto de Acceso Nacional de Transporte Multimodal (Licencia de datos abiertos del Ministerio de Transportes y Movilidad Sostenible) |
+| **Kbus+** | Horarios y tiempo real de Kbus en Barakaldo | Kbus / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
+| **Erandio Busa+** | Horarios y tiempo real de Erandio Busa en Erandio | Erandio Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
+| **Lejoan Busa+** | Horarios de Lejoan Busa en Leioa | Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
 <!-- /apps -->
 
 Es una aplicación web instalable (PWA) en castellano, euskera, inglés y francés, que funciona en el móvil y en el ordenador. Avisa con una notificación antes de que llegue tu bus o tu tren y de las incidencias nuevas de tus favoritos, aunque la app esté cerrada, y guarda en el dispositivo el horario de todas las redes: sin conexión se puede buscar y ver las paradas, las líneas con su horario y las paradas de cada viaje.

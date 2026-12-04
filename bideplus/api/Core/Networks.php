@@ -58,6 +58,25 @@ class Networks
         return array_slice(array_keys($aMain), 0, self::DEFAULT_FAVORITES);
     }
 
+    // Las comarcas de las redes locales que tienen alguna (api/Config/local-packs.php), en ese orden, cada una con sus
+    // redes (slug => pueblo) en el orden del registro.
+    public static function localPacks(): array
+    {
+        $aPacks = [];
+        foreach (require __DIR__ . '/../Config/local-packs.php' as $sId => $aPack) {
+            $aPack['id'] = $sId;
+            $aPack['networks'] = [];
+            $aPacks[$sId] = $aPack;
+        }
+        foreach (self::all() as $sSlug => $aNetwork) {
+            $sPack = $aNetwork['local']['pack'] ?? null;
+            if (($aNetwork['scope'] ?? 'main') === 'local' && isset($aPacks[$sPack])) {
+                $aPacks[$sPack]['networks'][$sSlug] = $aNetwork['local']['town'];
+            }
+        }
+        return array_filter($aPacks, fn($aPack) => $aPack['networks'] !== []);
+    }
+
     public static function exists(string|null $sSlug): bool
     {
         return $sSlug !== null && isset(self::all()[$sSlug]);

@@ -129,6 +129,16 @@ $aPrecision = [
             <p class="status-source" data-i18n="status.precision.source">2,37 millones de llegadas en 17 días de octubre de 2026, cada una contrastada con el paso real del autobús por la parada.</p>
         </section>
 
+        <section class="status-research" aria-labelledby="status-research-title">
+            <h2 id="status-research-title" data-i18n="status.research.title">La medición y el método, publicados</h2>
+            <p data-i18n="status.research.text">Esta gráfica es la medición del informe técnico de Bide+: cómo se calcula cada llegada, con su código y sus datos abiertos, para que cualquiera pueda comprobarlo y descargarlo.</p>
+            <p class="status-research-links">
+                <a class="status-research-main" href="https://doi.org/10.5281/zenodo.24041572" target="_blank" rel="noopener" data-i18n="status.research.read">Leer el informe en Zenodo</a>
+                <a href="https://yeraygarrido.dev/papers/" target="_blank" rel="noopener" data-i18n="status.research.all">Todas las publicaciones</a>
+            </p>
+            <p class="status-source" data-i18n="status.research.note">Informe técnico sin revisión por pares · DOI 10.5281/zenodo.24041572 · CC BY 4.0 · El método, en inglés, en el preprint DOI 10.5281/zenodo.24286302.</p>
+        </section>
+
         <p class="status-foot" data-i18n="status.foot">Con los datos abiertos de cada operador, cada minuto. Bide+ es un proyecto independiente, sin relación con los operadores.</p>
     </main>
     <?= bidePlusaFooter('web') ?>
