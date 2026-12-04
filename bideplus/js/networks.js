@@ -41,6 +41,7 @@
                 }
             }
         },
+        "local": null,
         "texts": {
             "es": {
                 "name": "Bizkaibus+",
@@ -113,6 +114,7 @@
             "alerts": "network",
             "alerts_detail": false
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "el Consorcio de Transportes de Bizkaia",
@@ -189,6 +191,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Euskotren",
@@ -266,6 +269,7 @@
             "alerts": "stops",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Renfe",
@@ -342,6 +346,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "name": "Lurraldebus+",
@@ -414,6 +419,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Euskotren",
@@ -498,6 +504,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Euskotren",
@@ -595,6 +602,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "name": "Bilbobus+",
@@ -667,6 +675,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Tuvisa",
@@ -743,6 +752,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Dbus",
@@ -833,6 +843,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Álavabus",
@@ -922,6 +933,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "name": "La Unión+",
@@ -994,6 +1006,7 @@
             "alerts": "stops",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "Renfe",
@@ -1070,6 +1083,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "el Syndicat des Mobilités Pays Basque-Adour",
@@ -1146,6 +1160,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "liveSource": "SNCF",
@@ -1222,6 +1237,7 @@
             "alerts": "network",
             "alerts_detail": true
         },
+        "local": null,
         "texts": {
             "es": {
                 "name": "Villavesas+",
@@ -1272,10 +1288,260 @@
                 "attribution": "Données : Mancomunidad de la Comarca de Pamplona (TCC), via le Point d’accès national espagnol aux données de transport multimodal (licence de données ouvertes du ministère des Transports et de la Mobilité durable)"
             }
         }
+    },
+    "kbus": {
+        "kind": "bus",
+        "icons": "icons-kbus",
+        "themeColor": "#C85A12",
+        "title": [
+            "KBUS",
+            "BARAKALDO"
+        ],
+        "favoritesKey": "kbus_favorites",
+        "operator": "Kbus",
+        "live": true,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "vehicle",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "ezkerraldea",
+            "town": "Barakaldo"
+        },
+        "texts": {
+            "es": {
+                "liveSource": "Kbus",
+                "name": "Kbus+",
+                "tile": "Autobuses de Barakaldo",
+                "switcher": "Horarios y tiempo real de Kbus en Barakaldo",
+                "subtitle": "Horarios y tiempo real de Kbus",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Kbus ni con el Ayuntamiento de Barakaldo. Los tiempos en directo son una previsión del operador.",
+                "dataPublished": "La hora prevista de cada vehículo.",
+                "dataMethod": "La previsión del operador.",
+                "dataLimits": "Sin limitaciones conocidas.",
+                "attribution": "Datos: Kbus / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
+            },
+            "eu": {
+                "liveSource": "Kbusek",
+                "name": "Kbus+",
+                "tile": "Barakaldoko autobusak",
+                "switcher": "Kbusen ordutegiak eta denbora errealean Barakaldon",
+                "subtitle": "Kbusen ordutegiak eta denbora errealean",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Kbusekin eta Barakaldoko Udalarekin loturarik gabea. Zuzeneko denborak operadorearen aurreikuspena dira.",
+                "dataPublished": "Ibilgailu bakoitzaren aurreikusitako ordua.",
+                "dataMethod": "Operadorearen aurreikuspena.",
+                "dataLimits": "Ez dago muga ezagunik.",
+                "attribution": "Datuak: Kbus / Bizkaiko Garraio Partzuergoa (data.ctb.eus, CC-BY 4.0)"
+            },
+            "en": {
+                "liveSource": "Kbus",
+                "name": "Kbus+",
+                "tile": "Barakaldo buses",
+                "switcher": "Kbus timetables and real time in Barakaldo",
+                "subtitle": "Kbus timetables and real time",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Kbus or with Barakaldo City Council. Live times are the operator's forecast.",
+                "dataPublished": "The predicted time of each vehicle.",
+                "dataMethod": "The operator's forecast.",
+                "dataLimits": "No known limitations.",
+                "attribution": "Data: Kbus / Bizkaia Transport Consortium (data.ctb.eus, CC-BY 4.0)"
+            },
+            "fr": {
+                "liveSource": "Kbus",
+                "name": "Kbus+",
+                "tile": "Bus de Barakaldo",
+                "switcher": "Horaires et temps réel de Kbus à Barakaldo",
+                "subtitle": "Horaires et temps réel de Kbus",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Kbus ni avec la mairie de Barakaldo. Les temps en direct sont une prévision de l’opérateur.",
+                "dataPublished": "L’heure prévue de chaque véhicule.",
+                "dataMethod": "La prévision de l’opérateur.",
+                "dataLimits": "Aucune limite connue.",
+                "attribution": "Données : Kbus / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
+            }
+        }
+    },
+    "erandio": {
+        "kind": "bus",
+        "icons": "icons-erandio",
+        "themeColor": "#7A5230",
+        "title": [
+            "ERANDIO BUSA",
+            "ERANDIO"
+        ],
+        "favoritesKey": "erandio_favorites",
+        "operator": "Erandio Busa",
+        "live": true,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "vehicle",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "eskuinaldea",
+            "town": "Erandio"
+        },
+        "texts": {
+            "es": {
+                "liveSource": "Erandio Busa",
+                "name": "Erandio Busa+",
+                "tile": "Autobuses de Erandio",
+                "switcher": "Horarios y tiempo real de Erandio Busa en Erandio",
+                "subtitle": "Horarios y tiempo real de Erandio Busa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Erandio Busa ni con el Ayuntamiento de Erandio. Los tiempos en directo son una previsión del operador.",
+                "dataPublished": "La hora prevista de cada vehículo.",
+                "dataMethod": "La previsión del operador.",
+                "dataLimits": "Sin limitaciones conocidas.",
+                "attribution": "Datos: Erandio Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
+            },
+            "eu": {
+                "liveSource": "Erandio Busak",
+                "name": "Erandio Busa+",
+                "tile": "Erandioko autobusak",
+                "switcher": "Erandio Busaren ordutegiak eta denbora errealean Erandion",
+                "subtitle": "Erandio Busaren ordutegiak eta denbora errealean",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Erandio Busarekin eta Erandioko Udalarekin loturarik gabea. Zuzeneko denborak operadorearen aurreikuspena dira.",
+                "dataPublished": "Ibilgailu bakoitzaren aurreikusitako ordua.",
+                "dataMethod": "Operadorearen aurreikuspena.",
+                "dataLimits": "Ez dago muga ezagunik.",
+                "attribution": "Datuak: Erandio Busa / Bizkaiko Garraio Partzuergoa (data.ctb.eus, CC-BY 4.0)"
+            },
+            "en": {
+                "liveSource": "Erandio Busa",
+                "name": "Erandio Busa+",
+                "tile": "Erandio buses",
+                "switcher": "Erandio Busa timetables and real time in Erandio",
+                "subtitle": "Erandio Busa timetables and real time",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Erandio Busa or with Erandio City Council. Live times are the operator's forecast.",
+                "dataPublished": "The predicted time of each vehicle.",
+                "dataMethod": "The operator's forecast.",
+                "dataLimits": "No known limitations.",
+                "attribution": "Data: Erandio Busa / Bizkaia Transport Consortium (data.ctb.eus, CC-BY 4.0)"
+            },
+            "fr": {
+                "liveSource": "Erandio Busa",
+                "name": "Erandio Busa+",
+                "tile": "Bus d’Erandio",
+                "switcher": "Horaires et temps réel d’Erandio Busa à Erandio",
+                "subtitle": "Horaires et temps réel d’Erandio Busa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Erandio Busa ni avec la mairie d’Erandio. Les temps en direct sont une prévision de l’opérateur.",
+                "dataPublished": "L’heure prévue de chaque véhicule.",
+                "dataMethod": "La prévision de l’opérateur.",
+                "dataLimits": "Aucune limite connue.",
+                "attribution": "Données : Erandio Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
+            }
+        }
+    },
+    "lejoan": {
+        "kind": "bus",
+        "icons": "icons-lejoan",
+        "themeColor": "#245C4A",
+        "title": [
+            "LEJOAN BUSA",
+            "LEIOA"
+        ],
+        "favoritesKey": "lejoan_favorites",
+        "operator": "Lejoan Busa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "eskuinaldea",
+            "town": "Leioa"
+        },
+        "texts": {
+            "es": {
+                "name": "Lejoan Busa+",
+                "tile": "Autobuses de Leioa",
+                "switcher": "Horarios de Lejoan Busa en Leioa",
+                "subtitle": "Horarios de Lejoan Busa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Lejoan Busa ni con el Ayuntamiento de Leioa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Lejoan Busa+",
+                "tile": "Leioako autobusak",
+                "switcher": "Lejoan Busaren ordutegiak Leioan",
+                "subtitle": "Lejoan Busaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Lejoan Busarekin eta Leioako Udalarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Lejoan Busa / Bizkaiko Garraio Partzuergoa (data.ctb.eus, CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Lejoan Busa+",
+                "tile": "Leioa buses",
+                "switcher": "Lejoan Busa timetables in Leioa",
+                "subtitle": "Lejoan Busa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Lejoan Busa or with Leioa City Council. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Lejoan Busa / Bizkaia Transport Consortium (data.ctb.eus, CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Lejoan Busa+",
+                "tile": "Bus de Leioa",
+                "switcher": "Horaires de Lejoan Busa à Leioa",
+                "subtitle": "Horaires de Lejoan Busa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Lejoan Busa ni avec la mairie de Leioa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
+            }
+        }
     }
 };
-    const apps = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+ y Villavesas+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+ y SNCF+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+ y Txik Txak+"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+ eta Villavesas+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+ eta SNCF+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+ eta Txik Txak+"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+ and Villavesas+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+ and SNCF+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+ and Txik Txak+"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+ et Villavesas+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+ et SNCF+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+ et Txik Txak+"}};
+    const apps = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ y Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio Busa+"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ eta Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio Busa+"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ and Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio Busa+"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ et Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio Busa+"}};
+    const packs = [{"id":"ezkerraldea","territory":"Bizkaia","mark":"MI","networks":["kbus"]},{"id":"eskuinaldea","territory":"Bizkaia","mark":"MD","networks":["erandio","lejoan"]}];
+    const packTexts = {"es":{"pack.ezkerraldea.name":"Margen izquierda","pack.eskuinaldea.name":"Margen derecha"},"eu":{"pack.ezkerraldea.name":"Ezkerraldea","pack.eskuinaldea.name":"Eskuinaldea"},"en":{"pack.ezkerraldea.name":"Left Bank","pack.eskuinaldea.name":"Right Bank"},"fr":{"pack.ezkerraldea.name":"Rive gauche","pack.eskuinaldea.name":"Rive droite"}};
     const order = Object.keys(networks);
+    // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
+    // localStorage: ahí no hay ninguna.
+    const PACKS_KEY = 'bide-local-packs';
+    function readPacks() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(PACKS_KEY));
+            if (Array.isArray(saved)) return saved.filter(function (id) { return packs.some(function (pack) { return pack.id === id; }); });
+        } catch (e) {
+            return [];
+        }
+        return [];
+    }
     global.BideNetworks = {
         DEFAULT: "bus",
         // La zona horaria de los horarios (Services\Calendar::TIME_ZONE), sea cual sea la del móvil.
@@ -1284,6 +1550,25 @@
         slugs: order,
         get: function (slug) { return networks[slug] || networks["bus"]; },
         exists: function (slug) { return Object.prototype.hasOwnProperty.call(networks, slug); },
+        packs: packs,
+        activePacks: readPacks,
+        // Las redes generales siempre; las locales, si su comarca está activada.
+        isActive: function (slug) {
+            if (!networks[slug] || !networks[slug].local) return Boolean(networks[slug]);
+            return readPacks().includes(networks[slug].local.pack);
+        },
+        setPack: function (id, on) {
+            const active = readPacks().filter(function (one) { return one !== id; });
+            if (on) active.push(id);
+            try {
+                localStorage.setItem(PACKS_KEY, JSON.stringify(active));
+            } catch (e) {
+                return;
+            }
+            if (global.dispatchEvent && typeof CustomEvent !== 'undefined') {
+                global.dispatchEvent(new CustomEvent('bide:local-packs', { detail: { id: id, on: on } }));
+            }
+        },
         // En el idioma elegido si hay diccionario (páginas); en castellano si no (service worker).
         name: function (slug) {
             if (!networks[slug]) return slug;
@@ -1296,6 +1581,9 @@
     global.BideNetworks.addTexts = function (i18n) {
         Object.keys(apps).forEach(function (lang) {
             i18n.extend(lang, apps[lang]);
+        });
+        Object.keys(packTexts).forEach(function (lang) {
+            i18n.extend(lang, packTexts[lang]);
         });
         order.forEach(function (slug) {
             Object.keys(networks[slug].texts).forEach(function (lang) {

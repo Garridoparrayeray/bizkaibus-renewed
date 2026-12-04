@@ -104,9 +104,11 @@ await goOwn('/?red=metro');
 await searchOwn('abando');
 check('busqueda online funciona (rellena la cache)', await waitTrue("document.querySelectorAll('#search-results .pill').length > 0"));
 
-// Horarios sin conexión: sin elegir nada se guardan todas las redes solas, unos segundos después de abrir la app.
+// Horarios sin conexión: sin elegir nada se guardan todas las redes solas, unos segundos después de abrir la app. Las
+// locales, no: esas solo con su comarca activada (Ajustes › Redes locales).
 await goOwn('/?red=bus');
-check('horarios sin conexion: sin elegir nada, se guardan todas las redes', await waitTrue("BideNetworks.slugs.every((slug) => !!BideOffline.saved()[slug])", 60000));
+check('horarios sin conexion: sin elegir nada, se guardan todas las redes', await waitTrue("BideNetworks.slugs.filter((slug) => BideNetworks.isActive(slug)).every((slug) => !!BideOffline.saved()[slug])", 60000));
+check('horarios sin conexion: las redes locales de comarcas sin activar no se guardan solas', await ev("BideNetworks.slugs.filter((slug) => !BideNetworks.isActive(slug)).every((slug) => !BideOffline.saved()[slug])"));
 // Quitar una en Ajustes se recuerda: ya no vuelve sola.
 await ev("document.querySelector('[data-bide-tab=ajustes]').click()");
 await sleep(800);

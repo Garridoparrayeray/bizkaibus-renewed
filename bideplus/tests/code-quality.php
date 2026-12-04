@@ -518,8 +518,8 @@ foreach ($aPhpFiles as $sFile) {
     }
 }
 
-// Clases de CSS que nadie pone. Las de cada red se montan con su nombre («is-» + red, «tile--» + red…) y las de
-// Leaflet las pone la librería.
+// Clases de CSS que nadie pone. Las de cada red se montan con su nombre («is-» + red, «tile--» + red…), las de cada
+// comarca de redes locales con la suya («bide-pack--» + comarca) y las de Leaflet las pone la librería.
 $sMarkup = '';
 foreach ($aSources as $sFile => $sText) {
     if (in_array(pathinfo($sFile, PATHINFO_EXTENSION), ['php', 'js', 'html'], true) && !$IsTest($sFile)) {
@@ -535,7 +535,7 @@ foreach ($aCssFiles as $sFile) {
             continue;
         }
         $bNetwork = false;
-        foreach (NETWORK_SLUGS as $sSlug) {
+        foreach ([...NETWORK_SLUGS, ...array_keys(\Core\Networks::localPacks())] as $sSlug) {
             if (str_ends_with($sClass, '-' . $sSlug) && str_contains($sMarkup, substr($sClass, 0, -strlen($sSlug)))) {
                 $bNetwork = true;
             }

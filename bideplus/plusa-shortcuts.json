@@ -402,6 +402,63 @@
             "color": "#0A7A3E",
             "text_color": "#FFFFFF",
             "icon": "/icons-villavesas/icon-192.png"
+        },
+        {
+            "id": "kbus",
+            "name": {
+                "es": "Kbus+",
+                "eu": "Kbus+",
+                "en": "Kbus+",
+                "fr": "Kbus+"
+            },
+            "description": {
+                "es": "Autobuses de Barakaldo",
+                "eu": "Barakaldoko autobusak",
+                "en": "Barakaldo buses",
+                "fr": "Bus de Barakaldo"
+            },
+            "url": "/?red=kbus",
+            "color": "#C85A12",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-kbus/icon-192.png"
+        },
+        {
+            "id": "erandio",
+            "name": {
+                "es": "Erandio Busa+",
+                "eu": "Erandio Busa+",
+                "en": "Erandio Busa+",
+                "fr": "Erandio Busa+"
+            },
+            "description": {
+                "es": "Autobuses de Erandio",
+                "eu": "Erandioko autobusak",
+                "en": "Erandio buses",
+                "fr": "Bus d’Erandio"
+            },
+            "url": "/?red=erandio",
+            "color": "#7A5230",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-erandio/icon-192.png"
+        },
+        {
+            "id": "lejoan",
+            "name": {
+                "es": "Lejoan Busa+",
+                "eu": "Lejoan Busa+",
+                "en": "Lejoan Busa+",
+                "fr": "Lejoan Busa+"
+            },
+            "description": {
+                "es": "Autobuses de Leioa",
+                "eu": "Leioako autobusak",
+                "en": "Leioa buses",
+                "fr": "Bus de Leioa"
+            },
+            "url": "/?red=lejoan",
+            "color": "#245C4A",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-lejoan/icon-192.png"
         }
     ]
 }

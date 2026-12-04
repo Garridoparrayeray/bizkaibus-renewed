@@ -28,6 +28,7 @@ const BIDE_ICONS = [
     'down' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>',
     'share' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>',
     'screen' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+    'buscar' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>',
     'close' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>',
     // Las flechas de origen y destino de «¿A dónde vas?» (route-planner.php), también el icono de su atajo en Plusa.
     'intercambiar' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4V20M12 8L8 4L4 8M16 20V4M20 16L16 20L12 16"/></svg>',
@@ -344,6 +345,8 @@ function bideSettings(string $sBack): string
     $sHtml .= '<p class="bide-note" data-settings-arrivals-empty data-i18n="bide.settings.arrivalsEmpty">No tienes avisos de llegada activos. Se crean desde la ficha de un viaje.</p>';
     $sHtml .= '</section>';
 
+    $sHtml .= bideLocalsLink();
+
     $sHtml .= '<section class="bide-card bide-settings-location"><h3 data-i18n="bide.settings.location">Ubicación</h3>';
     $sHtml .= '<p data-i18n="bide.settings.locationText">Para «Cerca de mí»: ver las paradas que tienes al lado.</p>';
     $sHtml .= '<p class="bide-note" data-settings-location role="status"></p>';
@@ -420,6 +423,61 @@ function bideNetworkDataLead(string $sClass): string
     return '<p class="' . $sClass . '" data-i18n="bide.data.lead">Cada operador publica datos distintos. Si alguno publica más (la posición GPS de sus vehículos o sus tiempos en directo), Bide+ los incorporará.</p>';
 }
 
+// La entrada a Redes locales en Ajustes.
+function bideLocalsLink(): string
+{
+    return '<button type="button" class="bide-card bide-card-link bide-locals-link" data-bide-tab="locales"><span><strong data-i18n="menu.nets.local">Redes locales</strong>'
+        . '<small data-i18n="menu.nets.localText">Los autobuses urbanos de tu pueblo</small></span>' . BIDE_ICONS['next'] . '</button>';
+}
+
+// Ajustes › Redes locales: las comarcas (Networks::localPacks), cada una con sus redes y su interruptor. Al
+// activarla, sus redes salen en el inicio y sus horarios se guardan sin conexión (js/bide-info.js). Con comarcas de
+// más de un territorio, una pestaña por territorio. El buscador filtra por pueblo o por red.
+function bideLocalsView(string $sBack): string
+{
+    $aPacks = \Core\Networks::localPacks();
+    $aTerritories = array_values(array_unique(array_column($aPacks, 'territory')));
+    $sHtml = '<section class="bide-view" data-bide-view="locales" hidden>';
+    $sHtml .= '<header class="bide-view-head">' . $sBack . '<h2 data-i18n="menu.nets.local">Redes locales</h2></header>';
+    $sHtml .= '<p class="bide-locals-lead" data-i18n="bide.locals.lead">Los autobuses urbanos de cada comarca. Activa la tuya y sus redes saldrán en el inicio y en «Todas las redes».</p>';
+    $sHtml .= '<label class="bide-locals-search">' . BIDE_ICONS['buscar'] . '<span class="bide-visually-hidden" data-i18n="bide.locals.searchLabel">Buscar pueblo o red</span>'
+        . '<input type="search" data-locals-search autocomplete="off" data-i18n-attr="placeholder:bide.locals.search" placeholder="Busca tu pueblo o tu red"></label>';
+    if (\count($aTerritories) > 1) {
+        $sHtml .= '<div class="bide-seg bide-locals-territories" role="group" data-i18n-attr="aria-label:bide.locals.territory" aria-label="Territorio">';
+        foreach ($aTerritories as $iTerritory => $sTerritory) {
+            $sPressed = 'false';
+            if ($iTerritory === 0) {
+                $sPressed = 'true';
+            }
+            $sHtml .= '<button type="button" data-locals-territory="' . htmlspecialchars($sTerritory) . '" aria-pressed="' . $sPressed . '">' . htmlspecialchars($sTerritory) . '</button>';
+        }
+        $sHtml .= '</div>';
+    }
+    $sHtml .= '<ul class="bide-locals-packs">';
+    foreach ($aPacks as $sId => $aPack) {
+        $aNames = [];
+        foreach (array_keys($aPack['networks']) as $sSlug) {
+            $aNames[$sSlug] = \Core\Networks::text(\Core\Networks::get($sSlug), 'name');
+        }
+        $sSearch = mb_strtolower(implode(' ', [...array_values($aPack['networks']), ...array_values($aNames), ...array_values($aPack['names'])]));
+        $sHtml .= '<li class="bide-card bide-pack bide-pack--' . $sId . '" data-locals-pack="' . $sId . '" data-territory="' . htmlspecialchars($aPack['territory']) . '" data-search="' . htmlspecialchars($sSearch) . '">';
+        $sHtml .= '<label class="bide-pack-head"><span class="bide-pack-mark" aria-hidden="true">' . htmlspecialchars($aPack['mark']) . '</span>';
+        $sHtml .= '<span class="bide-pack-text"><strong data-i18n="pack.' . $sId . '.name">' . htmlspecialchars($aPack['names']['es']) . '</strong>';
+        $sHtml .= '<small>' . htmlspecialchars(implode(' · ', array_unique($aPack['networks']))) . '</small></span>';
+        $sHtml .= '<input type="checkbox" class="bide-toggle" data-locals-toggle="' . $sId . '"></label>';
+        $sHtml .= '<ul class="bide-pack-nets">';
+        foreach ($aPack['networks'] as $sSlug => $sTown) {
+            $sHtml .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars($aNames[$sSlug]) . '</strong>';
+            $sHtml .= '<span data-locals-lines="' . $sSlug . '">' . htmlspecialchars($sTown) . '</span></li>';
+        }
+        $sHtml .= '</ul><p class="bide-pack-status" data-locals-status="' . $sId . '" role="status"></p></li>';
+    }
+    $sHtml .= '</ul>';
+    $sHtml .= '<p class="bide-empty" data-locals-none hidden data-i18n="bide.locals.none">Todavía no hay redes locales de ese pueblo. Iremos añadiendo más.</p>';
+    $sHtml .= '<p class="bide-note" data-i18n="bide.locals.note">Al activar una comarca, sus horarios se guardan en el móvil y funcionan sin conexión. Al desactivarla, se borran.</p>';
+    return $sHtml . '</section>';
+}
+
 function bideBackButton(): string
 {
     return '<button type="button" class="bide-view-back" data-bide-close data-i18n-attr="aria-label:bide.back" aria-label="Volver">' . BIDE_ICONS['back'] . '</button>';
@@ -445,6 +503,7 @@ function bideViews(bool $bInfo = true): string
     $sHtml .= '</section>';
 
     $sHtml .= bideSettings($sBack);
+    $sHtml .= bideLocalsView($sBack);
     if ($bInfo) {
         $sHtml .= bideInfoView();
     }
