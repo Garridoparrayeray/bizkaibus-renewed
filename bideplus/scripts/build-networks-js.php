@@ -27,8 +27,19 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
         'operator' => $aNetwork['seo']['operator'],
         'live' => !empty($aNetwork['live']),
         'features' => $aNetwork['features'],
+        'local' => $aNetwork['local'] ?? null,
         'texts' => $aTexts,
     ];
+}
+
+// Las comarcas de las redes locales (Networks::localPacks), con sus redes en orden, y sus nombres como pack.<id>.name.
+$aPacks = [];
+$aPackTexts = [];
+foreach (Networks::localPacks() as $sId => $aPack) {
+    $aPacks[] = ['id' => $sId, 'territory' => $aPack['territory'], 'mark' => $aPack['mark'], 'networks' => array_keys($aPack['networks'])];
+    foreach ($aPack['names'] as $sLang => $sName) {
+        $aPackTexts[$sLang]['pack.' . $sId . '.name'] = $sName;
+    }
 }
 
 // Las listas de apps de las preguntas frecuentes en cada idioma (net.apps, net.apps.live…).
@@ -41,6 +52,8 @@ foreach (Lang::LANGS as $sLang) {
 
 $sJson = json_encode($aOut, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $sApps = json_encode($aApps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$sPacks = json_encode($aPacks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$sPackTexts = json_encode($aPackTexts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $sDefault = json_encode(Networks::defaultSlug());
 $sTimeZone = json_encode(Calendar::TIME_ZONE, JSON_UNESCAPED_SLASHES);
 $sJs = <<<JS
@@ -48,7 +61,21 @@ $sJs = <<<JS
 (function (global) {
     const networks = $sJson;
     const apps = $sApps;
+    const packs = $sPacks;
+    const packTexts = $sPackTexts;
     const order = Object.keys(networks);
+    // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
+    // localStorage: ahí no hay ninguna.
+    const PACKS_KEY = 'bide-local-packs';
+    function readPacks() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(PACKS_KEY));
+            if (Array.isArray(saved)) return saved.filter(function (id) { return packs.some(function (pack) { return pack.id === id; }); });
+        } catch (e) {
+            return [];
+        }
+        return [];
+    }
     global.BideNetworks = {
         DEFAULT: $sDefault,
         // La zona horaria de los horarios (Services\\Calendar::TIME_ZONE), sea cual sea la del móvil.
@@ -57,6 +84,25 @@ $sJs = <<<JS
         slugs: order,
         get: function (slug) { return networks[slug] || networks[$sDefault]; },
         exists: function (slug) { return Object.prototype.hasOwnProperty.call(networks, slug); },
+        packs: packs,
+        activePacks: readPacks,
+        // Las redes generales siempre; las locales, si su comarca está activada.
+        isActive: function (slug) {
+            if (!networks[slug] || !networks[slug].local) return Boolean(networks[slug]);
+            return readPacks().includes(networks[slug].local.pack);
+        },
+        setPack: function (id, on) {
+            const active = readPacks().filter(function (one) { return one !== id; });
+            if (on) active.push(id);
+            try {
+                localStorage.setItem(PACKS_KEY, JSON.stringify(active));
+            } catch (e) {
+                return;
+            }
+            if (global.dispatchEvent && typeof CustomEvent !== 'undefined') {
+                global.dispatchEvent(new CustomEvent('bide:local-packs', { detail: { id: id, on: on } }));
+            }
+        },
         // En el idioma elegido si hay diccionario (páginas); en castellano si no (service worker).
         name: function (slug) {
             if (!networks[slug]) return slug;
@@ -69,6 +115,9 @@ $sJs = <<<JS
     global.BideNetworks.addTexts = function (i18n) {
         Object.keys(apps).forEach(function (lang) {
             i18n.extend(lang, apps[lang]);
+        });
+        Object.keys(packTexts).forEach(function (lang) {
+            i18n.extend(lang, packTexts[lang]);
         });
         order.forEach(function (slug) {
             Object.keys(networks[slug].texts).forEach(function (lang) {

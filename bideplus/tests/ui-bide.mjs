@@ -183,7 +183,31 @@ await ev(`(() => { localStorage.setItem('bide-arrival-alerts', JSON.stringify([{
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=ajustes]').click(); true");
 check('instalada · Ajustes: se abre como página', await waitTrue(shown('[data-bide-view=ajustes]')));
 check('instalada · Ajustes: idioma, notificaciones, sin conexión y datos', await ev("['.bide-lang', '#alerts-toggle', '[data-settings-permission]', '.bide-offline', '[data-settings-delete]'].every((s) => !!document.querySelector('[data-bide-view=ajustes] ' + s))"));
-check('instalada · Ajustes: horarios sin conexión, una fila por red', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.slugs.length"));
+check('instalada · Ajustes: horarios sin conexión, una fila por red (las locales, con su comarca activada)', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.slugs.filter((slug) => BideNetworks.isActive(slug)).length"));
+
+// ===== Ajustes › Redes locales =====
+if (await ev('BideNetworks.packs.length > 0')) {
+    const pack = await ev('BideNetworks.packs[0].id');
+    const sel = `[data-locals-toggle=${pack}]`;
+    await ev("document.querySelector('[data-bide-view=ajustes] .bide-locals-link').click(); true");
+    check('Redes locales: se abre desde Ajustes, con una ficha por comarca', await waitTrue(`${shown('[data-bide-view=locales]')} && document.querySelectorAll('[data-locals-pack]').length === BideNetworks.packs.length && location.hash === '#locales'`));
+    check('Redes locales: cada red con su pueblo y sus líneas', await waitTrue("[...document.querySelectorAll('[data-locals-lines]')].every((cell) => / · \\d+ l[ií]neas?$/.test(cell.textContent))"));
+    await ev(`document.querySelector('[data-locals-search]').value = 'zzzz'; document.querySelector('[data-locals-search]').dispatchEvent(new Event('input')); true`);
+    check('Redes locales: un pueblo sin red lo dice', await ev("document.querySelectorAll('[data-locals-pack]:not([hidden])').length === 0 && !document.querySelector('[data-locals-none]').hidden"));
+    await ev(`document.querySelector('[data-locals-search]').value = ''; document.querySelector('[data-locals-search]').dispatchEvent(new Event('input')); true`);
+    await ev(`document.querySelector('${sel}').click(); true`);
+    check('Redes locales: al activar la comarca, sus redes se guardan sin conexión', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !!BideOffline.saved()[slug]) && !document.querySelector('${sel}').disabled`, 20000));
+    // Con una vista abierta el inicio no se ve: se mira que esté puesto.
+    check('Redes locales: y salen en el inicio, con su chip y en «Todas las redes»', await ev(`!document.querySelector('#locals [data-locals-chip=${pack}]').hidden && BideNetworks.packs[0].networks.every((slug) => !!document.querySelector('#tiles-rest a[data-app="' + slug + '"], #tiles-fav a[data-app="' + slug + '"]'))`));
+    await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
+    check('Redes locales: «Volver» vuelve a Ajustes', await waitTrue(`${shown('[data-bide-view=ajustes]')} && location.hash === '#ajustes'`));
+    await ev("document.querySelector('[data-bide-view=ajustes] .bide-locals-link').click(); true");
+    await waitTrue(shown('[data-bide-view=locales]'));
+    await ev(`document.querySelector('${sel}').click(); true`);
+    check('Redes locales: al desactivarla se borran y dejan de salir', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !BideOffline.saved()[slug] && !!document.querySelector('#tiles-local a[data-app="' + slug + '"]')) && !document.querySelector('${sel}').disabled`, 20000));
+    await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
+    await waitTrue(shown('[data-bide-view=ajustes]'));
+}
 check('instalada · Ajustes: el estado del permiso, con su texto', await ev("(() => { const p = document.querySelector('[data-settings-permission]').textContent; return p.length > 10 && p.indexOf('bide.') === -1; })()"));
 check('instalada · Ajustes: el aviso de llegada activo, con línea y parada', await waitTrue("(document.querySelector('[data-settings-arrivals]').textContent || '').includes('A3514 → GERNIKA') && document.querySelector('[data-settings-arrivals-empty]').hidden"));
 check('instalada · Ajustes: uno de una vez no dice «todos los días»', await ev("!(document.querySelector('[data-settings-arrivals]').textContent || '').includes('todos los días')"));
