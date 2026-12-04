@@ -32,13 +32,18 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     ];
 }
 
-// Las comarcas de las redes locales (Networks::localPacks), con sus redes en orden, y sus nombres como pack.<id>.name.
+// Las comarcas de las redes locales (Networks::localPacks), con sus redes en orden, y los nombres de las comarcas y de
+// sus territorios como pack.<id>.name y territory.<id>.name.
 $aPacks = [];
-$aPackTexts = [];
 foreach (Networks::localPacks() as $sId => $aPack) {
-    $aPacks[] = ['id' => $sId, 'territory' => $aPack['territory'], 'mark' => $aPack['mark'], 'networks' => array_keys($aPack['networks'])];
-    foreach ($aPack['names'] as $sLang => $sName) {
-        $aPackTexts[$sLang]['pack.' . $sId . '.name'] = $sName;
+    $aPacks[] = ['id' => $sId, 'territory' => $aPack['territory'], 'networks' => array_keys($aPack['networks'])];
+}
+$aPackTexts = [];
+foreach (['pack' => Networks::localPacks(), 'territory' => Networks::localTerritories()] as $sKind => $aItems) {
+    foreach ($aItems as $sId => $aItem) {
+        foreach ($aItem['names'] as $sLang => $sName) {
+            $aPackTexts[$sLang][$sKind . '.' . $sId . '.name'] = $sName;
+        }
     }
 }
 
@@ -67,14 +72,23 @@ $sJs = <<<JS
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
     // localStorage: ahí no hay ninguna.
     const PACKS_KEY = 'bide-local-packs';
+    // Las comarcas activadas, en el orden de la configuración. Sin almacenamiento (o en el service worker), ninguna.
     function readPacks() {
+        let saved = null;
         try {
-            const saved = JSON.parse(localStorage.getItem(PACKS_KEY));
-            if (Array.isArray(saved)) return saved.filter(function (id) { return packs.some(function (pack) { return pack.id === id; }); });
+            saved = JSON.parse(localStorage.getItem(PACKS_KEY));
         } catch (e) {
             return [];
         }
-        return [];
+        if (!Array.isArray(saved)) return [];
+        return packs.filter(function (pack) { return saved.includes(pack.id); }).map(function (pack) { return pack.id; });
+    }
+    // Las redes generales siempre; las locales, si su comarca está entre las activadas.
+    function activeIn(slug, active) {
+        const network = networks[slug];
+        if (!network) return false;
+        if (!network.local) return true;
+        return active.includes(network.local.pack);
     }
     global.BideNetworks = {
         DEFAULT: $sDefault,
@@ -86,10 +100,11 @@ $sJs = <<<JS
         exists: function (slug) { return Object.prototype.hasOwnProperty.call(networks, slug); },
         packs: packs,
         activePacks: readPacks,
-        // Las redes generales siempre; las locales, si su comarca está activada.
-        isActive: function (slug) {
-            if (!networks[slug] || !networks[slug].local) return Boolean(networks[slug]);
-            return readPacks().includes(networks[slug].local.pack);
+        isActive: function (slug) { return activeIn(slug, readPacks()); },
+        // Las redes que se ven y se guardan sin conexión, en el orden de siempre.
+        activeSlugs: function () {
+            const active = readPacks();
+            return order.filter(function (slug) { return activeIn(slug, active); });
         },
         setPack: function (id, on) {
             const active = readPacks().filter(function (one) { return one !== id; });

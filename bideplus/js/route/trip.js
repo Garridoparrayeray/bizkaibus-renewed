@@ -5,7 +5,7 @@ import { transfersOf } from '/planificador/pantallas/journey.js';
 import { nowHere, ridesOf, sameRides } from '/planificador/pantallas/query.js';
 import { SECONDS_PER_DAY, SECONDS_PER_MINUTE, clock, dayNote, distance, duration, minutesOf, spareText } from '/planificador/pantallas/texts.js';
 import { inkOn } from '/planificador/pantallas/dom.js';
-import { byId, colorOf, countText, el, namesOf, ridesIn, svgIcon } from './common.js';
+import { byId, colorOf, el, namesOf, ridesIn, svgIcon } from './common.js';
 import { liveOf } from './options.js';
 import { closeTripMap, tripMapNode } from './trip-map.js';
 
@@ -107,7 +107,7 @@ const rideCard = (app, leg, iDay) => {
     const head = el('div', 'route-ride-head');
     const live = liveOf(leg, iDay);
     const badge = el('span', 'route-ride-badge', live.text);
-    const facts = [I18n.t('route.trip.arrives', { time: clock(leg.arrive) }), countText('stops', leg.stops)];
+    const facts = [I18n.t('route.trip.arrives', { time: clock(leg.arrive) }), I18n.count('route.ride.stops', leg.stops)];
     if (live.live) {
         badge.classList.add('is-live');
     }

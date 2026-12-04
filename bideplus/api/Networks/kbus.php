@@ -7,7 +7,6 @@ return [
     'order' => 18,
     'db' => 'kbus',
     'kind' => 'bus',
-    'scope' => 'local',
     // Su comarca (api/Config/local-packs.php) y su pueblo, para Ajustes › Redes locales y el inicio.
     'local' => [
         'pack' => 'ezkerraldea',

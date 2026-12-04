@@ -184,7 +184,7 @@ await ev(`(() => { localStorage.setItem('bide-arrival-alerts', JSON.stringify([{
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=ajustes]').click(); true");
 check('instalada · Ajustes: se abre como página', await waitTrue(shown('[data-bide-view=ajustes]')));
 check('instalada · Ajustes: idioma, notificaciones, sin conexión y datos', await ev("['.bide-lang', '#alerts-toggle', '[data-settings-permission]', '.bide-offline', '[data-settings-delete]'].every((s) => !!document.querySelector('[data-bide-view=ajustes] ' + s))"));
-check('instalada · Ajustes: horarios sin conexión, una fila por red (las locales, con su comarca activada)', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.slugs.filter((slug) => BideNetworks.isActive(slug)).length"));
+check('instalada · Ajustes: horarios sin conexión, una fila por red (las locales, con su comarca activada)', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.activeSlugs().length"));
 
 // ===== Ajustes › Redes locales =====
 if (await ev('BideNetworks.packs.length > 0')) {
@@ -198,6 +198,8 @@ if (await ev('BideNetworks.packs.length > 0')) {
     await ev(`document.querySelector('[data-locals-search]').value = ''; document.querySelector('[data-locals-search]').dispatchEvent(new Event('input')); true`);
     await ev(`document.querySelector('${sel}').click(); true`);
     check('Redes locales: al activar la comarca, sus redes se guardan sin conexión', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !!BideOffline.saved()[slug]) && !document.querySelector('${sel}').disabled`, 20000));
+    check('Redes locales: y lo dice en su ficha', await ev(`document.querySelector('[data-locals-status=${pack}]').textContent === I18n.t('bide.locals.saved')`));
+    check('Redes locales: y salen en la columna del ordenador', await ev(`BideNetworks.packs[0].networks.every((slug) => !document.querySelector('[data-local-app="' + slug + '"]').hidden)`));
     // Con una vista abierta el inicio no se ve: se mira que esté puesto.
     check('Redes locales: y salen en el inicio, con su chip y en «Todas las redes»', await ev(`!document.querySelector('#locals [data-locals-chip=${pack}]').hidden && BideNetworks.packs[0].networks.every((slug) => !!document.querySelector('#tiles-rest a[data-app="' + slug + '"], #tiles-fav a[data-app="' + slug + '"]'))`));
     await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
@@ -205,7 +207,7 @@ if (await ev('BideNetworks.packs.length > 0')) {
     await ev("document.querySelector('[data-bide-view=ajustes] .bide-locals-link').click(); true");
     await waitTrue(shown('[data-bide-view=locales]'));
     await ev(`document.querySelector('${sel}').click(); true`);
-    check('Redes locales: al desactivarla se borran y dejan de salir', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !BideOffline.saved()[slug] && !!document.querySelector('#tiles-local a[data-app="' + slug + '"]')) && !document.querySelector('${sel}').disabled`, 20000));
+    check('Redes locales: al desactivarla se borran y dejan de salir', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !BideOffline.saved()[slug] && !!document.querySelector('#tiles-local a[data-app="' + slug + '"]') && document.querySelector('[data-local-app="' + slug + '"]').hidden) && !document.querySelector('${sel}').disabled`, 20000));
     await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
     await waitTrue(shown('[data-bide-view=ajustes]'));
 }
@@ -320,8 +322,8 @@ check('ordenador · app: columna de Bide+', await ev(shown('.bide-rail')));
 check('ordenador · buscador y «Cerca de mí» justo bajo la cabecera y alineados', await ev("(() => { const h = document.querySelector('.app-container > header').getBoundingClientRect(); const s = document.querySelector('#search-form').getBoundingClientRect(); const n = document.querySelector('.nearby-btn').getBoundingClientRect(); return s.top - h.bottom < 24 && Math.abs(s.top - n.top) < 2 && Math.abs(s.height - n.height) < 2; })()"));
 check('ordenador · «Todas las apps» empieza plegado', (await ev(shown('.bide-rail-applist'))) === false);
 await ev("document.querySelector('.bide-rail-apps').click(); true");
-check('ordenador · al pulsarlo muestra todas las apps', (await ev(shown('.bide-rail-applist'))) && (await ev("document.querySelectorAll('.bide-rail-applist a').length === BideNetworks.slugs.length")));
-check('ordenador · cada app con su logo', await waitTrue("[...document.querySelectorAll('.bide-rail-applist .bide-app-logo')].filter(img => img.complete && img.naturalWidth > 0).length === BideNetworks.slugs.length"));
+check('ordenador · al pulsarlo muestra todas las apps (las locales, con su comarca activada)', (await ev(shown('.bide-rail-applist'))) && (await ev("document.querySelectorAll('.bide-rail-applist a:not([hidden])').length === BideNetworks.activeSlugs().length")));
+check('ordenador · cada app con su logo', await waitTrue("[...document.querySelectorAll('.bide-rail-applist a:not([hidden]) .bide-app-logo')].filter(img => img.complete && img.naturalWidth > 0).length === BideNetworks.activeSlugs().length"));
 check('ordenador · marca la app actual', (await ev("document.querySelector('.bide-rail-applist [aria-current=page]').textContent")) === 'Bizkaibus+');
 check('ordenador · favoritos de todas las apps en la columna', await waitTrue("document.querySelectorAll('.bide-rail .bide-fav').length === 3"));
 check('ordenador · selector ES | EU en la banda, sin ☰', (await ev(shown('.app-container > header .bide-lang'))) && (await ev(shown('#menu-open'))) === false);

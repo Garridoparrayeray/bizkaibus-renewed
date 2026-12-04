@@ -169,12 +169,13 @@ $aJsonLd = [
             <ul class="tiles" id="tiles-fav" data-default="<?= implode(',', \Core\Networks::defaultFavorites()) ?>">
 <?php foreach (\Core\Networks::all() as $sSlug => $aNetwork):
     $sName = \Core\Networks::text($aNetwork, 'name');
-    $sIcon = '/' . $aNetwork['brand']['icons'] . '/icon-192.png'; ?>
-                <li data-scope="<?= htmlspecialchars($aNetwork['scope'] ?? 'main') ?>">
+    $sIcon = '/' . $aNetwork['brand']['icons'] . '/icon-192.png';
+    $sLoading = bideIconLoading(\Core\Networks::isLocal($aNetwork)); ?>
+                <li>
                     <a class="tile tile--<?= $sSlug ?>" data-app="<?= $sSlug ?>" data-name="<?= htmlspecialchars($sName) ?>" href="/?red=<?= $sSlug ?>">
                         <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></svg>
-                        <img class="mark" src="<?= $sIcon ?>" alt="<?= htmlspecialchars($sName) ?>" aria-hidden="true">
-                        <img class="appicon" src="<?= $sIcon ?>" alt="<?= htmlspecialchars($sName) ?>" aria-hidden="true" width="56" height="56">
+                        <img class="mark" src="<?= $sIcon ?>" alt="<?= htmlspecialchars($sName) ?>" aria-hidden="true" loading="<?= $sLoading ?>">
+                        <img class="appicon" src="<?= $sIcon ?>" alt="<?= htmlspecialchars($sName) ?>" aria-hidden="true" width="56" height="56" loading="<?= $sLoading ?>">
                         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>
 <?php if (\Core\Networks::isNew($aNetwork)): ?>
                         <span class="tile-new" data-i18n="bide.new">Nuevo</span>
@@ -211,7 +212,7 @@ if ($aLocalPacks !== []): ?>
 <?php foreach ($aLocalPacks as $sPackId => $aPack): ?>
                     <button type="button" class="locals-chip bide-pack--<?= $sPackId ?>" data-locals-chip="<?= $sPackId ?>" aria-pressed="false" data-i18n="pack.<?= $sPackId ?>.name" hidden><?= htmlspecialchars($aPack['names']['es']) ?></button>
 <?php endforeach; ?>
-                    <button type="button" class="locals-add" data-bide-tab="locales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-i18n="menu.locals.add">Añadir</span></button>
+                    <button type="button" class="locals-add" data-bide-tab="locales"><?= BIDE_ICONS['mas'] ?><span data-i18n="menu.locals.add">Añadir</span></button>
                 </div>
 <?php foreach ($aLocalPacks as $sPackId => $aPack): ?>
                 <ul class="locals-row bide-pack--<?= $sPackId ?>" data-locals-row="<?= $sPackId ?>" hidden>

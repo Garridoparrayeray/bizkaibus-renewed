@@ -1527,20 +1527,29 @@
     }
 };
     const apps = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ y Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio Busa+"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ eta Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio Busa+"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ and Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio Busa+"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ et Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio Busa+"}};
-    const packs = [{"id":"ezkerraldea","territory":"Bizkaia","mark":"MI","networks":["kbus"]},{"id":"eskuinaldea","territory":"Bizkaia","mark":"MD","networks":["erandio","lejoan"]}];
-    const packTexts = {"es":{"pack.ezkerraldea.name":"Margen izquierda","pack.eskuinaldea.name":"Margen derecha"},"eu":{"pack.ezkerraldea.name":"Ezkerraldea","pack.eskuinaldea.name":"Eskuinaldea"},"en":{"pack.ezkerraldea.name":"Left Bank","pack.eskuinaldea.name":"Right Bank"},"fr":{"pack.ezkerraldea.name":"Rive gauche","pack.eskuinaldea.name":"Rive droite"}};
+    const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]}];
+    const packTexts = {"es":{"pack.ezkerraldea.name":"Margen izquierda","pack.eskuinaldea.name":"Margen derecha","territory.bizkaia.name":"Bizkaia"},"eu":{"pack.ezkerraldea.name":"Ezkerraldea","pack.eskuinaldea.name":"Eskuinaldea","territory.bizkaia.name":"Bizkaia"},"en":{"pack.ezkerraldea.name":"Left Bank","pack.eskuinaldea.name":"Right Bank","territory.bizkaia.name":"Biscay"},"fr":{"pack.ezkerraldea.name":"Rive gauche","pack.eskuinaldea.name":"Rive droite","territory.bizkaia.name":"Biscaye"}};
     const order = Object.keys(networks);
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
     // localStorage: ahí no hay ninguna.
     const PACKS_KEY = 'bide-local-packs';
+    // Las comarcas activadas, en el orden de la configuración. Sin almacenamiento (o en el service worker), ninguna.
     function readPacks() {
+        let saved = null;
         try {
-            const saved = JSON.parse(localStorage.getItem(PACKS_KEY));
-            if (Array.isArray(saved)) return saved.filter(function (id) { return packs.some(function (pack) { return pack.id === id; }); });
+            saved = JSON.parse(localStorage.getItem(PACKS_KEY));
         } catch (e) {
             return [];
         }
-        return [];
+        if (!Array.isArray(saved)) return [];
+        return packs.filter(function (pack) { return saved.includes(pack.id); }).map(function (pack) { return pack.id; });
+    }
+    // Las redes generales siempre; las locales, si su comarca está entre las activadas.
+    function activeIn(slug, active) {
+        const network = networks[slug];
+        if (!network) return false;
+        if (!network.local) return true;
+        return active.includes(network.local.pack);
     }
     global.BideNetworks = {
         DEFAULT: "bus",
@@ -1552,10 +1561,11 @@
         exists: function (slug) { return Object.prototype.hasOwnProperty.call(networks, slug); },
         packs: packs,
         activePacks: readPacks,
-        // Las redes generales siempre; las locales, si su comarca está activada.
-        isActive: function (slug) {
-            if (!networks[slug] || !networks[slug].local) return Boolean(networks[slug]);
-            return readPacks().includes(networks[slug].local.pack);
+        isActive: function (slug) { return activeIn(slug, readPacks()); },
+        // Las redes que se ven y se guardan sin conexión, en el orden de siempre.
+        activeSlugs: function () {
+            const active = readPacks();
+            return order.filter(function (slug) { return activeIn(slug, active); });
         },
         setPack: function (id, on) {
             const active = readPacks().filter(function (one) { return one !== id; });
