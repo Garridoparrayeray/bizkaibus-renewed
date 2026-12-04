@@ -44,8 +44,13 @@
         return formatSize(offlineSizes[slug]);
     }
 
+    // js/offline.js puede no haber cargado (un fallo de red): sin él no hay horarios sin conexión ni buscador de comarcas.
+    function offlineLoaded() {
+        return typeof BideOffline !== 'undefined';
+    }
+
     function offlineSupported() {
-        return typeof BideOffline !== 'undefined' && BideOffline.supported();
+        return offlineLoaded() && BideOffline.supported();
     }
 
     function renderOffline() {
@@ -154,11 +159,8 @@
     // ===== Ajustes › Redes locales =====
 
     const locals = document.querySelector('[data-bide-view="locales"]');
-
-    // Sin tildes ni mayúsculas: «leioa» encuentra «Leioa» y «onati», «Oñati».
-    function plain(text) {
-        return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-    }
+    // La pestaña de territorio elegida (null sin pestañas, con un solo territorio).
+    let territory = null;
 
     function syncLocalToggles() {
         if (!locals) return;
@@ -175,18 +177,31 @@
             const slug = cell.getAttribute('data-locals-lines');
             let lines = '';
             if (offlineLines[slug]) lines = I18n.count('bide.locals.lines', offlineLines[slug]);
-            cell.textContent = [BideNetworks.get(slug).local.town, lines].filter(Boolean).join(' · ');
+            cell.textContent = [BideNetworks.text(slug, 'town'), lines].filter(Boolean).join(' · ');
         });
     }
 
+    // Al abrir, la pestaña del territorio de la primera comarca activada o, sin ninguna, la primera.
+    function firstTerritory() {
+        const buttons = locals.querySelectorAll('[data-locals-territory]');
+        if (buttons.length === 0) return null;
+        const active = BideNetworks.packs.find((pack) => BideNetworks.activePacks().includes(pack.id));
+        if (active) return active.territory;
+        return buttons[0].getAttribute('data-locals-territory');
+    }
+
+    // data-search ya llega normalizado (Models\Search::normalize), como la búsqueda. Buscando, salen las comarcas de
+    // todos los territorios y no se marca ninguna pestaña.
     function filterLocals() {
-        const query = plain(locals.querySelector('[data-locals-search]').value);
-        const territory = locals.querySelector('[data-locals-territory][aria-pressed="true"]');
+        let query = '';
+        if (offlineLoaded()) query = BideOffline.normalize(locals.querySelector('[data-locals-search]').value);
         let shown = 0;
+        locals.querySelectorAll('[data-locals-territory]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(!query && button.getAttribute('data-locals-territory') === territory));
+        });
         locals.querySelectorAll('[data-locals-pack]').forEach((pack) => {
-            let visible = plain(pack.getAttribute('data-search')).includes(query);
-            // Buscando, salen las de todos los territorios.
-            if (!query && territory) visible = pack.getAttribute('data-territory') === territory.getAttribute('data-locals-territory');
+            let visible = pack.getAttribute('data-search').includes(query);
+            if (!query && territory) visible = pack.getAttribute('data-territory') === territory;
             pack.hidden = !visible;
             if (visible) shown++;
         });
@@ -198,8 +213,12 @@
         const id = toggle.getAttribute('data-locals-toggle');
         const status = locals.querySelector(`[data-locals-status="${id}"]`);
         const slugs = BideNetworks.packs.find((pack) => pack.id === id).networks;
-        BideNetworks.setPack(id, toggle.checked);
         status.textContent = '';
+        if (!BideNetworks.setPack(id, toggle.checked)) {
+            toggle.checked = !toggle.checked;
+            status.textContent = translate('bide.locals.blocked');
+            return;
+        }
         if (!offlineSupported()) return;
         toggle.disabled = true;
         if (toggle.checked) {
@@ -220,13 +239,17 @@
         locals.addEventListener('change', (e) => {
             if (e.target.matches('[data-locals-toggle]')) changePack(e.target);
         });
-        locals.querySelector('[data-locals-search]').addEventListener('input', filterLocals);
+        const search = locals.querySelector('[data-locals-search]');
+        search.closest('label').hidden = !offlineLoaded();
+        search.addEventListener('input', filterLocals);
         locals.querySelectorAll('[data-locals-territory]').forEach((button) => {
             button.addEventListener('click', () => {
-                locals.querySelectorAll('[data-locals-territory]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+                territory = button.getAttribute('data-locals-territory');
+                search.value = '';
                 filterLocals();
             });
         });
+        territory = firstTerritory();
         filterLocals();
         // Activada o desactivada en otra pestaña.
         window.addEventListener('storage', () => {
@@ -311,7 +334,7 @@
     loadOfflineSizes();
     setUpFeedback();
     window.addEventListener('bide:deferred', setUpFeedback);
-    if (typeof BideOffline !== 'undefined') {
+    if (offlineLoaded()) {
         const refreshOffline = () => BideOffline.refresh().then((updated) => {
             if (updated) renderOffline();
         }).catch(() => {});

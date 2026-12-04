@@ -188,12 +188,11 @@ function bideResearch(): string
 function bideUpcoming(): string
 {
     $sHtml = '<section class="bide-card bide-upcoming"><h3 data-i18n="bide.upcoming.title">Próximamente</h3>';
-    $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.local.title">Redes locales</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
-    $sHtml .= '<p data-i18n="bide.upcoming.local.text">Los autobuses urbanos de Euskal Herria llegarán a Bide+, cada uno con su logo y su «+».</p>';
+    $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.local.title">Más redes locales</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
+    $sHtml .= '<p data-i18n="bide.upcoming.local.text">Llegarán los autobuses urbanos de más pueblos de Euskal Herria, cada uno con su logo y su «+», dentro de su comarca en Ajustes › Redes locales.</p>';
     $sHtml .= '<ul class="bide-upcoming-list">';
-    $sHtml .= '<li data-i18n="bide.upcoming.local.1">Se activan por paquetes de comarca o red a red.</li>';
-    $sHtml .= '<li data-i18n="bide.upcoming.local.2">El funicular de Artxanda y el Puente Bizkaia (Puente Colgante), con su horario.</li>';
-    $sHtml .= '<li data-i18n="bide.upcoming.local.3">Horario oficial de cada red; el tiempo real, solo donde el operador lo publique.</li>';
+    $sHtml .= '<li data-i18n="bide.upcoming.local.1">El funicular de Artxanda y el Puente Bizkaia (Puente Colgante), con su horario.</li>';
+    $sHtml .= '<li data-i18n="bide.upcoming.local.2">Horario oficial de cada red; el tiempo real, solo donde el operador lo publique.</li>';
     $sHtml .= '</ul></section>';
     return $sHtml;
 }
@@ -330,7 +329,6 @@ function bideFooterAuthor(string $sLegalButton): string
         . '<p class="bide-footer-copyright">© 2026 ' . htmlspecialchars(bideSite()['legal_name']) . ' · <span data-i18n="bide.footer.rights">Todos los derechos reservados</span></p></div>';
 }
 
-// Sugerencias y errores: el mensaje se manda por correo desde el móvil de quien escribe (o se copia).
 // Un botón de un bide-seg: $sData es su atributo (data-…) con $sValue; $bPressed, si sale marcado.
 function bideSegButton(string $sData, string $sValue, bool $bPressed, string $sKey, string $sLabel): string
 {
@@ -341,6 +339,7 @@ function bideSegButton(string $sData, string $sValue, bool $bPressed, string $sK
     return '<button type="button" ' . $sData . '="' . htmlspecialchars($sValue) . '" aria-pressed="' . $sPressed . '" data-i18n="' . $sKey . '">' . htmlspecialchars($sLabel) . '</button>';
 }
 
+// Sugerencias y errores: el mensaje se manda por correo desde el móvil de quien escribe (o se copia).
 function bideFeedback(): string
 {
     $aSite = bideSite();
@@ -481,18 +480,24 @@ function bideNetworkDataLead(string $sClass): string
     return '<p class="' . $sClass . '" data-i18n="bide.data.lead">Cada operador publica datos distintos. Si alguno publica más (la posición GPS de sus vehículos o sus tiempos en directo), Bide+ los incorporará.</p>';
 }
 
-// La entrada a Redes locales en Ajustes.
+// La entrada a Redes locales en Ajustes; sin ninguna comarca con redes, nada.
 function bideLocalsLink(): string
 {
+    if (\Core\Networks::localPacks() === []) {
+        return '';
+    }
     return '<button type="button" class="bide-card bide-card-link bide-locals-link" data-bide-tab="locales"><span><strong data-i18n="menu.nets.local">Redes locales</strong>'
         . '<small data-i18n="menu.nets.localText">Los autobuses urbanos de tu pueblo</small></span>' . BIDE_ICONS['next'] . '</button>';
 }
 
 // Ajustes › Redes locales: las comarcas (Networks::localPacks), cada una con sus redes y su interruptor. Al
-// activarla, sus redes salen en el inicio y sus horarios se guardan sin conexión (js/bide-info.js). Con más de un
-// territorio, una pestaña por cada uno. El buscador filtra por pueblo, red o comarca.
+// activarla, sus redes salen en el inicio y sus horarios se guardan sin conexión. Con más de un territorio, una
+// pestaña por cada uno (la que se marca la elige js/bide-info.js). El buscador filtra por pueblo, red o comarca.
 function bideLocalsView(string $sBack): string
 {
+    if (\Core\Networks::localPacks() === []) {
+        return '';
+    }
     $sHtml = '<section class="bide-view" data-bide-view="locales" hidden>';
     $sHtml .= '<header class="bide-view-head">' . $sBack . '<h2 data-i18n="menu.nets.local">Redes locales</h2></header>';
     $sHtml .= '<p class="bide-note" data-i18n="bide.locals.lead">Los autobuses urbanos de cada comarca. Activa la tuya y sus redes saldrán en el inicio y en «Todas las redes».</p>';
@@ -502,7 +507,7 @@ function bideLocalsView(string $sBack): string
     if (\count($aTerritories) > 1) {
         $sHtml .= '<div class="bide-seg bide-seg-fill" role="group" data-i18n-attr="aria-label:bide.locals.territory" aria-label="Territorio">';
         foreach ($aTerritories as $sId => $aTerritory) {
-            $sHtml .= bideSegButton('data-locals-territory', $sId, $sId === array_key_first($aTerritories), 'territory.' . $sId . '.name', $aTerritory['names']['es']);
+            $sHtml .= bideSegButton('data-locals-territory', $sId, false, 'territory.' . $sId . '.name', $aTerritory['names']['es']);
         }
         $sHtml .= '</div>';
     }
@@ -517,26 +522,28 @@ function bideLocalsView(string $sBack): string
 }
 
 // La ficha de una comarca: sus iniciales, su nombre, sus pueblos y su interruptor, y debajo cada red con su pueblo
-// (js/bide-info.js le añade sus líneas). data-search lleva todo lo que encuentra el buscador.
+// (js/bide-info.js le añade sus líneas). data-search lleva, normalizado y en los cuatro idiomas, lo que encuentra el
+// buscador: comarca, redes y pueblos.
 function bideLocalPack(string $sId, array $aPack): string
 {
-    $aNames = [];
-    foreach (array_keys($aPack['networks']) as $sSlug) {
-        $aNames[$sSlug] = \Core\Networks::text(\Core\Networks::get($sSlug), 'name');
+    $aSearch = $aPack['names'];
+    $aTowns = [];
+    $sNetworks = '';
+    foreach ($aPack['networks'] as $sSlug) {
+        $aNetwork = \Core\Networks::get($sSlug);
+        $sTown = htmlspecialchars(\Core\Networks::text($aNetwork, 'town'));
+        $aSearch = [...$aSearch, ...array_column($aNetwork['texts'], 'name'), ...array_column($aNetwork['texts'], 'town')];
+        $aTowns[$sTown] = '<span data-i18n="net.' . $sSlug . '.town">' . $sTown . '</span>';
+        $sNetworks .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong>'
+            . '<span data-locals-lines="' . $sSlug . '">' . $sTown . '</span></li>';
     }
-    $aTowns = array_unique($aPack['networks']);
-    $sSearch = mb_strtolower(implode(' ', [...$aTowns, ...$aNames, ...$aPack['names']]));
+    $sSearch = \Models\Search::normalize(implode(' ', array_unique($aSearch)));
     $sHtml = '<li class="bide-card bide-pack bide-pack--' . $sId . '" data-locals-pack="' . $sId . '" data-territory="' . $aPack['territory'] . '" data-search="' . htmlspecialchars($sSearch) . '">';
-    $sHtml .= '<label class="bide-switch"><span class="bide-switch-text"><span class="bide-pack-mark" aria-hidden="true">' . htmlspecialchars($aPack['mark']) . '</span>';
+    $sHtml .= '<label class="bide-switch"><span class="bide-switch-text"><span class="bide-pack-mark" aria-hidden="true" data-i18n="pack.' . $sId . '.mark">' . htmlspecialchars($aPack['marks']['es']) . '</span>';
     $sHtml .= '<strong data-i18n="pack.' . $sId . '.name">' . htmlspecialchars($aPack['names']['es']) . '</strong>';
-    $sHtml .= '<small class="bide-switch-detail">' . htmlspecialchars(implode(' · ', $aTowns)) . '</small></span>';
+    $sHtml .= '<small class="bide-switch-detail">' . implode(' · ', $aTowns) . '</small></span>';
     $sHtml .= '<input type="checkbox" class="bide-toggle" data-locals-toggle="' . $sId . '"></label>';
-    $sHtml .= '<ul class="bide-pack-nets">';
-    foreach ($aPack['networks'] as $sSlug => $sTown) {
-        $sHtml .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars($aNames[$sSlug]) . '</strong>';
-        $sHtml .= '<span data-locals-lines="' . $sSlug . '">' . htmlspecialchars($sTown) . '</span></li>';
-    }
-    return $sHtml . '</ul><p class="bide-feedback-status" data-locals-status="' . $sId . '" role="status"></p></li>';
+    return $sHtml . '<ul class="bide-pack-nets">' . $sNetworks . '</ul><p class="bide-feedback-status" data-locals-status="' . $sId . '" role="status"></p></li>';
 }
 
 function bideBackButton(): string
