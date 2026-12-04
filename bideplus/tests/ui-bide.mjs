@@ -137,7 +137,7 @@ check('instalada · Favoritos: sin desbordar a lo ancho', await ev(noOverflow));
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=info]').click(); true");
 check('instalada · Info: se abre como página', await waitTrue(shown('[data-bide-view=info]')));
 check('instalada · «Apoya Bide+» fuera de Info, en Ajustes › La app, el pie y la columna lateral, con el enlace a Ko-fi que se abre aparte', await ev("(() => { if (document.querySelector('[data-bide-view=info] .bide-donate-button, [data-bide-view=info] .bide-donate')) return false; const links = [document.querySelector('[data-bide-view=ajustes] .bide-settings-app a.bide-donate-button'), document.querySelector('.bide-footer-donate'), document.querySelector('.bide-rail a.bide-rail-item[href*=\"ko-fi\"]')]; return links.every((a) => a && a.href === 'https://ko-fi.com/ygarrido' && a.target === '_blank' && a.rel === 'noopener noreferrer') && links[0].textContent === 'Invitar a un café en Ko-fi' && links[2].textContent === 'Apoya Bide+'; })()"));
-check('instalada · Info: «Próximamente» con las redes locales, justo antes de Novedades', await ev("(() => { const c = document.querySelector('[data-bide-view=info] .bide-upcoming'); return !!c && c.nextElementSibling.classList.contains('bide-changelog') && c.querySelector('h3').textContent === 'Próximamente' && c.querySelector('.bide-upcoming-badge').textContent === 'En desarrollo' && c.querySelector('.bide-upcoming-head strong').textContent === 'Redes locales' && c.querySelectorAll('.bide-upcoming-list > li').length === 3; })()"));
+check('instalada · Info: «Próximamente» con más redes locales, justo antes de Novedades', await ev("(() => { const c = document.querySelector('[data-bide-view=info] .bide-upcoming'); return !!c && c.nextElementSibling.classList.contains('bide-changelog') && c.querySelector('h3').textContent === 'Próximamente' && c.querySelector('.bide-upcoming-badge').textContent === 'En desarrollo' && c.querySelector('.bide-upcoming-head strong').textContent === 'Más redes locales' && c.querySelectorAll('.bide-upcoming-list > li').length === 2; })()"));
 check('instalada · Info: los datos de cada red, una red por desplegable y todos cerrados', await ev("(() => { const d = [...document.querySelectorAll('[data-bide-view=info] .bide-data-card .bide-data > li > details')]; return d.length >= 10 && d.every((x) => !x.open && x.querySelector('summary strong') && x.querySelector('dl')); })()"));
 check('instalada · Info: novedades plegadas, solo la última', await ev("(() => { const c = document.querySelector('[data-bide-view=info] .bide-changelog'); const d = c && c.querySelector('details'); return !!d && !d.open && c.querySelectorAll(':scope > .bide-changelog-entry').length === 1; })()"));
 await ev("document.querySelector('[data-bide-view=info] .bide-changelog summary').click(); true");
@@ -158,7 +158,7 @@ await ev("(() => { const s = document.querySelector('[data-bide-lang-select]'); 
 check('idioma · EU cambia la página y las pestañas', await waitTrue("document.documentElement.lang === 'eu' && document.querySelector('.bide-tabbar [data-bide-tab=favoritos] span').textContent === 'Gogokoak'"));
 check('idioma · EU traduce el menú ☰', await ev("document.querySelector('#bide-menu-sheet [data-bide-tab=ajustes] span').textContent === 'Ezarpenak' && document.querySelector('.bide-menu-button').getAttribute('aria-label') === 'Menua ireki'"));
 check('idioma · EU traduce las novedades', await waitTrue("document.querySelector('.bide-changelog h3').textContent === 'Berritasunak'"));
-check('idioma · EU traduce «Próximamente»', await ev("document.querySelector('.bide-upcoming h3').textContent === 'Laster' && document.querySelector('.bide-upcoming-badge').textContent === 'Garatzen'"));
+check('idioma · EU traduce «Próximamente»', await ev("document.querySelector('.bide-upcoming > h3').textContent === 'Laster' && document.querySelector('.bide-upcoming .bide-upcoming-badge').textContent === 'Garatzen'"));
 check('idioma · EU traduce «Apoya Bide+»', await ev("document.querySelector('.bide-settings-app h4:last-of-type').textContent === 'Lagundu Bide+' && document.querySelector('.bide-donate-button').textContent === 'Kafe bat ordaindu Ko-fi-n'"));
 check('idioma · EU: el tranvía es «Tranbia» en su ficha, en los enlaces de las apps y en las fuentes', await ev("document.querySelector('.tile--tranvia-bilbao .txt strong').textContent === 'Tranbia+' && [...document.querySelectorAll('.bide-apps-links a')].some((a) => a.textContent === 'Tranbia Bilbo+') && [...document.querySelectorAll('.bide-sources li')].some((li) => li.textContent.includes('Datuak: Euskotren (Bilboko tranbia)'))"));
 check('idioma · EU traduce las preguntas frecuentes y las sugerencias', await ev("document.querySelector('.bide-faq h3').textContent === 'Ohiko galderak' && document.querySelector('.bide-feedback h3').textContent === 'Iradokizunak eta akatsak'"));
@@ -166,7 +166,7 @@ check('idioma · EU queda marcado', (await ev("document.querySelector('[data-bid
 await ev("(() => { const s = document.querySelector('[data-bide-lang-select]'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); })(); true");
 check('idioma · EN cambia la página y las pestañas', await waitTrue("document.documentElement.lang === 'en' && document.querySelector('.bide-tabbar [data-bide-tab=favoritos] span').textContent === 'Favourites'"));
 check('idioma · EN traduce las novedades, las preguntas y las sugerencias', await ev("document.querySelector('.bide-changelog h3').textContent === \"What's new\" && document.querySelector('.bide-faq h3').textContent === 'Frequently asked questions' && document.querySelector('.bide-feedback h3').textContent === 'Suggestions and bugs'"));
-check('idioma · EN traduce «Próximamente»', await ev("document.querySelector('.bide-upcoming h3').textContent === 'Coming soon' && document.querySelector('.bide-upcoming-badge').textContent === 'In development'"));
+check('idioma · EN traduce «Próximamente»', await ev("document.querySelector('.bide-upcoming > h3').textContent === 'Coming soon' && document.querySelector('.bide-upcoming .bide-upcoming-badge').textContent === 'In development'"));
 check('idioma · EN traduce «Apoya Bide+»', await ev("document.querySelector('.bide-settings-app h4:last-of-type').textContent === 'Support Bide+' && document.querySelector('.bide-donate-button').textContent === 'Buy me a coffee on Ko-fi'"));
 check('idioma · EN: el tranvía se llama como en castellano', await ev("document.querySelector('.tile--tranvia-bilbao .txt strong').textContent === 'Tranvía+' && [...document.querySelectorAll('.bide-apps-links a')].some((a) => a.textContent === 'Tranvía Bilbao+')"));
 check('idioma · EN queda marcado', (await ev("document.querySelector('[data-bide-lang-select]').value")) === 'en');
@@ -184,7 +184,7 @@ await ev(`(() => { localStorage.setItem('bide-arrival-alerts', JSON.stringify([{
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=ajustes]').click(); true");
 check('instalada · Ajustes: se abre como página', await waitTrue(shown('[data-bide-view=ajustes]')));
 check('instalada · Ajustes: idioma, notificaciones, sin conexión y datos', await ev("['.bide-lang', '#alerts-toggle', '[data-settings-permission]', '.bide-offline', '[data-settings-delete]'].every((s) => !!document.querySelector('[data-bide-view=ajustes] ' + s))"));
-check('instalada · Ajustes: horarios sin conexión, una fila por red (las locales, con su comarca activada)', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.slugs.filter((slug) => BideNetworks.isActive(slug)).length"));
+check('instalada · Ajustes: horarios sin conexión, una fila por red (las locales, con su comarca activada)', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.activeSlugs().length"));
 
 // ===== Ajustes › Redes locales =====
 if (await ev('BideNetworks.packs.length > 0')) {
@@ -198,15 +198,33 @@ if (await ev('BideNetworks.packs.length > 0')) {
     await ev(`document.querySelector('[data-locals-search]').value = ''; document.querySelector('[data-locals-search]').dispatchEvent(new Event('input')); true`);
     await ev(`document.querySelector('${sel}').click(); true`);
     check('Redes locales: al activar la comarca, sus redes se guardan sin conexión', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !!BideOffline.saved()[slug]) && !document.querySelector('${sel}').disabled`, 20000));
+    check('Redes locales: y lo dice en su ficha', await ev(`document.querySelector('[data-locals-status=${pack}]').textContent === I18n.t('bide.locals.saved')`));
+    check('Redes locales: y salen en la columna del ordenador', await ev(`BideNetworks.packs[0].networks.every((slug) => !document.querySelector('[data-local-app="' + slug + '"]').hidden)`));
     // Con una vista abierta el inicio no se ve: se mira que esté puesto.
     check('Redes locales: y salen en el inicio, con su chip y en «Todas las redes»', await ev(`!document.querySelector('#locals [data-locals-chip=${pack}]').hidden && BideNetworks.packs[0].networks.every((slug) => !!document.querySelector('#tiles-rest a[data-app="' + slug + '"], #tiles-fav a[data-app="' + slug + '"]'))`));
+    // «Tus redes» con una red local: al desactivar su comarca se queda guardada detrás y vuelve con ella.
+    const slug = await ev('BideNetworks.packs[0].networks[0]');
+    const pin = `#tr .tile-pin[data-pin="${slug}"]`;
+    await ev(`document.querySelector('${pin}').click(); true`);
+    check('Redes locales: una red local puede estar en «Tus redes»', await ev(`!!document.querySelector('#tiles-fav a[data-app="${slug}"]')`));
     await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
     check('Redes locales: «Volver» vuelve a Ajustes', await waitTrue(`${shown('[data-bide-view=ajustes]')} && location.hash === '#ajustes'`));
     await ev("document.querySelector('[data-bide-view=ajustes] .bide-locals-link').click(); true");
     await waitTrue(shown('[data-bide-view=locales]'));
     await ev(`document.querySelector('${sel}').click(); true`);
-    check('Redes locales: al desactivarla se borran y dejan de salir', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !BideOffline.saved()[slug] && !!document.querySelector('#tiles-local a[data-app="' + slug + '"]')) && !document.querySelector('${sel}').disabled`, 20000));
-    await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
+    check('Redes locales: al desactivarla se borran y dejan de salir', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !BideOffline.saved()[slug] && !!document.querySelector('#tiles-local a[data-app="' + slug + '"]') && document.querySelector('[data-local-app="' + slug + '"]').hidden) && !document.querySelector('${sel}').disabled`, 20000));
+    const general = await ev('BideNetworks.slugs.find((one) => !BideNetworks.get(one).local)');
+    const generalPin = `#tr .tile-pin[data-pin="${general}"]`;
+    await ev(`document.querySelector('${generalPin}').click(); document.querySelector('${generalPin}').click(); true`);
+    check('Redes locales: desactivada, su red sigue guardada en «Tus redes» aunque se cambien otras', await ev(`JSON.parse(localStorage.getItem('bide_fav_networks')).includes('${slug}') && !!document.querySelector('#tiles-local a[data-app="${slug}"]')`));
+    await ev(`BideNetworks.setPack('${pack}', true); true`);
+    check('Redes locales: y vuelve a «Tus redes» al activarla otra vez', await waitTrue(`!!document.querySelector('#tiles-fav a[data-app="${slug}"]')`));
+    await ev(`document.querySelector('${pin}').click(); BideNetworks.setPack('${pack}', false); true`);
+    await ev("document.querySelector('.bide-tabbar [data-bide-tab=info]').click(); true");
+    check('Redes locales: otra pestaña se abre sin dejar Redes locales en el historial', await waitTrue(`${shown('[data-bide-view=info]')} && location.hash === '#info'`));
+    await ev('history.back(); true');
+    check('Redes locales: y «atrás» vuelve al inicio, como desde cualquier pestaña', await waitTrue(`!${shown('[data-bide-view=info]')} && location.hash === ''`));
+    await ev("document.querySelector('.bide-tabbar [data-bide-tab=ajustes]').click(); true");
     await waitTrue(shown('[data-bide-view=ajustes]'));
 }
 check('instalada · Ajustes: el estado del permiso, con su texto', await ev("(() => { const p = document.querySelector('[data-settings-permission]').textContent; return p.length > 10 && p.indexOf('bide.') === -1; })()"));
@@ -320,8 +338,8 @@ check('ordenador · app: columna de Bide+', await ev(shown('.bide-rail')));
 check('ordenador · buscador y «Cerca de mí» justo bajo la cabecera y alineados', await ev("(() => { const h = document.querySelector('.app-container > header').getBoundingClientRect(); const s = document.querySelector('#search-form').getBoundingClientRect(); const n = document.querySelector('.nearby-btn').getBoundingClientRect(); return s.top - h.bottom < 24 && Math.abs(s.top - n.top) < 2 && Math.abs(s.height - n.height) < 2; })()"));
 check('ordenador · «Todas las apps» empieza plegado', (await ev(shown('.bide-rail-applist'))) === false);
 await ev("document.querySelector('.bide-rail-apps').click(); true");
-check('ordenador · al pulsarlo muestra todas las apps', (await ev(shown('.bide-rail-applist'))) && (await ev("document.querySelectorAll('.bide-rail-applist a').length === BideNetworks.slugs.length")));
-check('ordenador · cada app con su logo', await waitTrue("[...document.querySelectorAll('.bide-rail-applist .bide-app-logo')].filter(img => img.complete && img.naturalWidth > 0).length === BideNetworks.slugs.length"));
+check('ordenador · al pulsarlo muestra todas las apps (las locales, con su comarca activada)', (await ev(shown('.bide-rail-applist'))) && (await ev("document.querySelectorAll('.bide-rail-applist a:not([hidden])').length === BideNetworks.activeSlugs().length")));
+check('ordenador · cada app con su logo', await waitTrue("[...document.querySelectorAll('.bide-rail-applist a:not([hidden]) .bide-app-logo')].filter(img => img.complete && img.naturalWidth > 0).length === BideNetworks.activeSlugs().length"));
 check('ordenador · marca la app actual', (await ev("document.querySelector('.bide-rail-applist [aria-current=page]').textContent")) === 'Bizkaibus+');
 check('ordenador · favoritos de todas las apps en la columna', await waitTrue("document.querySelectorAll('.bide-rail .bide-fav').length === 3"));
 check('ordenador · selector ES | EU en la banda, sin ☰', (await ev(shown('.app-container > header .bide-lang'))) && (await ev(shown('#menu-open'))) === false);

@@ -1311,13 +1311,13 @@
             "alerts_detail": true
         },
         "local": {
-            "pack": "ezkerraldea",
-            "town": "Barakaldo"
+            "pack": "ezkerraldea"
         },
         "texts": {
             "es": {
                 "liveSource": "Kbus",
                 "name": "Kbus+",
+                "town": "Barakaldo",
                 "tile": "Autobuses de Barakaldo",
                 "switcher": "Horarios y tiempo real de Kbus en Barakaldo",
                 "subtitle": "Horarios y tiempo real de Kbus",
@@ -1331,6 +1331,7 @@
             "eu": {
                 "liveSource": "Kbusek",
                 "name": "Kbus+",
+                "town": "Barakaldo",
                 "tile": "Barakaldoko autobusak",
                 "switcher": "Kbusen ordutegiak eta denbora errealean Barakaldon",
                 "subtitle": "Kbusen ordutegiak eta denbora errealean",
@@ -1344,6 +1345,7 @@
             "en": {
                 "liveSource": "Kbus",
                 "name": "Kbus+",
+                "town": "Barakaldo",
                 "tile": "Barakaldo buses",
                 "switcher": "Kbus timetables and real time in Barakaldo",
                 "subtitle": "Kbus timetables and real time",
@@ -1357,6 +1359,7 @@
             "fr": {
                 "liveSource": "Kbus",
                 "name": "Kbus+",
+                "town": "Barakaldo",
                 "tile": "Bus de Barakaldo",
                 "switcher": "Horaires et temps réel de Kbus à Barakaldo",
                 "subtitle": "Horaires et temps réel de Kbus",
@@ -1391,13 +1394,13 @@
             "alerts_detail": true
         },
         "local": {
-            "pack": "eskuinaldea",
-            "town": "Erandio"
+            "pack": "eskuinaldea"
         },
         "texts": {
             "es": {
                 "liveSource": "Erandio Busa",
                 "name": "Erandio Busa+",
+                "town": "Erandio",
                 "tile": "Autobuses de Erandio",
                 "switcher": "Horarios y tiempo real de Erandio Busa en Erandio",
                 "subtitle": "Horarios y tiempo real de Erandio Busa",
@@ -1411,6 +1414,7 @@
             "eu": {
                 "liveSource": "Erandio Busak",
                 "name": "Erandio Busa+",
+                "town": "Erandio",
                 "tile": "Erandioko autobusak",
                 "switcher": "Erandio Busaren ordutegiak eta denbora errealean Erandion",
                 "subtitle": "Erandio Busaren ordutegiak eta denbora errealean",
@@ -1424,6 +1428,7 @@
             "en": {
                 "liveSource": "Erandio Busa",
                 "name": "Erandio Busa+",
+                "town": "Erandio",
                 "tile": "Erandio buses",
                 "switcher": "Erandio Busa timetables and real time in Erandio",
                 "subtitle": "Erandio Busa timetables and real time",
@@ -1437,6 +1442,7 @@
             "fr": {
                 "liveSource": "Erandio Busa",
                 "name": "Erandio Busa+",
+                "town": "Erandio",
                 "tile": "Bus d’Erandio",
                 "switcher": "Horaires et temps réel d’Erandio Busa à Erandio",
                 "subtitle": "Horaires et temps réel d’Erandio Busa",
@@ -1471,12 +1477,12 @@
             "alerts_detail": true
         },
         "local": {
-            "pack": "eskuinaldea",
-            "town": "Leioa"
+            "pack": "eskuinaldea"
         },
         "texts": {
             "es": {
                 "name": "Lejoan Busa+",
+                "town": "Leioa",
                 "tile": "Autobuses de Leioa",
                 "switcher": "Horarios de Lejoan Busa en Leioa",
                 "subtitle": "Horarios de Lejoan Busa",
@@ -1489,6 +1495,7 @@
             },
             "eu": {
                 "name": "Lejoan Busa+",
+                "town": "Leioa",
                 "tile": "Leioako autobusak",
                 "switcher": "Lejoan Busaren ordutegiak Leioan",
                 "subtitle": "Lejoan Busaren ordutegiak",
@@ -1501,6 +1508,7 @@
             },
             "en": {
                 "name": "Lejoan Busa+",
+                "town": "Leioa",
                 "tile": "Leioa buses",
                 "switcher": "Lejoan Busa timetables in Leioa",
                 "subtitle": "Lejoan Busa timetables",
@@ -1513,6 +1521,7 @@
             },
             "fr": {
                 "name": "Lejoan Busa+",
+                "town": "Leioa",
                 "tile": "Bus de Leioa",
                 "switcher": "Horaires de Lejoan Busa à Leioa",
                 "subtitle": "Horaires de Lejoan Busa",
@@ -1526,21 +1535,29 @@
         }
     }
 };
-    const apps = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ y Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio Busa+"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ eta Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio Busa+"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ and Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio Busa+"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ et Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio Busa+"}};
-    const packs = [{"id":"ezkerraldea","territory":"Bizkaia","mark":"MI","networks":["kbus"]},{"id":"eskuinaldea","territory":"Bizkaia","mark":"MD","networks":["erandio","lejoan"]}];
-    const packTexts = {"es":{"pack.ezkerraldea.name":"Margen izquierda","pack.eskuinaldea.name":"Margen derecha"},"eu":{"pack.ezkerraldea.name":"Ezkerraldea","pack.eskuinaldea.name":"Eskuinaldea"},"en":{"pack.ezkerraldea.name":"Left Bank","pack.eskuinaldea.name":"Right Bank"},"fr":{"pack.ezkerraldea.name":"Rive gauche","pack.eskuinaldea.name":"Rive droite"}};
+    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ y Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio Busa+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","territory.bizkaia.name":"Bizkaia"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ eta Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio Busa+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","territory.bizkaia.name":"Bizkaia"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ and Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio Busa+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","territory.bizkaia.name":"Biscay"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ et Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio Busa+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","territory.bizkaia.name":"Biscaye"}};
+    const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]}];
     const order = Object.keys(networks);
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
     // localStorage: ahí no hay ninguna.
     const PACKS_KEY = 'bide-local-packs';
+    // Las comarcas activadas, en el orden de la configuración. Sin almacenamiento (o en el service worker), ninguna.
     function readPacks() {
+        let saved = null;
         try {
-            const saved = JSON.parse(localStorage.getItem(PACKS_KEY));
-            if (Array.isArray(saved)) return saved.filter(function (id) { return packs.some(function (pack) { return pack.id === id; }); });
+            saved = JSON.parse(localStorage.getItem(PACKS_KEY));
         } catch (e) {
             return [];
         }
-        return [];
+        if (!Array.isArray(saved)) return [];
+        return packs.filter(function (pack) { return saved.includes(pack.id); }).map(function (pack) { return pack.id; });
+    }
+    // Las redes generales siempre; las locales, si su comarca está entre las activadas.
+    function activeIn(slug, active) {
+        const network = networks[slug];
+        if (!network) return false;
+        if (!network.local) return true;
+        return active.includes(network.local.pack);
     }
     global.BideNetworks = {
         DEFAULT: "bus",
@@ -1552,38 +1569,40 @@
         exists: function (slug) { return Object.prototype.hasOwnProperty.call(networks, slug); },
         packs: packs,
         activePacks: readPacks,
-        // Las redes generales siempre; las locales, si su comarca está activada.
-        isActive: function (slug) {
-            if (!networks[slug] || !networks[slug].local) return Boolean(networks[slug]);
-            return readPacks().includes(networks[slug].local.pack);
+        isActive: function (slug) { return activeIn(slug, readPacks()); },
+        // Las redes que se ven y se guardan sin conexión, en el orden de siempre.
+        activeSlugs: function () {
+            const active = readPacks();
+            return order.filter(function (slug) { return activeIn(slug, active); });
         },
+        // Devuelve si se ha podido guardar (sin almacenamiento, no).
         setPack: function (id, on) {
             const active = readPacks().filter(function (one) { return one !== id; });
             if (on) active.push(id);
             try {
                 localStorage.setItem(PACKS_KEY, JSON.stringify(active));
             } catch (e) {
-                return;
+                return false;
             }
             if (global.dispatchEvent && typeof CustomEvent !== 'undefined') {
                 global.dispatchEvent(new CustomEvent('bide:local-packs', { detail: { id: id, on: on } }));
             }
+            return true;
         },
-        // En el idioma elegido si hay diccionario (páginas); en castellano si no (service worker).
-        name: function (slug) {
+        // Un texto de la red (name, town…): en el idioma elegido si hay diccionario (páginas); en castellano si no
+        // (service worker).
+        text: function (slug, key) {
             if (!networks[slug]) return slug;
-            if (global.I18n) return global.I18n.t('net.' + slug + '.name');
-            return networks[slug].texts.es.name;
+            if (global.I18n) return global.I18n.t('net.' + slug + '.' + key);
+            return networks[slug].texts.es[key];
         },
+        name: function (slug) { return global.BideNetworks.text(slug, 'name'); },
     };
-    // Los textos de cada red entran en el diccionario como net.<red>.<clave>, y las listas de apps como net.apps…:
-    // aquí si js/i18n.js ya está y, si no (en las apps va con defer, después), los mete él al cargarse.
+    // Los textos de cada red entran en el diccionario como net.<red>.<clave>, y los demás (listas de apps, comarcas) con
+    // su clave: aquí si js/i18n.js ya está y, si no (en las apps va con defer, después), los mete él al cargarse.
     global.BideNetworks.addTexts = function (i18n) {
-        Object.keys(apps).forEach(function (lang) {
-            i18n.extend(lang, apps[lang]);
-        });
-        Object.keys(packTexts).forEach(function (lang) {
-            i18n.extend(lang, packTexts[lang]);
+        Object.keys(texts).forEach(function (lang) {
+            i18n.extend(lang, texts[lang]);
         });
         order.forEach(function (slug) {
             Object.keys(networks[slug].texts).forEach(function (lang) {

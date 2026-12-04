@@ -32,49 +32,62 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     ];
 }
 
-// Las comarcas de las redes locales (Networks::localPacks), con sus redes en orden, y sus nombres como pack.<id>.name.
+// Las comarcas de las redes locales (Networks::localPacks), con sus redes en orden.
 $aPacks = [];
-$aPackTexts = [];
 foreach (Networks::localPacks() as $sId => $aPack) {
-    $aPacks[] = ['id' => $sId, 'territory' => $aPack['territory'], 'mark' => $aPack['mark'], 'networks' => array_keys($aPack['networks'])];
-    foreach ($aPack['names'] as $sLang => $sName) {
-        $aPackTexts[$sLang]['pack.' . $sId . '.name'] = $sName;
-    }
+    $aPacks[] = ['id' => $sId, 'territory' => $aPack['territory'], 'networks' => $aPack['networks']];
 }
 
-// Las listas de apps de las preguntas frecuentes en cada idioma (net.apps, net.apps.live…).
-$aApps = [];
+// Textos que no son de una red, por idioma: las listas de apps de las preguntas frecuentes (net.apps, net.apps.live…)
+// y, de comarcas y territorios, nombre e iniciales (pack.<id>.name, pack.<id>.mark, territory.<id>.name).
+$aTexts = [];
 foreach (Lang::LANGS as $sLang) {
     foreach (Networks::APP_LISTS as $sList) {
-        $aApps[$sLang][$sList] = Lang::t($sList, $sLang);
+        $aTexts[$sLang][$sList] = Lang::t($sList, $sLang);
+    }
+}
+foreach (['pack' => Networks::localPacks(), 'territory' => Networks::localTerritories()] as $sKind => $aItems) {
+    foreach ($aItems as $sId => $aItem) {
+        foreach (['names' => 'name', 'marks' => 'mark'] as $sField => $sKey) {
+            foreach ($aItem[$sField] ?? [] as $sLang => $sText) {
+                $aTexts[$sLang][$sKind . '.' . $sId . '.' . $sKey] = $sText;
+            }
+        }
     }
 }
 
 $sJson = json_encode($aOut, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-$sApps = json_encode($aApps, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$sTexts = json_encode($aTexts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $sPacks = json_encode($aPacks, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-$sPackTexts = json_encode($aPackTexts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $sDefault = json_encode(Networks::defaultSlug());
 $sTimeZone = json_encode(Calendar::TIME_ZONE, JSON_UNESCAPED_SLASHES);
 $sJs = <<<JS
 // Generado por scripts/build-networks-js.php a partir de api/Networks. No editar a mano.
 (function (global) {
     const networks = $sJson;
-    const apps = $sApps;
+    const texts = $sTexts;
     const packs = $sPacks;
-    const packTexts = $sPackTexts;
     const order = Object.keys(networks);
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
     // localStorage: ahí no hay ninguna.
     const PACKS_KEY = 'bide-local-packs';
+    // Las comarcas activadas, en el orden de la configuración. Sin almacenamiento (o en el service worker), ninguna.
     function readPacks() {
+        let saved = null;
         try {
-            const saved = JSON.parse(localStorage.getItem(PACKS_KEY));
-            if (Array.isArray(saved)) return saved.filter(function (id) { return packs.some(function (pack) { return pack.id === id; }); });
+            saved = JSON.parse(localStorage.getItem(PACKS_KEY));
         } catch (e) {
             return [];
         }
-        return [];
+        if (!Array.isArray(saved)) return [];
+        return packs.filter(function (pack) { return saved.includes(pack.id); }).map(function (pack) { return pack.id; });
+    }
+    // Las redes generales siempre; las locales, si su comarca está entre las activadas.
+    function activeIn(slug, active) {
+        const network = networks[slug];
+        if (!network) return false;
+        if (!network.local) return true;
+        return active.includes(network.local.pack);
     }
     global.BideNetworks = {
         DEFAULT: $sDefault,
@@ -86,38 +99,40 @@ $sJs = <<<JS
         exists: function (slug) { return Object.prototype.hasOwnProperty.call(networks, slug); },
         packs: packs,
         activePacks: readPacks,
-        // Las redes generales siempre; las locales, si su comarca está activada.
-        isActive: function (slug) {
-            if (!networks[slug] || !networks[slug].local) return Boolean(networks[slug]);
-            return readPacks().includes(networks[slug].local.pack);
+        isActive: function (slug) { return activeIn(slug, readPacks()); },
+        // Las redes que se ven y se guardan sin conexión, en el orden de siempre.
+        activeSlugs: function () {
+            const active = readPacks();
+            return order.filter(function (slug) { return activeIn(slug, active); });
         },
+        // Devuelve si se ha podido guardar (sin almacenamiento, no).
         setPack: function (id, on) {
             const active = readPacks().filter(function (one) { return one !== id; });
             if (on) active.push(id);
             try {
                 localStorage.setItem(PACKS_KEY, JSON.stringify(active));
             } catch (e) {
-                return;
+                return false;
             }
             if (global.dispatchEvent && typeof CustomEvent !== 'undefined') {
                 global.dispatchEvent(new CustomEvent('bide:local-packs', { detail: { id: id, on: on } }));
             }
+            return true;
         },
-        // En el idioma elegido si hay diccionario (páginas); en castellano si no (service worker).
-        name: function (slug) {
+        // Un texto de la red (name, town…): en el idioma elegido si hay diccionario (páginas); en castellano si no
+        // (service worker).
+        text: function (slug, key) {
             if (!networks[slug]) return slug;
-            if (global.I18n) return global.I18n.t('net.' + slug + '.name');
-            return networks[slug].texts.es.name;
+            if (global.I18n) return global.I18n.t('net.' + slug + '.' + key);
+            return networks[slug].texts.es[key];
         },
+        name: function (slug) { return global.BideNetworks.text(slug, 'name'); },
     };
-    // Los textos de cada red entran en el diccionario como net.<red>.<clave>, y las listas de apps como net.apps…:
-    // aquí si js/i18n.js ya está y, si no (en las apps va con defer, después), los mete él al cargarse.
+    // Los textos de cada red entran en el diccionario como net.<red>.<clave>, y los demás (listas de apps, comarcas) con
+    // su clave: aquí si js/i18n.js ya está y, si no (en las apps va con defer, después), los mete él al cargarse.
     global.BideNetworks.addTexts = function (i18n) {
-        Object.keys(apps).forEach(function (lang) {
-            i18n.extend(lang, apps[lang]);
-        });
-        Object.keys(packTexts).forEach(function (lang) {
-            i18n.extend(lang, packTexts[lang]);
+        Object.keys(texts).forEach(function (lang) {
+            i18n.extend(lang, texts[lang]);
         });
         order.forEach(function (slug) {
             Object.keys(networks[slug].texts).forEach(function (lang) {
