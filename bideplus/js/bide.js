@@ -462,6 +462,13 @@
     document.querySelectorAll('dialog[id]').forEach(watchDialog);
     window.addEventListener('bide:deferred', () => watchDialog(document.getElementById('legal-panel')));
 
+    // Las redes locales de la columna, solo con su comarca activada (Ajustes › Redes locales).
+    function syncLocalApps() {
+        document.querySelectorAll('[data-local-app]').forEach((item) => {
+            item.hidden = !BideNetworks.isActive(item.getAttribute('data-local-app'));
+        });
+    }
+
     const appsToggle = document.querySelector('.bide-rail-apps');
     if (appsToggle) {
         appsToggle.addEventListener('click', () => {
@@ -481,6 +488,8 @@
 
     new MutationObserver(syncLangSwitch).observe(root, { attributes: true, attributeFilter: ['lang'] });
     window.addEventListener('storage', renderFavorites);
+    window.addEventListener('storage', syncLocalApps);
+    window.addEventListener('bide:local-packs', syncLocalApps);
     window.addEventListener('bide:favorites', renderFavorites);
     window.addEventListener('bide:lang', onLangChange);
     const refreshOpenAlerts = () => {
@@ -492,6 +501,7 @@
     syncLangSwitch();
     setUpInstallBanner();
     renderFavorites();
+    syncLocalApps();
 
     const initialView = launchView();
     if (VIEWS.includes(initialView)) {

@@ -7,7 +7,6 @@ return [
     'order' => 19,
     'db' => 'erandio',
     'kind' => 'bus',
-    'scope' => 'local',
     // Su comarca (api/Config/local-packs.php) y su pueblo, para Ajustes › Redes locales y el inicio.
     'local' => [
         'pack' => 'eskuinaldea',

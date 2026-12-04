@@ -44,22 +44,26 @@
         return formatSize(offlineSizes[slug]);
     }
 
+    function offlineSupported() {
+        return typeof BideOffline !== 'undefined' && BideOffline.supported();
+    }
+
     function renderOffline() {
         if (!offlineList) return;
         offlineList.replaceChildren();
-        if (typeof BideOffline === 'undefined' || !BideOffline.supported()) {
+        if (!offlineSupported()) {
             offlineList.appendChild(createNode('li', 'bide-offline-unsupported', translate('bide.offline.unsupported')));
             return;
         }
         const saved = BideOffline.saved();
         offlineList.appendChild(saveAllItem(saved));
-        for (const slug of activeSlugs()) {
+        for (const slug of BideNetworks.activeSlugs()) {
             const name = BideNetworks.name(slug);
             const item = createNode('li', 'bide-offline-item');
-            const label = createNode('label');
-            const text = createNode('span', 'bide-offline-text');
+            const label = createNode('label', 'bide-switch');
+            const text = createNode('span', 'bide-switch-text');
             text.append(createNode('span', 'bide-swatch bide-swatch--' + slug), createNode('strong', null, name));
-            const detail = createNode('small', 'bide-offline-detail', offlineDetail(slug, saved[slug]));
+            const detail = createNode('small', 'bide-switch-detail', offlineDetail(slug, saved[slug]));
             text.appendChild(detail);
             const toggle = createNode('input', 'bide-toggle');
             toggle.type = 'checkbox';
@@ -77,7 +81,7 @@
         const item = createNode('li', 'bide-offline-all');
         const button = createNode('button', 'bide-offline-all-button');
         button.type = 'button';
-        const missing = activeSlugs().filter((slug) => !saved[slug]);
+        const missing = BideNetworks.activeSlugs().filter((slug) => !saved[slug]);
         if (missing.length === 0) {
             button.textContent = translate('bide.offline.allSaved');
             button.disabled = true;
@@ -90,13 +94,19 @@
         return item;
     }
 
-    async function saveAll(button, slugs) {
-        button.disabled = true;
+    // Guarda esas redes una tras otra y va diciendo cuántas lleva (show). Devuelve si alguna falló.
+    async function saveEach(slugs, show) {
         let failed = false;
         for (const [index, slug] of slugs.entries()) {
-            button.textContent = translate('bide.offline.savingAll', { done: index, total: slugs.length });
+            show(translate('bide.offline.savingAll', { done: index, total: slugs.length }));
             await BideOffline.save(slug).catch(() => { failed = true; });
         }
+        return failed;
+    }
+
+    async function saveAll(button, slugs) {
+        button.disabled = true;
+        const failed = await saveEach(slugs, (text) => { button.textContent = text; });
         renderOffline();
         if (failed) {
             const status = offlineList.querySelector('.bide-offline-all-button');
@@ -141,11 +151,6 @@
         }
     }
 
-    // Las redes que se pueden guardar: las locales, solo con su comarca activada.
-    function activeSlugs() {
-        return BideNetworks.slugs.filter((slug) => BideNetworks.isActive(slug));
-    }
-
     // ===== Ajustes › Redes locales =====
 
     const locals = document.querySelector('[data-bide-view="locales"]');
@@ -168,12 +173,9 @@
         if (!locals) return;
         locals.querySelectorAll('[data-locals-lines]').forEach((cell) => {
             const slug = cell.getAttribute('data-locals-lines');
-            const network = BideNetworks.all[slug];
-            const count = offlineLines[slug];
             let lines = '';
-            if (count === 1) lines = translate('bide.locals.line');
-            else if (count > 1) lines = translate('bide.locals.lines', { n: count });
-            cell.textContent = [network.local.town, lines].filter(Boolean).join(' · ');
+            if (offlineLines[slug]) lines = I18n.count('bide.locals.lines', offlineLines[slug]);
+            cell.textContent = [BideNetworks.get(slug).local.town, lines].filter(Boolean).join(' · ');
         });
     }
 
@@ -195,20 +197,18 @@
     async function changePack(toggle) {
         const id = toggle.getAttribute('data-locals-toggle');
         const status = locals.querySelector(`[data-locals-status="${id}"]`);
-        const pack = BideNetworks.packs.find((one) => one.id === id);
-        const offline = typeof BideOffline !== 'undefined' && BideOffline.supported();
+        const slugs = BideNetworks.packs.find((pack) => pack.id === id).networks;
         BideNetworks.setPack(id, toggle.checked);
         status.textContent = '';
-        if (!offline) return;
+        if (!offlineSupported()) return;
         toggle.disabled = true;
-        let failed = false;
         if (toggle.checked) {
-            status.textContent = translate('bide.offline.saving');
-            for (const slug of pack.networks) await BideOffline.save(slug).catch(() => { failed = true; });
-            status.textContent = translate('bide.locals.saved');
-            if (failed) status.textContent = translate('bide.offline.error');
+            const failed = await saveEach(slugs, (text) => { status.textContent = text; });
+            let done = translate('bide.locals.saved');
+            if (failed) done = translate('bide.offline.error');
+            status.textContent = done;
         } else {
-            for (const slug of pack.networks) await BideOffline.remove(slug).catch(() => {});
+            for (const slug of slugs) await BideOffline.remove(slug).catch(() => {});
         }
         toggle.disabled = false;
         renderOffline();

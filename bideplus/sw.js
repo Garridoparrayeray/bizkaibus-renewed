@@ -120,8 +120,9 @@ const SHELL_FILES = [
     '/icons-bide-rojo/icon-512.png',
     '/icons-bide-rojo/badge-96.png',
     '/icons-bide-rojo/bide-wordmark-mayusculas.svg',
-    // Los iconos de cada red salen de su configuración (js/networks.js): una red nueva no hay que añadirla aquí.
-    ...BideNetworks.slugs.flatMap((slug) => ['/' + BideNetworks.get(slug).icons + '/icon-192.png', '/' + BideNetworks.get(slug).icons + '/icon-512.png']),
+    // Los iconos de cada red salen de su configuración (js/networks.js): una red nueva no hay que añadirla aquí. Los de
+    // las redes locales no: se guardan al verlos, solo los de las comarcas activadas.
+    ...BideNetworks.slugs.filter((slug) => !BideNetworks.get(slug).local).flatMap((slug) => ['/' + BideNetworks.get(slug).icons + '/icon-192.png', '/' + BideNetworks.get(slug).icons + '/icon-512.png']),
 ];
 const SHELL_PATHS = new Set(SHELL_FILES.filter((file) => file !== '/'));
 

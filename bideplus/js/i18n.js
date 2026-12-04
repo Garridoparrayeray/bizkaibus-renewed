@@ -170,8 +170,8 @@
             'bide.locals.territory': 'Territorio',
             'bide.locals.none': 'Todavía no hay redes locales de ese pueblo. Iremos añadiendo más.',
             'bide.locals.note': 'Al activar una comarca, sus horarios se guardan en el móvil y funcionan sin conexión. Al desactivarla, se borran.',
-            'bide.locals.line': '1 línea',
-            'bide.locals.lines': '{n} líneas',
+            'bide.locals.lines.one': '{n} línea',
+            'bide.locals.lines.many': '{n} líneas',
             'bide.locals.saved': 'Activada: ya sale en el inicio y funciona sin conexión.',
             'menu.nets.more': '{n} más',
             'menu.nets.add': 'Añadir {name} a tus redes',
@@ -439,7 +439,7 @@
             'bide.faq.2.q': '¿Qué significa «Estimado»?',
             'bide.faq.2.a': 'Que el autobús va en servicio pero no envía su posición. La llegada se calcula con el algoritmo de Bide+, a partir de lo que tardan de verdad los autobuses en ese tramo. Si debajo pone «Sale tarde: el bus viene de otro viaje con retraso», el autobús aún no ha empezado el viaje: es el mismo que está acabando el anterior, y viene tarde.',
             'bide.faq.3.q': '¿Funciona sin conexión?',
-            'bide.faq.3.a': 'Sí. Bide+ guarda en el móvil el horario de todas las redes y lo actualiza solo cada día; puedes quitar las que no uses en «Horarios sin conexión», en Ajustes. Sin cobertura puedes buscar paradas y líneas, ver las próximas salidas de cada parada según el horario oficial (en Bizkaibus, también la hora estimada con lo que tardan de verdad los autobuses), el horario completo de cada línea y las paradas de cada viaje. El directo vuelve en cuanto hay conexión.',
+            'bide.faq.3.a': 'Sí. Bide+ guarda en el móvil el horario de todas las redes (las locales, las de las comarcas que actives en «Redes locales») y lo actualiza solo cada día; puedes quitar las que no uses en «Horarios sin conexión», en Ajustes. Sin cobertura puedes buscar paradas y líneas, ver las próximas salidas de cada parada según el horario oficial (en Bizkaibus, también la hora estimada con lo que tardan de verdad los autobuses), el horario completo de cada línea y las paradas de cada viaje. El directo vuelve en cuanto hay conexión.',
             'bide.faq.4.q': '¿Cómo instalo Bide+ en el móvil?',
             'bide.faq.4.a': 'Instálala desde Chrome o Firefox en Android, o desde Safari en iPhone. En Android, abre Bide+ en Chrome y pulsa «Instalar» en el aviso de abajo o en el menú ⋮ del navegador; en Firefox, menú ⋮ → «Instalar». En iPhone, ábrela en Safari, toca Compartir y elige «Añadir a pantalla de inicio». Otros navegadores, como DuckDuckGo, solo crean un acceso directo a la web: se abre dentro del navegador y sin avisos con la app cerrada.',
             'bide.faq.5.q': '¿Qué cambia si instalo Bide+?',
@@ -898,8 +898,8 @@
             'bide.locals.territory': 'Lurraldea',
             'bide.locals.none': 'Oraindik ez dago herri horretako tokiko sarerik. Gehiago gehituko ditugu.',
             'bide.locals.note': 'Eskualde bat aktibatzean, bere ordutegiak mugikorrean gordetzen dira eta konexiorik gabe dabiltza. Desaktibatzean, ezabatu egiten dira.',
-            'bide.locals.line': 'Linea 1',
-            'bide.locals.lines': '{n} linea',
+            'bide.locals.lines.one': '{n} linea',
+            'bide.locals.lines.many': '{n} linea',
             'bide.locals.saved': 'Aktibatuta: hasieran agertzen da eta konexiorik gabe dabil.',
             'menu.nets.more': '{n} gehiago',
             'menu.nets.add': 'Gehitu {name} zure sareetara',
@@ -1167,7 +1167,7 @@
             'bide.faq.2.q': 'Zer esan nahi du «Kalkulatua» hitzak?',
             'bide.faq.2.a': 'Autobusa zerbitzuan dagoela, baina ez duela bere kokapena bidaltzen. Iritsiera Bide+-en algoritmoarekin kalkulatzen da, zati horretan autobusek benetan behar dutenetik abiatuta. Azpian «Berandu irtengo da: autobusa beste bidaia batetik dator, atzerapenarekin» jartzen badu, autobusak oraindik ez du bidaia hasi: aurrekoa amaitzen ari den bera da, eta berandu dator.',
             'bide.faq.3.q': 'Konexiorik gabe dabil?',
-            'bide.faq.3.a': 'Bai. Bide+-k sare guztien ordutegia gordetzen du mugikorrean eta egunero berez eguneratzen du; erabiltzen ez dituzunak «Konexiorik gabeko ordutegiak» atalean ken ditzakezu, Ezarpenetan. Estaldurarik gabe geltokiak eta lineak bilatu ditzakezu, geltoki bakoitzaren hurrengo irteerak ikusi ordutegi ofizialaren arabera (Bizkaibusen, autobusek benetan behar dutenarekin kalkulatutako ordua ere bai), linea bakoitzaren ordutegi osoa eta bidaia bakoitzaren geltokiak. Zuzenekoa konexioa dagoenean itzultzen da.',
+            'bide.faq.3.a': 'Bai. Bide+-k sare guztien ordutegia gordetzen du mugikorrean (tokiko sareak, «Tokiko sareak» atalean aktibatzen dituzun eskualdeetakoak) eta egunero berez eguneratzen du; erabiltzen ez dituzunak «Konexiorik gabeko ordutegiak» atalean ken ditzakezu, Ezarpenetan. Estaldurarik gabe geltokiak eta lineak bilatu ditzakezu, geltoki bakoitzaren hurrengo irteerak ikusi ordutegi ofizialaren arabera (Bizkaibusen, autobusek benetan behar dutenarekin kalkulatutako ordua ere bai), linea bakoitzaren ordutegi osoa eta bidaia bakoitzaren geltokiak. Zuzenekoa konexioa dagoenean itzultzen da.',
             'bide.faq.4.q': 'Nola instalatzen dut Bide+ mugikorrean?',
             'bide.faq.4.a': 'Instalatu Chrometik edo Firefoxetik Androiden, edo Safaritik iPhonen. Androiden, ireki Bide+ Chromen eta sakatu «Instalatu» beheko abisuan edo nabigatzailearen ⋮ menuan; Firefoxen, ⋮ menua → «Instalatu». iPhonen, ireki Safarin, sakatu Partekatu eta aukeratu «Gehitu hasierako pantailan». Beste nabigatzaile batzuek, DuckDuckGok adibidez, webgunerako lasterbide bat baino ez dute sortzen: nabigatzailearen barruan irekitzen da, eta aplikazioa itxita dagoenean ez da abisurik iristen.',
             'bide.faq.5.q': 'Zer aldatzen da Bide+ instalatzen badut?',
@@ -1627,8 +1627,8 @@
             'bide.locals.territory': 'Province',
             'bide.locals.none': 'No local networks for that town yet. We’ll keep adding more.',
             'bide.locals.note': 'When you turn an area on, its timetables are saved on your phone and work offline. Turn it off and they are deleted.',
-            'bide.locals.line': '1 line',
-            'bide.locals.lines': '{n} lines',
+            'bide.locals.lines.one': '{n} line',
+            'bide.locals.lines.many': '{n} lines',
             'bide.locals.saved': 'On: it now shows on the home screen and works offline.',
             'menu.nets.more': '{n} more',
             'menu.nets.add': 'Add {name} to your networks',
@@ -1895,7 +1895,7 @@
             'bide.faq.2.q': 'What does «Estimated» mean?',
             'bide.faq.2.a': 'That the bus is in service but is not sending its position. The arrival is worked out by the Bide+ algorithm, from how long buses really take on that stretch. If it says «Leaving late: the bus is coming from another trip running late» underneath, the bus has not started the trip yet: it is the same bus that is finishing the previous one, and it is running late.',
             'bide.faq.3.q': 'Does it work offline?',
-            'bide.faq.3.a': 'Yes. Bide+ saves the timetable of every network on your phone and updates it by itself every day; you can remove the ones you don\'t use under «Offline timetables», in Settings. With no signal you can search stops and lines, see each stop\'s next departures from the official timetable (in Bizkaibus, also the estimated time from how long buses really take), the full timetable of each line and the stops of each trip. Live times come back as soon as you are online.',
+            'bide.faq.3.a': 'Yes. Bide+ saves the timetable of every network on your phone (local ones, for the areas you turn on under «Local networks») and updates it by itself every day; you can remove the ones you don\'t use under «Offline timetables», in Settings. With no signal you can search stops and lines, see each stop\'s next departures from the official timetable (in Bizkaibus, also the estimated time from how long buses really take), the full timetable of each line and the stops of each trip. Live times come back as soon as you are online.',
             'bide.faq.4.q': 'How do I install Bide+ on my phone?',
             'bide.faq.4.a': 'Install it from Chrome or Firefox on Android, or from Safari on iPhone. On Android, open Bide+ in Chrome and tap «Install» in the banner below or in the browser\'s ⋮ menu; in Firefox, ⋮ menu → «Install». On iPhone, open it in Safari, tap Share and choose «Add to Home Screen». Other browsers, such as DuckDuckGo, only create a shortcut to the website: it opens inside the browser and gets no alerts while the app is closed.',
             'bide.faq.5.q': 'What changes if I install Bide+?',
@@ -2354,8 +2354,8 @@
             'bide.locals.territory': 'Province',
             'bide.locals.none': 'Pas encore de réseau local pour cette commune. Nous en ajouterons d’autres.',
             'bide.locals.note': 'En activant un secteur, ses horaires sont enregistrés sur le téléphone et fonctionnent hors connexion. En le désactivant, ils sont supprimés.',
-            'bide.locals.line': '1 ligne',
-            'bide.locals.lines': '{n} lignes',
+            'bide.locals.lines.one': '{n} ligne',
+            'bide.locals.lines.many': '{n} lignes',
             'bide.locals.saved': 'Activé : il apparaît sur l’accueil et fonctionne hors connexion.',
             'menu.nets.more': '{n} de plus',
             'menu.nets.add': 'Ajouter {name} à vos réseaux',
@@ -2623,7 +2623,7 @@
             'bide.faq.2.q': 'Que signifie « Estimé » ?',
             'bide.faq.2.a': 'Que le bus est en service mais n’envoie pas sa position. L’arrivée est calculée par l’algorithme de Bide+, à partir des temps de parcours réels des bus sur ce tronçon. S’il est écrit « Part en retard : le bus arrive d’un autre trajet en retard » en dessous, le bus n’a pas encore commencé le trajet : c’est le même qui termine le précédent, et il est en retard.',
             'bide.faq.3.q': 'Est-ce que ça fonctionne hors connexion ?',
-            'bide.faq.3.a': 'Oui. Bide+ enregistre sur le téléphone les horaires de tous les réseaux et les met à jour tout seul chaque jour ; vous pouvez retirer ceux que vous n’utilisez pas dans « Horaires hors connexion », dans Réglages. Sans réseau, vous pouvez chercher des arrêts et des lignes, voir les prochains départs de chaque arrêt selon l’horaire officiel (dans Bizkaibus, aussi l’heure estimée d’après les temps de parcours réels des bus), les horaires complets de chaque ligne et les arrêts de chaque trajet. Le temps réel revient dès que la connexion est rétablie.',
+            'bide.faq.3.a': 'Oui. Bide+ enregistre sur le téléphone les horaires de tous les réseaux (les réseaux locaux, ceux des secteurs que vous activez dans « Réseaux locaux ») et les met à jour tout seul chaque jour ; vous pouvez retirer ceux que vous n’utilisez pas dans « Horaires hors connexion », dans Réglages. Sans réseau, vous pouvez chercher des arrêts et des lignes, voir les prochains départs de chaque arrêt selon l’horaire officiel (dans Bizkaibus, aussi l’heure estimée d’après les temps de parcours réels des bus), les horaires complets de chaque ligne et les arrêts de chaque trajet. Le temps réel revient dès que la connexion est rétablie.',
             'bide.faq.4.q': 'Comment installer Bide+ sur mon téléphone ?',
             'bide.faq.4.a': 'Installez-la depuis Chrome ou Firefox sur Android, ou depuis Safari sur iPhone. Sur Android, ouvrez Bide+ dans Chrome et touchez « Installer » dans le bandeau du bas ou dans le menu ⋮ du navigateur ; dans Firefox, menu ⋮ → « Installer ». Sur iPhone, ouvrez-la dans Safari, touchez Partager et choisissez « Sur l’écran d’accueil ». D’autres navigateurs, comme DuckDuckGo, créent seulement un raccourci vers le site : il s’ouvre dans le navigateur et sans alertes quand l’appli est fermée.',
             'bide.faq.5.q': 'Qu’est-ce qui change si j’installe Bide+ ?',
@@ -3003,6 +3003,13 @@
         return text;
     }
 
+    // Con singular y plural: key.one si n es 1 y key.many si no, con {n} y lo que se añada.
+    function count(key, n, vars) {
+        let form = 'many';
+        if (n === 1) form = 'one';
+        return t(key + '.' + form, Object.assign({ n: n }, vars));
+    }
+
     function applyTranslations(root) {
         root = root || document;
         root.querySelectorAll('[data-i18n]').forEach(function (el) {
@@ -3024,6 +3031,6 @@
         Object.keys(table).forEach(function (key) { dict[lang][key] = table[key]; });
     }
 
-    global.I18n = { t: t, getLang: getLang, setLang: setLang, nextLang: nextLang, langs: LANGS, applyTranslations: applyTranslations, extend: extend, browserLang: browserLang, hasChoice: hasChoice };
+    global.I18n = { t: t, count: count, getLang: getLang, setLang: setLang, nextLang: nextLang, langs: LANGS, applyTranslations: applyTranslations, extend: extend, browserLang: browserLang, hasChoice: hasChoice };
     if (global.BideNetworks) global.BideNetworks.addTexts(global.I18n);
 })(window);

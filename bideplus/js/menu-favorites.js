@@ -8,6 +8,8 @@
     // Las redes locales de comarcas sin activar esperan aquí, sin verse (Ajustes › Redes locales).
     const localList = document.getElementById('tiles-local');
     const locals = document.getElementById('locals');
+    const localsEmpty = document.getElementById('locals-empty');
+    const localsManage = document.getElementById('locals-manage');
     const SHOWN_PACK_KEY = 'bide-local-pack-shown';
     const editButton = document.getElementById('nets-edit');
     const allButton = document.getElementById('nets-all');
@@ -46,14 +48,10 @@
         if (!Array.isArray(saved)) {
             saved = (favList.getAttribute('data-default') || '').split(',');
         }
+        // Las locales, solo con su comarca activada.
         return saved.filter(function (slug) {
-            return order.includes(slug) && isActive(slug);
+            return order.includes(slug) && BideNetworks.isActive(slug);
         });
-    }
-
-    // Las redes generales siempre; las locales, solo con su comarca activada.
-    function isActive(slug) {
-        return BideNetworks.isActive(slug);
     }
 
     function saveFavorites(favorites) {
@@ -65,12 +63,13 @@
     }
 
     function render() {
+        const active = BideNetworks.activeSlugs();
         const favorites = readFavorites();
         const rest = order.filter(function (slug) {
-            return !favorites.includes(slug) && isActive(slug);
+            return active.includes(slug) && !favorites.includes(slug);
         });
         const parked = order.filter(function (slug) {
-            return !isActive(slug);
+            return !active.includes(slug);
         });
         favorites.forEach(function (slug) {
             favList.appendChild(items[order.indexOf(slug)]);
@@ -129,11 +128,7 @@
     // Las comarcas activadas, en chips, y las redes de la elegida (la última que se tocó, o la primera) en una fila.
     function renderLocals() {
         if (!locals) return;
-        const active = BideNetworks.packs.map(function (pack) {
-            return pack.id;
-        }).filter(function (id) {
-            return BideNetworks.activePacks().includes(id);
-        });
+        const active = BideNetworks.activePacks();
         let shown = shownPack;
         if (!active.includes(shown)) shown = active[0] || null;
         locals.querySelectorAll('[data-locals-chip]').forEach(function (chip) {
@@ -144,8 +139,8 @@
         locals.querySelectorAll('[data-locals-row]').forEach(function (row) {
             row.hidden = row.getAttribute('data-locals-row') !== shown;
         });
-        document.getElementById('locals-empty').hidden = active.length > 0;
-        document.getElementById('locals-manage').hidden = active.length === 0;
+        localsEmpty.hidden = active.length > 0;
+        localsManage.hidden = active.length === 0;
     }
 
     function nameOf(slug) {
