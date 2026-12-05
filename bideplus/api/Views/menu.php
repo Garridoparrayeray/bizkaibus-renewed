@@ -220,7 +220,7 @@ if ($aLocalPacks !== []): ?>
     $aNetwork = \Core\Networks::get($sSlug);
     $sName = \Core\Networks::text($aNetwork, 'name');
     $sInitial = mb_substr($sName, 0, 1); ?>
-                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-mark" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span data-i18n="net.<?= $sSlug ?>.town"><?= htmlspecialchars(\Core\Networks::text($aNetwork, 'town')) ?></span></span></a></li>
+                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><img class="local-tile-mark" src="/<?= $aNetwork['brand']['icons'] ?>/icon-192.png" alt="" aria-hidden="true" width="44" height="44" loading="<?= bideIconLoading(true) ?>"><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span data-i18n="net.<?= $sSlug ?>.town"><?= htmlspecialchars(\Core\Networks::text($aNetwork, 'town')) ?></span></span></a></li>
 <?php endforeach; ?>
                 </ul>
 <?php endforeach; ?>
