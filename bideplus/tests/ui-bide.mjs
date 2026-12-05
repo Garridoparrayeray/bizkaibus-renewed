@@ -587,6 +587,22 @@ check('pantalla: sin desbordes en el móvil', await ev(noOverflow));
 check('pantalla: no se indexa', await ev("document.querySelector('meta[name=robots]').content === 'noindex'"));
 check('pantalla: una parada que no existe da 404', (await fetch(`${BASE}/pantalla/no-existe`)).status === 404);
 
+// ===== Pantalla de carga al ir a otra red: la de la red a la que se va, no la de la que se deja =====
+await phone();
+// bideSplash.arm(dirección) es lo que hace al tocar un enlace (js/splash.js): cambia la pantalla de carga sin irse.
+const splashFor = async href => ev(`window.bideSplash.arm(${JSON.stringify(href)}); document.querySelectorAll('.splash').length + ' ' + document.querySelector('.splash').className + ' ' + getComputedStyle(document.querySelector('.splash')).backgroundColor`);
+await go('/?red=metro');
+check('pantalla de carga: de Metro a Irunbus+, la de Irunbus+ con su rojo', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(255, 69, 55)');
+check('pantalla de carga: a Álavabus+, su logo', (await splashFor('/?red=alavabus')).startsWith('1 splash splash--logo splash--alavabus '));
+check('pantalla de carga: a una parada sin ?red=, la de Bizkaibus+ en su verde', await splashFor('/stops/4255') === '1 splash splash--lockup splash--bus rgb(1, 87, 60)');
+check('pantalla de carga: al inicio y al mapa, la de Bide+', (await splashFor('/')).startsWith('1 splash splash--bide ') && (await splashFor('/mapa')).startsWith('1 splash splash--bide '));
+check('pantalla de carga: a otra línea de Metro, otra vez la suya', await splashFor('/lines/1?red=metro') === '1 splash splash--lockup splash--metro rgb(200, 16, 46)');
+await go('/');
+check('pantalla de carga: del inicio a Metro, la de Metro con su rojo', await splashFor('/?red=metro') === '1 splash splash--lockup splash--metro rgb(200, 16, 46)');
+await go('/?red=metro&tema=miamor');
+check('pantalla de carga: en «mi amor», la de otra red también en rosa', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(219, 39, 119)');
+await go('/?red=bus&tema=pro', 1500);
+
 // ===== Tema «mi amor»: la misma app que la normal, en rosa =====
 await phone();
 await go('/?red=bus&tema=miamor');
