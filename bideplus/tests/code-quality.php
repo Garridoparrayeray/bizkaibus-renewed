@@ -8,7 +8,7 @@ const ROOT = __DIR__ . '/../';
 const SKIPPED_PATHS = '#^(lib|data|offline-data|map-data|screenshots|engine|planificador|docs)/|^scripts/geocache\.json$|^sitemap\.xml$#';
 const TEXT_EXTENSIONS = ['php', 'js', 'mjs', 'css', 'py', 'md', 'html', 'yml', 'yaml'];
 const INDENTED_EXTENSIONS = ['php', 'js', 'mjs', 'css'];
-require_once __DIR__ . '/../api/Core/Networks.php';
+require_once __DIR__ . '/../api/autoload.php';
 // Las redes salen del registro (api/Networks): una red nueva no toca esta batería.
 define('NETWORK_SLUGS', \Core\Networks::slugs());
 define('ENGINE_NAMES', array_values(array_unique(array_filter(array_column(\Core\Networks::all(), 'engine')))));
@@ -416,6 +416,14 @@ preg_match_all('/[\'"`]((?:[a-z]+\.)+[a-zA-Z0-9]*\.?)(?:[\'"]\s*[+.]|\$\{)/', $s
 foreach ($aPrefixMatches[1] as $sPrefix) {
     $aDynamicPrefixes[$sPrefix] = true;
 }
+// I18n.count('clave', n) usa clave.one y clave.many: las dos tienen que estar.
+preg_match_all('/I18n\.count\(\s*\'([a-zA-Z0-9.]+)\'/', $sUsage, $aCountMatches);
+foreach (array_unique($aCountMatches[1]) as $sPrefix) {
+    $aDynamicPrefixes[$sPrefix . '.'] = true;
+    foreach (array_diff([$sPrefix . '.one', $sPrefix . '.many'], $aKeys['es'] ?? []) as $sKey) {
+        $Report('Textos: falta el singular o el plural', $sKey);
+    }
+}
 foreach ($aKeys['es'] ?? [] as $sKey) {
     if (preg_match('/[\'"`=:]' . preg_quote($sKey, '/') . '[\'"`,]/', $sUsage)) {
         continue;
@@ -518,8 +526,8 @@ foreach ($aPhpFiles as $sFile) {
     }
 }
 
-// Clases de CSS que nadie pone. Las de cada red se montan con su nombre («is-» + red, «tile--» + red…) y las de
-// Leaflet las pone la librería.
+// Clases de CSS que nadie pone. Las de cada red se montan con su nombre («is-» + red, «tile--» + red…), las de cada
+// comarca de redes locales con la suya («bide-pack--» + comarca) y las de Leaflet las pone la librería.
 $sMarkup = '';
 foreach ($aSources as $sFile => $sText) {
     if (in_array(pathinfo($sFile, PATHINFO_EXTENSION), ['php', 'js', 'html'], true) && !$IsTest($sFile)) {
@@ -535,7 +543,7 @@ foreach ($aCssFiles as $sFile) {
             continue;
         }
         $bNetwork = false;
-        foreach (NETWORK_SLUGS as $sSlug) {
+        foreach ([...NETWORK_SLUGS, ...array_keys(\Core\Networks::localPacks())] as $sSlug) {
             if (str_ends_with($sClass, '-' . $sSlug) && str_contains($sMarkup, substr($sClass, 0, -strlen($sSlug)))) {
                 $bNetwork = true;
             }
@@ -839,6 +847,7 @@ foreach ($aAllPhp as $sFile => $sCode) {
 
 $aNetworkFiles = $FilesWith(['php']);
 $aOrders = [];
+$aLocalConfig = \Core\Networks::localConfig();
 foreach ($aNetworkFiles as $sFile) {
     if (!str_starts_with($sFile, 'api/Networks/')) {
         continue;
@@ -878,6 +887,47 @@ foreach ($aNetworkFiles as $sFile) {
     }
     if (in_array('vehicle-monitoring', $aNetwork['live'] ?? [], true) && empty($aNetwork['engine'])) {
         $Report('Redes: vehicle-monitoring sin motor (clave engine)', $sFile);
+    }
+    // Una red local sin comarca conocida o sin pueblo no saldría en ningún sitio.
+    if (isset($aNetwork['local']) && !isset($aLocalConfig['packs'][$aNetwork['local']['pack'] ?? ''])) {
+        $Report('Redes: comarca que no está en api/Config/local-packs.php', $sFile);
+    }
+    if (isset($aNetwork['local']) && ($aNetwork['texts']['es']['town'] ?? '') === '') {
+        $Report('Redes: red local sin pueblo (texts.es.town)', $sFile);
+    }
+}
+
+// Las comarcas y los territorios de las redes locales: con un id que vale para una clase de CSS y su nombre en los
+// cuatro idiomas; cada comarca, con sus iniciales, un color y un territorio que existe; cada territorio, con su país.
+foreach (['packs', 'territories'] as $sKind) {
+    foreach ($aLocalConfig[$sKind] as $sId => $aItem) {
+        if (!preg_match('/^[a-z][a-z0-9-]*$/', $sId)) {
+            $Report('Redes locales: id con algo más que minúsculas, números y guiones', $sKind . '.' . $sId);
+        }
+        foreach (['es', 'eu', 'en', 'fr'] as $sLang) {
+            if (($aItem['names'][$sLang] ?? '') === '') {
+                $Report('Redes locales: nombre que falta en un idioma', $sKind . '.' . $sId . ' ' . $sLang);
+            }
+        }
+    }
+}
+foreach ($aLocalConfig['packs'] as $sId => $aPack) {
+    foreach (['es', 'eu', 'en', 'fr'] as $sLang) {
+        if (($aPack['marks'][$sLang] ?? '') === '') {
+            $Report('Redes locales: comarca sin iniciales (marks) en un idioma', $sId . ' ' . $sLang);
+        }
+    }
+    // Su nombre e iniciales van en blanco sobre su color.
+    if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $aPack['color'] ?? '') || \Core\Color::contrastWithWhite($aPack['color']) < \Core\Color::MIN_CONTRAST) {
+        $Report('Redes locales: color que no es #RRGGBB o sobre el que no se lee el blanco (3:1)', $sId);
+    }
+    if (!isset($aLocalConfig['territories'][$aPack['territory'] ?? ''])) {
+        $Report('Redes locales: territorio que no está en api/Config/local-packs.php', $sId);
+    }
+}
+foreach ($aLocalConfig['territories'] as $sId => $aTerritory) {
+    if (!preg_match('/^[A-Z]{2}$/', $aTerritory['country'] ?? '')) {
+        $Report('Redes locales: territorio sin país (country, ISO 3166)', $sId);
     }
 }
 
