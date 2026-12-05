@@ -521,9 +521,9 @@ function bideLocalsView(string $sBack): string
     return $sHtml . '</section>';
 }
 
-// La ficha de una comarca: sus iniciales, su nombre, sus pueblos y su interruptor, y debajo cada red con su pueblo
-// (js/bide-info.js le añade sus líneas). data-search lleva, normalizado y en los cuatro idiomas, lo que encuentra el
-// buscador: comarca, redes y pueblos.
+// La ficha de una comarca: sus iniciales, su nombre, sus pueblos y su interruptor, y debajo cada red con su icono y
+// su pueblo (js/bide-info.js le añade sus líneas). data-search lleva, normalizado y en los cuatro idiomas, lo que
+// encuentra el buscador: comarca, redes y pueblos.
 function bideLocalPack(string $sId, array $aPack): string
 {
     $aSearch = $aPack['names'];
@@ -534,7 +534,8 @@ function bideLocalPack(string $sId, array $aPack): string
         $sTown = htmlspecialchars(\Core\Networks::text($aNetwork, 'town'));
         $aSearch = [...$aSearch, ...array_column($aNetwork['texts'], 'name'), ...array_column($aNetwork['texts'], 'town')];
         $aTowns[$sTown] = '<span data-i18n="net.' . $sSlug . '.town">' . $sTown . '</span>';
-        $sNetworks .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong>'
+        $sNetworks .= '<li><img src="/' . $aNetwork['brand']['icons'] . '/icon-192.png" alt="" aria-hidden="true" width="28" height="28" loading="' . bideIconLoading(true) . '">'
+            . '<strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong>'
             . '<span data-locals-lines="' . $sSlug . '">' . $sTown . '</span></li>';
     }
     $sSearch = \Models\Search::normalize(implode(' ', array_unique($aSearch)));

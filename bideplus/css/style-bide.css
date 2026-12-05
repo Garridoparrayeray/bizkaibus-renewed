@@ -745,12 +745,20 @@ html.bide .bide-locals-packs {
     }
         html.bide .bide-pack-nets > li {
             display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
+            align-items: center;
+            gap: 10px;
             padding-top: 10px;
             font-size: calc(14.4px * var(--text-scale, 1));
         }
+            html.bide .bide-pack-nets > li > img {
+                flex: none;
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+            }
+            html.bide .bide-pack-nets > li > strong {
+                flex: 1;
+            }
             html.bide .bide-pack-nets > li > span {
                 color: var(--bide-muted);
                 font-size: calc(12.8px * var(--text-scale, 1));
