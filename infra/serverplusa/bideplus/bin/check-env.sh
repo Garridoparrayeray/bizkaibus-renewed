@@ -40,6 +40,7 @@ linea BIDE_CRON_SECRET si 'el cron de cada minuto (/api/live/record): la MISMA q
 linea R2_REMOTO si 'remoto de rclone y bucket de las versiones (p. ej. r2casa:bideplus-casa)'
 linea CF_ZONE_ID no 'para vaciar la caché de Cloudflare al desplegar'
 linea CF_PURGE_TOKEN no 'ídem (permiso «Cache Purge» de la zona bideplus.eus)'
+linea CF_CAMBIO_TOKEN no 'el cambio de www (bin/cambio.sh): «DNS › Edit» de la zona y «Cloudflare Tunnel › Edit»'
 linea DEPLOY_PING_URL no 'healthchecks.io del despliegue'
 linea BACKUP_AGE_RECIPIENT no 'copias cifradas (la misma clave pública que Plusa)'
 linea BACKUP_REMOTO no 'remoto de rclone para las copias (como Plusa)'

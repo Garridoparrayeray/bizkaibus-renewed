@@ -2,7 +2,7 @@
 
 BidePlus pasa de Vercel al portátil de casa (serverplusa), donde ya está Plusa. Vercel se queda de **reserva
 caliente**: el despliegue de cada noche sigue subiendo allí, y si casa se cae, volver es cambiar un registro DNS
-(1 minuto). El guion paso a paso del montaje y del cambio está en [DOMINGO.md](DOMINGO.md).
+(`bin/cambio.sh vercel`, un minuto). El guion paso a paso, todo en un día, está en [DOMINGO.md](DOMINGO.md).
 
 ## Cómo encaja
 
@@ -43,6 +43,7 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 | `bideplus/php/` | PHP 8.3 (el de las pruebas) con OPcache y los procesos ajustados a feeds lentos |
 | `bideplus/bin/deploy.sh` | poner versiones, `estado`, `atras` (vuelve a la anterior y la retiene), `reanudar` |
 | `bideplus/bin/smoke.sh` | pruebas de humo, y `paridad` para comparar casa con Vercel ruta a ruta |
+| `bideplus/bin/cambio.sh` | el cambio de `www` entre Vercel y casa, de ida y de vuelta, sin borrar el registro (sin hueco) |
 | `bideplus/bin/check-env.sh` | qué claves faltan (sin enseñarlas) y si la clave de los avisos es la de Vercel |
 | `bideplus/bin/backup.sh` | `.env` y Redis, cifrados con age y a Google Drive, como Plusa (30 días) |
 | `bideplus/bin/almacen.php` | fase 2: copias entre el Redis de casa y Upstash |
@@ -69,8 +70,8 @@ incidencia.
 
 Probado aquí con un Upstash falso: la copia inicial suma sin pisar lo que casa ya tenga y conserva las caducidades; la
 clave de los avisos sigue siendo la misma; la reserva manda 11 comandos la primera vez, 0 si no cambia nada y 2 al dar
-de baja a un suscrito. Los pasos están en DOMINGO.md, «Fase 2». Mejor unos días después del cambio de DNS, no el mismo
-día: si algo falla, sabrás qué cambio fue.
+de baja a un suscrito. Los pasos están en DOMINGO.md, bloque 8: el mismo domingo, hora y media después del cambio de
+DNS y con él ya estable, para que si algo falla se sepa cuál de los dos cambios fue.
 
 ## Cuánto cuesta
 

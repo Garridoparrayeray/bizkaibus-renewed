@@ -3,7 +3,7 @@
 # /srv/apps/bideplus/releases/<versión>, y «current» apunta a la que se sirve.
 #
 # Los valores salen de .env (ver .env.example), que no se sube a git. Cada servicio recibe solo lo que necesita.
-# Fase 1 (domingo y miércoles): sin perfiles. Fase 2 (Redis en casa en vez de Upstash): --profile redis.
+# Fase 1 (con Upstash): sin perfiles. Fase 2 (Redis en casa en vez de Upstash): COMPOSE_PROFILES=redis en .env.
 
 name: bideplus
 

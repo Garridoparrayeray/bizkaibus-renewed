@@ -1,39 +1,51 @@
-# Guion: domingo 6 (montar) y lunes 14 o martes 15 (cambio)
+# Guion del domingo 6: BidePlus entero a casa (con Redis en vez de Upstash)
 
-El domingo se monta todo **sin tocar a los usuarios**: Vercel sigue sirviendo `www.bideplus.eus` y casa se prueba en
-`casa.bideplus.eus`. El cambio de DNS va después del lanzamiento de las redes locales (jueves 10), el lunes 14 o
-el martes 15 por la tarde, para no juntar dos cambios grandes. Vuelta atrás en cualquier momento: un registro DNS, 1 minuto.
+El domingo se hace todo: se monta casa, se prueba sin usuarios, por la tarde `www.bideplus.eus` pasa a casa y después
+el almacén pasa de Upstash al Redis de casa. El lunes la gente usa la app como siempre: la misma dirección, las mismas
+pantallas, sus favoritos (están en su móvil) y sus avisos (las suscripciones se copian y la clave de las notificaciones
+es la misma). Vercel se queda de reserva y volver a él es una orden: `sudo /srv/infra/bideplus/bin/cambio.sh vercel`.
 
-Las claves las copias tú de un panel a otro; no pasan por el chat ni por git. Antes de cada bloque, una comprobación
-que tiene que salir bien para seguir.
+Las claves las copias tú de un panel a otro; no pasan por el chat ni por git. Cada bloque acaba con una comprobación:
+si no sale bien, no sigas. Hasta el bloque 7 los usuarios siguen en Vercel y no notan nada.
 
-## Domingo
+| Cuándo | Qué |
+|---|---|
+| **Esta noche**, si puedes (10 min) | 1. La zona `bideplus.eus` en Cloudflare: es lo único que tarda horas en propagarse |
+| Domingo por la mañana (unas 2 h, con 46 min de espera) | 2. R2 · 3. Túnel · 4. Servidor · 5. Pruebas · 6. Caché, tokens y vigilancia |
+| Domingo a las 17:00 | 7. El cambio de `www` a casa, y una hora mirando |
+| Domingo a las 18:30 | 8. Redis en casa en vez de Upstash |
+| Domingo a las 21:00 | 9. El repaso de la noche |
+| Lunes a las 7:00 | 10. Mirar la primera hora fuerte |
 
-### 1. Cloudflare: la zona bideplus.eus (15 min + lo que tarde el cambio de servidores DNS)
+## 1. Cloudflare: la zona bideplus.eus (esta noche: 10 min + lo que tarde el cambio de servidores DNS)
 
 Hoy el DNS de `bideplus.eus` está en DonDominio. El túnel necesita que esté en Cloudflare. Si se copian los registros
-tal cual, el cambio no se nota.
+tal cual y **en gris**, el cambio no se nota: todo sigue yendo a Vercel.
 
 1. Cloudflare › **Add a domain** › `bideplus.eus` › plan **Free**.
-2. Revisa los registros que importa contra el panel DNS de DonDominio. Hoy se ven estos (mira si hay más):
+2. Revisa los registros que importa contra el panel DNS de DonDominio. Hoy se ven estos; mira si hay más (un `MX` del
+   correo, otro `TXT`) y cópialos también:
    - `A` `bideplus.eus` → `216.150.1.1`
    - `CNAME` `www` → `f1b49ffefd2929f8.vercel-dns-017.com`
    - `TXT` `bideplus.eus` → `v=spf1 include:spf.dondominio.com`
-
-   Los dos primeros en **DNS only** (nube gris): así siguen yendo a Vercel exactamente igual que ahora.
-3. DonDominio › el dominio › **Servidores DNS** › pon los dos que te da Cloudflare. Cloudflare te avisa por correo
-   cuando la zona está activa (minutos u horas).
-4. En la zona, ya activa:
+3. **Antes de cambiar los servidores DNS, todos los registros en «DNS only» (nube gris).** Cloudflare los importa con
+   la nube naranja, y con ella, hasta que activa la zona y saca su certificado, la web da error de seguridad (pasó el
+   sábado con gasolineraplus.app). En cada uno: **Edit** › quita **Proxy status** › **Save**. Borra el
+   `_domainconnect` si aparece.
+4. DonDominio › el dominio › **Servidores DNS** › pon los dos que te da Cloudflare. En Cloudflare › **Overview** ›
+   **Check nameservers now**. Te avisa por correo cuando la zona está activa (minutos u horas).
+5. En la zona, ya activa:
    - **Security › Bots › Bot Fight Mode: off.** Bloquearía el cron de cada minuto y las comprobaciones de GitHub (ya
      pasó con plusa.es).
-   - **SSL/TLS › Edge Certificates:** «Always Use HTTPS» activado.
+   - **SSL/TLS › Overview: Full (strict).** **SSL/TLS › Edge Certificates:** «Always Use HTTPS» activado, y el
+     certificado «Universal» tiene que salir **Active** antes del bloque 5.
    - **Scrape Shield › Email Address Obfuscation: off** y **Speed › Rocket Loader: off.** Los dos meten scripts en
      la página y la CSP de la app los bloquea.
    - **Caching › Tiered Cache › Smart Tiered Caching: on.**
 
-Comprobación: `https://www.bideplus.eus` sigue funcionando igual (sigue siendo Vercel).
+Comprobación: `https://www.bideplus.eus` sigue funcionando igual (sigue siendo Vercel) y la zona sale **Active**.
 
-### 2. R2: el bucket privado de las versiones (10 min)
+## 2. R2: el bucket privado de las versiones (10 min + 46 de espera)
 
 1. R2 › **Create bucket** › `bideplus-casa`. Sin acceso público y sin dominio propio.
 2. R2 › **Manage API tokens** › dos tokens, los dos solo para `bideplus-casa`:
@@ -45,17 +57,18 @@ Comprobación: `https://www.bideplus.eus` sigue funcionando igual (sigue siendo 
    - `R2_CASA_BUCKET`: `bideplus-casa`
 4. Me das el OK y mezclo la rama `servidor-casa` en master. Sin estos secretos, el paso nuevo del despliegue no hace
    nada, así que es inofensivo. Luego lanza **Actions › Rebuild schedule data › Run workflow** (unos 46 minutos).
+   Mientras tanto, sigue con los bloques 3 y 4.
 
 Comprobación: en el resumen del flujo sale «Paquete de casa subido: …» y en el bucket hay `latest.json` y
 `releases/<versión>.tar.zst`.
 
-### 3. El túnel de BidePlus (5 min)
+## 3. El túnel de BidePlus (5 min)
 
 Zero Trust › Networks › **Tunnels** › Create a tunnel › Cloudflared › `serverplusa-bideplus`. Copia el **token** (va
-a `.env`). En **Public hostnames**, añade `casa.bideplus.eus` → HTTP → `web:80`. Es la dirección de pruebas. Plusa
-tiene su propio túnel y no se toca.
+a `.env`). En **Public hostnames**, añade `casa.bideplus.eus` → HTTP → `web:80`. Es la dirección de pruebas, y
+`cambio.sh` la usa para comprobar casa antes de cada cambio: no la borres. Plusa tiene su propio túnel y no se toca.
 
-### 4. El servidor (30 min)
+## 4. El servidor (30 min)
 
 Por SSH (Tailscale), como superadmin:
 
@@ -86,13 +99,15 @@ En `.env`, copia de Vercel (proyecto BidePlus › Settings › Environment Varia
   dejan de funcionar. Si en Vercel no existen, déjalos vacíos: entonces las claves están en Upstash y casa usa las
   mismas. Si existen pero están como «Sensitive» y no se pueden leer, para aquí y me lo dices.
 - `BIDE_CRON_SECRET`: el mismo.
-- `TUNNEL_TOKEN`: el del paso 3.
+- `TUNNEL_TOKEN`: el del bloque 3.
 
 El acceso de rclone al bucket, con el token de **solo lectura** (escribe tú los valores):
 
 ```bash
 sudo rclone config create r2casa s3 provider=Cloudflare access_key_id=PON_AQUI secret_access_key=PON_AQUI endpoint=https://PON_TU_ID.r2.cloudflarestorage.com no_check_bucket=true
 ```
+
+Cuando el flujo del bloque 2 haya acabado:
 
 ```bash
 sudo rclone lsf r2casa:bideplus-casa
@@ -117,7 +132,8 @@ sudo ./bin/check-env.sh https://www.bideplus.eus
 ```
 
 Comprobación: `deploy.sh` acaba en «RESULTADO: bien» y «servida: …», y `check-env.sh` en «RESULTADO: bien», con «la
-misma clave de notificaciones que Vercel». Si la clave no coincide, **no sigas**.
+misma clave de notificaciones que Vercel». Si la clave no coincide, **no sigas**. Esta comparación solo vale antes del
+cambio: después, `www` ya es casa.
 
 Los temporizadores (despliegue cada 5 minutos y copia cada noche):
 
@@ -136,7 +152,7 @@ la copia de Plusa (mira su script), con una carpeta `bideplus`. Prueba una:
 sudo systemctl start bideplus-backup.service && sudo journalctl -u bideplus-backup -n 5
 ```
 
-### 5. Probar por Cloudflare, sin usuarios (15 min)
+## 5. Probar por Cloudflare, sin usuarios (15 min)
 
 ```bash
 sudo ./bin/smoke.sh https://casa.bideplus.eus
@@ -149,7 +165,7 @@ sudo ./bin/smoke.sh paridad https://casa.bideplus.eus https://www.bideplus.eus
 Las dos tienen que acabar sin ningún «MAL». Abre `https://casa.bideplus.eus` en el móvil: una red, una parada, el
 planificador y el mapa.
 
-### 6. La caché de Cloudflare y la vigilancia (10 min)
+## 6. La caché de Cloudflare, los tokens y la vigilancia (15 min)
 
 - Cloudflare › la zona › **Caching › Cache Rules** › nueva regla «BidePlus: la caché que marca la app»:
   - Si: *Hostname* es igual a `www.bideplus.eus` o a `casa.bideplus.eus`.
@@ -157,18 +173,24 @@ planificador y el mapa.
     TTL: «Respect origin».
 
   Sin esta regla, Cloudflare solo guarda ficheros (CSS, JS, imágenes) y cada página y cada consulta a la API llegan al
-  portátil.
-- Para que `deploy.sh` vacíe esa caché con cada versión: un token de API con solo **Zone › Cache Purge** de
-  `bideplus.eus`. En `.env`, ese token en `CF_PURGE_TOKEN` y el ID de la zona (sale en su página de resumen) en
-  `CF_ZONE_ID`.
+  portátil. Con ella, como en Vercel: una petición por dirección y periodo, no una por visitante.
+- **Un token de API** (My Profile › API Tokens › Create Token › Custom token), `serverplusa-bideplus`, con tres
+  permisos: **Zone › Cache Purge**, **Zone › DNS › Edit** (los dos solo de `bideplus.eus`) y **Account › Cloudflare
+  Tunnel › Edit**. En `.env`, el mismo valor en `CF_PURGE_TOKEN` y en `CF_CAMBIO_TOKEN`, y el ID de la zona (sale en
+  su página de resumen) en `CF_ZONE_ID`. Con él, `deploy.sh` vacía la caché tras cada versión (como Vercel al
+  desplegar) y `cambio.sh` hace el cambio de `www` sin hueco. Pruébalo:
+
+  ```bash
+  sudo ./bin/cambio.sh estado
+  ```
+
+  Tiene que decir «www.bideplus.eus va a VERCEL (DNS only)».
 - **UptimeRobot** (gratis): un monitor HTTPS a `https://www.bideplus.eus/api/status` cada 5 minutos, con aviso al
   móvil.
 - **healthchecks.io** (gratis): un check de periodo 5 minutos y margen 60. Su URL de ping va en `.env` como
   `DEPLOY_PING_URL`. Si el despliegue deja de pasar (R2, disco, Docker), te avisa.
-
-### 7. El portátil
-
-- La cola CAKE en la subida (si va por cable, `enp1s0` en vez de `wlp2s0`):
+- **El portátil:** la cola CAKE en la subida (si va por cable, `enp1s0` en vez de `wlp2s0`), y **por cable** si
+  puedes: el Wi-Fi es lo más frágil del montaje (guía del servidor, 14.4).
 
   ```bash
   sudo cp /srv/infra/bideplus-src/infra/serverplusa/host/cake@.service /etc/systemd/system/ && sudo systemctl daemon-reload
@@ -178,15 +200,14 @@ planificador y el mapa.
   sudo systemctl enable --now cake@wlp2s0
   ```
 
-- **Por cable**, si puedes: el Wi-Fi es lo más frágil del montaje (guía del servidor, 14.4).
-- Las imágenes de Docker ocupan unos 300 MB más en `/var/lib/containerd` (`/var` tiene 6,9 GB). Míralo con `df -h /var`
-  y, si un día se llena, se mueve containerd a `/srv` como se hizo con Docker.
+Comprobación: `sudo ./bin/check-env.sh https://www.bideplus.eus` sigue en «RESULTADO: bien», ahora con `CF_ZONE_ID`,
+`CF_PURGE_TOKEN` y `CF_CAMBIO_TOKEN` puestos.
 
-## El cambio (lunes 14 o martes 15)
+## 7. El cambio (domingo, 17:00)
 
-A una hora en la que puedas estar pendiente una hora (no a las 7–9, cuando más se usa).
+A una hora tranquila y con una hora por delante para mirar.
 
-1. Antes de nada, todo tiene que salir bien:
+1. Antes, todo bien:
 
    ```bash
    cd /srv/infra/bideplus && sudo ./bin/deploy.sh estado
@@ -196,43 +217,50 @@ A una hora en la que puedas estar pendiente una hora (no a las 7–9, cuando má
    sudo ./bin/smoke.sh paridad https://casa.bideplus.eus https://www.bideplus.eus && sudo ./bin/check-env.sh https://www.bideplus.eus
    ```
 
-   La versión servida tiene que ser la de esa noche (el mismo commit que Vercel).
-2. Cloudflare › DNS: borra el `CNAME` `www` (el de Vercel). Enseguida, en el túnel `serverplusa-bideplus` › Public
-   hostnames, añade `www.bideplus.eus` → HTTP → `web:80`. Cloudflare crea el registro, ya con la nube naranja.
-   `bideplus.eus` (sin www) se queda en Vercel, que lo sigue mandando a `www`.
-3. Vacía la caché (Caching › Configuration › Purge Everything) y mira:
-   - `sudo ./bin/smoke.sh https://www.bideplus.eus`
+   La versión servida tiene que ser la de esta mañana (el mismo commit que Vercel).
+2. El cambio:
+
+   ```bash
+   sudo ./bin/cambio.sh casa
+   ```
+
+   Comprueba casa por Cloudflare (si no responde o falla una prueba de humo, no toca nada), pone `www` en el túnel,
+   edita el registro `www` para que vaya a casa con la nube naranja (sin borrarlo: así nadie se queda sin dirección ni
+   un segundo) y vacía la caché. En unos 5 minutos llega todo el mundo. `bideplus.eus` (sin www) se queda en Vercel,
+   que lo sigue mandando a `www`.
+3. Mira, durante la primera hora:
+   - A los 5 minutos: `sudo ./bin/smoke.sh https://www.bideplus.eus`
    - `sudo docker compose logs -f --tail 50 web`: tiene que entrar tráfico, y el cron cada minuto (`/api/live/record`).
-     Si el cron llama a `bideplus.eus` sin www, cambia su dirección a `https://www.bideplus.eus/api/live/record`.
-   - La app en el móvil y un aviso de llegada de prueba.
-4. Borra el nombre `casa.bideplus.eus` del túnel: ya no hace falta y no conviene que lo indexen.
+     Si el cron no aparece, mira en el servicio del cron qué dirección llama: tiene que ser
+     `https://www.bideplus.eus/api/live/record` (con www).
+   - `sudo docker stats --no-stream`: CPU y memoria del portátil.
+   - La app en el móvil (con los datos, no el Wi-Fi de casa) y un aviso de llegada de prueba.
+4. Si algo va mal:
+
+   ```bash
+   sudo ./bin/cambio.sh vercel
+   ```
+
+   En 5 minutos todos vuelven a Vercel, que usa el mismo Upstash: no se pierde nada.
 
 Los flujos de GitHub que comprueban producción («Comprobar producción», «Vigilar el directo», live-health) pasan a
-comprobar casa y sirven también de vigilancia. Cada versión nueva la comprueba `deploy.sh` en casa antes de quedarse
-con ella.
+comprobar casa y sirven también de vigilancia. Si empiezan a fallar con 403 justo después del cambio, es Cloudflare
+frenándolos: mira Security › Events.
 
-## Vuelta atrás a Vercel (1 minuto)
-
-Cloudflare › túnel › Public hostnames: borra `www.bideplus.eus`. Cloudflare › DNS: crea otra vez el `CNAME` `www` →
-`f1b49ffefd2929f8.vercel-dns-017.com`, en **DNS only**. En la fase 1 los dos usan el mismo Upstash, así que no se pierde
-nada. Para volver a casa, al revés.
-
-Para una versión mala en casa (no un fallo de casa):
-
-```bash
-sudo /srv/infra/bideplus/bin/deploy.sh atras
-```
-
-Vuelve a la anterior y el temporizador no vuelve a poner la mala. Con la siguiente buena: `deploy.sh reanudar`.
-
-## Fase 2: Redis en casa (unos días después, con todo estable)
+## 8. Redis en casa en vez de Upstash (domingo, 18:30, con el cambio ya estable)
 
 Ver README.md, «Fase 2». El orden importa: primero copiar, luego cambiar la app y luego copiar otra vez lo escrito
 entre medias.
 
 1. En `.env`: `REDIS_REST_TOKEN` con un valor largo al azar (`openssl rand -hex 32`); `UPSTASH_URL` y `UPSTASH_TOKEN`
    con los valores que hoy tienen `STORE_URL` y `STORE_TOKEN`; y `COMPOSE_PROFILES=redis`.
-2. Pasos:
+2. Apunta la clave de las notificaciones de ahora, para compararla al final:
+
+   ```bash
+   curl -s http://127.0.0.1:8090/api/push/key | jq -r '.publicKey // .key' | sudo tee /root/clave-push.txt
+   ```
+
+3. Redis, la primera copia, la app a Redis y la segunda copia:
 
    ```bash
    cd /srv/infra/bideplus && sudo docker compose up -d --wait redis srh
@@ -248,15 +276,83 @@ entre medias.
    sudo docker compose up -d app && sudo docker compose run --rm almacen copiar
    ```
 
+4. Comprobación: la misma clave, las mismas cuentas a los dos lados y las pruebas de humo.
+
    ```bash
-   sudo docker compose run --rm almacen contar && sudo ./bin/check-env.sh https://www.bideplus.eus
+   [ "$(curl -s http://127.0.0.1:8090/api/push/key | jq -r '.publicKey // .key')" = "$(sudo cat /root/clave-push.txt)" ] && echo "bien: la misma clave" || echo "MAL: otra clave"
    ```
 
-3. La reserva en Upstash cada 10 minutos:
+   ```bash
+   sudo docker compose run --rm almacen contar && sudo ./bin/smoke.sh https://www.bideplus.eus
+   ```
+
+   Si sale «MAL: otra clave», vuelve enseguida a Upstash (abajo): con otra clave los avisos no llegan.
+5. La reserva en Upstash cada 10 minutos:
 
    ```bash
    sudo cp systemd/bideplus-reserva.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bideplus-reserva.timer
    ```
 
-Si vuelves a Vercel a propósito, para antes la reserva (`systemctl stop bideplus-reserva.timer`). Al volver a casa:
-`docker compose run --rm almacen copiar` (lo que Vercel escribió en Upstash), luego el DNS y luego otra vez la reserva.
+Para volver a Upstash (sin tocar el DNS): `sudo docker compose run --rm almacen reserva` (lo nuevo de casa a Upstash),
+`STORE_URL` y `STORE_TOKEN` otra vez con los de Upstash en `.env`, y `sudo docker compose up -d app`.
+
+## 9. El repaso de la noche (domingo, 21:00)
+
+```bash
+cd /srv/infra/bideplus && sudo docker compose run --rm almacen copiar
+```
+
+Lo que algún móvil con la dirección vieja aún guardada escribió en Vercel por la tarde. Suma sin pisar, así que se
+puede repetir.
+
+```bash
+sudo ./bin/deploy.sh estado && sudo ./bin/smoke.sh https://www.bideplus.eus && sudo systemctl list-timers 'bideplus-*'
+```
+
+Tres temporizadores (despliegue, copia y reserva). Una copia con Redis dentro:
+
+```bash
+sudo systemctl start bideplus-backup.service && sudo journalctl -u bideplus-backup -n 5
+```
+
+Y el disco: `df -h /var /srv`.
+
+## 10. Lunes, 7:00
+
+La primera hora fuerte. UptimeRobot en verde, `sudo docker stats --no-stream` sin nada al límite y
+`sudo docker compose logs --since 10m web | tail` sin errores 5xx seguidos. Si algo va mal y no se arregla en
+minutos: `sudo /srv/infra/bideplus/bin/cambio.sh vercel`, y lo miramos con calma.
+
+## El miércoles y el jueves (lanzamiento de las redes locales)
+
+Igual que siempre: se mezcla en master y el flujo despliega en Vercel y sube el paquete de casa. Casa lo pone en
+menos de 5 minutos, pasa sus pruebas de humo y vacía la caché de Cloudflare. Para verlo:
+`sudo /srv/infra/bideplus/bin/deploy.sh estado`. El aviso del jueves («Bide+ se ha actualizado») lo manda el cron de
+casa en cuanto tiene la versión nueva.
+
+## Vuelta atrás a Vercel (1 minuto)
+
+```bash
+sudo /srv/infra/bideplus/bin/cambio.sh vercel
+```
+
+Con Redis en casa, Vercel usa lo que la reserva copió a Upstash (como mucho 10 minutos de retraso). Para la reserva
+mientras sirve Vercel (`sudo systemctl stop bideplus-reserva.timer`). Para volver a casa:
+`sudo docker compose run --rm almacen copiar` (lo que Vercel escribió en Upstash), `sudo ./bin/cambio.sh casa` y
+`sudo systemctl start bideplus-reserva.timer`.
+
+Para una versión mala en casa (no un fallo de casa):
+
+```bash
+sudo /srv/infra/bideplus/bin/deploy.sh atras
+```
+
+Vuelve a la anterior y el temporizador no vuelve a poner la mala. Con la siguiente buena: `deploy.sh reanudar`.
+
+## Lo que cambia sin que lo vean los usuarios
+
+- **Las estadísticas de Vercel** (Vercel Web Analytics) dejan de contar desde el cambio: su script solo existe en
+  Vercel. La alternativa gratis y sin cookies es Cloudflare Web Analytics; necesita un cambio pequeño en la app (su
+  script, la CSP y el aviso legal), que va aparte.
+- **El certificado de `www` en Vercel** no se renueva mientras `www` apunta a casa. Si un día se vuelve a Vercel con
+  él caducado, Vercel saca otro en un par de minutos.
