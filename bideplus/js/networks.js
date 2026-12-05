@@ -1537,7 +1537,7 @@
     "irunbus": {
         "kind": "bus",
         "icons": "icons-irunbus",
-        "themeColor": "#2B4F7E",
+        "themeColor": "#FF4537",
         "title": [
             "IRUNBUS",
             "IRUN"
