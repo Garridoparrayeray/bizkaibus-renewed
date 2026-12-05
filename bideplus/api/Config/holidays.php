@@ -10,6 +10,8 @@ return [
             'date' => 'date',
             'territory' => 'territory',
             'municipality' => 'municipalityEs',
+            // El nombre en euskera, para dar con la ciudad cuando la red usa ese (Arrasate, no «Mondragón»).
+            'municipality_eu' => 'MunicipalityEu',
             'everywhere' => 'Todos/denak',
         ],
     ],
