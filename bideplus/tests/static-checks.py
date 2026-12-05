@@ -134,16 +134,21 @@ print('sitemaps:', sitemap_result)
 if stale:
     failures.append('sitemaps desactualizados')
 
-# js/networks.js: lo genera scripts/build-networks-js.php desde api/Networks.
+# js/networks.js y js/splashes.js: los genera scripts/build-networks-js.php desde api/Networks.
 fresh_js = os.path.join(os.environ.get('RUNNER_TEMP') or os.environ.get('TEMP') or '/tmp', 'networks-check.js')
-r = subprocess.run([PHP, ROOT + 'scripts/build-networks-js.php', '--output=' + fresh_js], capture_output=True, text=True)
-stale_js = r.returncode != 0 or open(fresh_js, encoding='utf-8').read() != open(ROOT + 'js/networks.js', encoding='utf-8').read()
-networks_result = 'al día (' + r.stdout.strip() + ')'
+fresh_splashes = os.path.join(os.environ.get('RUNNER_TEMP') or os.environ.get('TEMP') or '/tmp', 'splashes-check.js')
+r = subprocess.run([PHP, ROOT + 'scripts/build-networks-js.php', '--output=' + fresh_js, '--splashes=' + fresh_splashes],
+                   capture_output=True, text=True)
+stale_js = r.returncode != 0
+for fresh, current in ((fresh_js, 'js/networks.js'), (fresh_splashes, 'js/splashes.js')):
+    if not stale_js and open(fresh, encoding='utf-8').read() != open(ROOT + current, encoding='utf-8').read():
+        stale_js = True
+networks_result = 'al día (' + ', '.join(r.stdout.strip().splitlines()) + ')'
 if stale_js:
     networks_result = 'desactualizado, ejecuta php scripts/build-networks-js.php'
-print('js/networks.js:', networks_result)
+print('js/networks.js y js/splashes.js:', networks_result)
 if stale_js:
-    failures.append('js/networks.js desactualizado')
+    failures.append('js/networks.js o js/splashes.js desactualizado')
 
 # css/style-networks.css: los colores de cada red, generados por scripts/build-networks-css.php desde api/Networks.
 fresh_css = os.path.join(os.environ.get('RUNNER_TEMP') or os.environ.get('TEMP') or '/tmp', 'networks-check.css')

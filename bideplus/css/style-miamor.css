@@ -63,6 +63,13 @@
     display: none;
 }
 
+/* ===== Pantalla de carga ===== */
+/* Rosa la de cualquier red, también la de otra al ir a ella (trae sus colores de css/style-networks.css) */
+:root.is-miamor .splash--lockup {
+    --primary: inherit;
+    --primary-light: inherit;
+}
+
 /* ===== Animaciones ===== */
 @keyframes miamor-card-in {
     from {

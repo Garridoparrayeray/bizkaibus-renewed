@@ -1,8 +1,9 @@
 /* Generado por scripts/build-networks-css.php: no lo edites a mano. */
 
-/* ===== El verde de Bide+ (brand_color de api/Config/site.php) ===== */
+/* ===== Los verdes de Bide+ (brand_color y brand_color_light de api/Config/site.php) ===== */
 :root {
     --bide-green: #01573C;
+    --bide-green-light: #9CCD64;
 }
 
 /* ===== Ficha de cada red en el inicio ===== */
@@ -64,12 +65,36 @@
     --c: #245C4A;
 }
 .tile--irunbus {
-    --c: #2B4F7E;
+    --c: #FF4537;
 }
 
-/* ===== Fondo de la pantalla de carga de las redes con logo propio ===== */
+/* ===== Pantalla de carga de cada red: el fondo de las de logo propio y los colores de las de nombre ===== */
+.splash--bus {
+    --primary: var(--bide-green);
+    --primary-light: var(--bide-green-light);
+}
+.splash--metro {
+    --primary: #C8102E;
+    --primary-light: #FF8A80;
+}
+.splash--euskotren {
+    --primary: #003F8C;
+    --primary-light: #5B9BD5;
+}
+.splash--renfe {
+    --primary: #74349A;
+    --primary-light: #B98BD1;
+}
 .splash--lurraldebus {
     background: #2A9AB2;
+}
+.splash--tranvia-bilbao {
+    --primary: #2F7A2A;
+    --primary-light: #D8F5C8;
+}
+.splash--tranvia-vitoria {
+    --primary: #3B7D23;
+    --primary-light: #ECFAE2;
 }
 .splash--bilbobus {
     background: #C0362C;
@@ -97,6 +122,22 @@
 }
 .splash--villavesas {
     background: #0A7A3E;
+}
+.splash--kbus {
+    --primary: #C85A12;
+    --primary-light: #e6b594;
+}
+.splash--erandio {
+    --primary: #7A5230;
+    --primary-light: #c3b1a2;
+}
+.splash--lejoan {
+    --primary: #245C4A;
+    --primary-light: #9cb6ae;
+}
+.splash--irunbus {
+    --primary: #FF4537;
+    --primary-light: #ffaba5;
 }
 
 /* ===== Cuadradito de cada red en Bide+ ===== */
@@ -155,7 +196,7 @@ html.bide .bide-swatch--lejoan {
     background: #245C4A;
 }
 html.bide .bide-swatch--irunbus {
-    background: #2B4F7E;
+    background: #FF4537;
 }
 
 /* ===== Paleta de la app de cada red ===== */
@@ -358,15 +399,15 @@ html.is-lejoan {
     --backdrop: rgba(4, 9, 7, .5);
 }
 html.is-irunbus {
-    --bg: #eff0f1;
-    --border: #d5d7da;
-    --primary: #2B4F7E;
-    --primary-light: #a0b0c5;
-    --primary-dark: #1b314e;
-    --primary-tint: #eef1f5;
-    --text: #1f2124;
-    --text-secondary: #5c5f62;
-    --backdrop: rgba(4, 8, 13, .5);
+    --bg: #f5f0ef;
+    --border: #e2d7d6;
+    --primary: #FF4537;
+    --primary-light: #ffaba5;
+    --primary-dark: #9e2b22;
+    --primary-tint: #fff0ef;
+    --text: #2c2020;
+    --text-secondary: #6d5e5d;
+    --backdrop: rgba(26, 7, 6, .5);
 }
 
 /* ===== Color de cada comarca de redes locales ===== */

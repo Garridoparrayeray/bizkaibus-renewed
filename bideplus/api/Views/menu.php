@@ -118,6 +118,7 @@ $aJsonLd = [
     <link rel="stylesheet" href="/fonts/fonts.css">
     <link rel="stylesheet" href="/css/style-splash.css">
     <script src="/js/splash.js"></script>
+    <script defer src="/js/splashes.js"></script>
     <!-- Sin defer: menu-view.js y bide-mode.js ponen en <html> las clases con las que se pinta la página. -->
     <script src="/js/menu-view.js"></script>
     <script src="/js/theme.js"></script>
@@ -134,7 +135,7 @@ $aJsonLd = [
     <script type="application/ld+json"><?= json_encode($aJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body class="page-menu">
-    <div class="splash" aria-hidden="true"><?= $sWordmark ?></div>
+    <?= bideMenuSplash() ?>
     <main>
 <?= bideRail(null) ?>
 
@@ -220,7 +221,7 @@ if ($aLocalPacks !== []): ?>
     $aNetwork = \Core\Networks::get($sSlug);
     $sName = \Core\Networks::text($aNetwork, 'name');
     $sInitial = mb_substr($sName, 0, 1); ?>
-                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-mark" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span data-i18n="net.<?= $sSlug ?>.town"><?= htmlspecialchars(\Core\Networks::text($aNetwork, 'town')) ?></span></span></a></li>
+                    <li><a class="local-tile" href="/?red=<?= $sSlug ?>" data-app="<?= $sSlug ?>"><span class="local-tile-big" aria-hidden="true"><?= htmlspecialchars($sInitial) ?></span><img class="local-tile-mark" src="/<?= $aNetwork['brand']['icons'] ?>/icon-192.png" alt="" aria-hidden="true" width="44" height="44" loading="<?= bideIconLoading(true) ?>"><span class="local-tile-txt"><strong data-i18n="net.<?= $sSlug ?>.name"><?= htmlspecialchars($sName) ?></strong><span data-i18n="net.<?= $sSlug ?>.town"><?= htmlspecialchars(\Core\Networks::text($aNetwork, 'town')) ?></span></span></a></li>
 <?php endforeach; ?>
                 </ul>
 <?php endforeach; ?>
