@@ -337,9 +337,9 @@ function plain(string $sText): string
     return strtolower(trim((string)iconv('UTF-8', 'ASCII//TRANSLIT', $sText)));
 }
 
-// Los festivos de la red (gtfs.holidays) si su ciudad está en un calendario laboral de api/Config/holidays.php, con las
-// redes de su territorio como respaldo; null si no está.
-function holidays(string $sCity): array|null
+// Los festivos de la red (gtfs.holidays): los de su ciudad en un calendario de api/Config/holidays.php, por su nombre
+// en castellano o en euskera; si no tiene propios, los de su territorio ($sRegion). null si no está en ninguno.
+function holidays(string $sCity, string $sRegion): array|null
 {
     if ($sCity === '') {
         return null;
@@ -348,24 +348,35 @@ function holidays(string $sCity): array|null
     foreach ($aConfig['calendars'] as $sName => $aCalendar) {
         $sBody = fetch(str_replace('{year}', date('Y'), $aCalendar['url']));
         $aRows = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', (string)$sBody), true);
+        $bRegionFound = false;
         foreach ((array)$aRows as $aRow) {
-            if (plain((string)($aRow[$aCalendar['municipality']] ?? '')) !== plain($sCity)) {
-                continue;
-            }
             // El calendario los publica con espacios al final («Barakaldo  »): Build\Holidays los compara sin ellos.
-            $sTerritory = trim((string)$aRow[$aCalendar['territory']]);
-            $aBackups = [];
-            // Las redes locales no: sus festivos son los de su pueblo, no los del territorio.
-            foreach (Networks::all() as $sSlug => $aNetwork) {
-                if (!Networks::isLocal($aNetwork) && ($aNetwork['gtfs']['holidays']['territory'] ?? null) === $sTerritory) {
-                    $aBackups[] = $sSlug;
-                }
+            $sTerritory = trim((string)($aRow[$aCalendar['territory']] ?? ''));
+            $bRegionFound = $bRegionFound || ($sRegion !== '' && $sTerritory === $sRegion);
+            $aNames = [plain((string)($aRow[$aCalendar['municipality']] ?? '')), plain((string)($aRow[$aCalendar['municipality_eu']] ?? ''))];
+            if (in_array(plain($sCity), $aNames, true)) {
+                return holidaySettings($sName, $sTerritory, trim((string)$aRow[$aCalendar['municipality']]));
             }
-            return ['calendar' => $sName, 'territory' => $sTerritory, 'municipality' => trim((string)$aRow[$aCalendar['municipality']]),
-                'fallback' => ['networks' => $aBackups, 'quorum' => min(2, count($aBackups))]];
+        }
+        if ($bRegionFound) {
+            return holidaySettings($sName, $sRegion, $sCity);
         }
     }
     return null;
+}
+
+// gtfs.holidays de un calendario, un territorio y un municipio, con las redes de ese territorio como respaldo. Las
+// redes locales no: sus festivos son los de su pueblo, no los del territorio.
+function holidaySettings(string $sCalendar, string $sTerritory, string $sMunicipality): array
+{
+    $aBackups = [];
+    foreach (Networks::all() as $sSlug => $aNetwork) {
+        if (!Networks::isLocal($aNetwork) && ($aNetwork['gtfs']['holidays']['territory'] ?? null) === $sTerritory) {
+            $aBackups[] = $sSlug;
+        }
+    }
+    return ['calendar' => $sCalendar, 'territory' => $sTerritory, 'municipality' => $sMunicipality,
+        'fallback' => ['networks' => $aBackups, 'quorum' => min(2, count($aBackups))]];
 }
 
 // Lo que pide la ficha: las opciones, lo sacado del GTFS y, en una terminal, lo que se conteste.
@@ -416,10 +427,10 @@ function settings(array $aOptions): array
             . 'sobre su horario (live = [\'vehicle-positions\']).');
     }
     $aSet['license'] = license($aOptions, $aGtfs, $bAsk);
-    $aSet['holidays'] = holidays($aSet['city']);
+    $aSet['holidays'] = holidays($aSet['city'], $aSet['region']);
     if ($aSet['holidays'] === null) {
-        notice('su ciudad no está en ningún calendario laboral (api/Config/holidays.php): sin gtfs.holidays, los festivos '
-            . 'van como diga su GTFS.');
+        notice('ni su ciudad ni su territorio están en ningún calendario laboral (api/Config/holidays.php): sin '
+            . 'gtfs.holidays, los festivos van como diga su GTFS.');
     }
     return $aSet;
 }
@@ -811,6 +822,11 @@ function config(array $aSet): string
     }
     [$sSeoTitle, $sSeoDescription] = seoTexts($aSet['name'], preposition('de', $aSet['operator'], 'es'), $sWhere, $aLive !== []);
     $sAlt = htmlspecialchars($aSet['name'], ENT_QUOTES);
+    // Debajo del nombre, su pueblo; nada si el nombre ya es el pueblo (Errenteria+ en Errenteria).
+    $sTitleCity = mb_strtoupper($aSet['city']);
+    if (plain(rtrim($aSet['name'], '+')) === plain($aSet['city'])) {
+        $sTitleCity = '';
+    }
     // En la cabecera, la marca en blanco (glyph.png) si se ha podido dibujar; si no, el icono entero.
     $sLogomark = '<img class="is-icon" src="/icons-' . $sSlug . '/icon-192.png" alt="' . $sAlt . '" aria-hidden="true">';
     if (is_file(ROOT . '/icons-' . $sSlug . '/glyph.png')) {
@@ -842,7 +858,7 @@ function config(array $aSet): string
         'brand' => [
             'icons' => 'icons-' . $sSlug,
             'theme_color' => $aSet['color'],
-            'title' => [mb_strtoupper(rtrim($aSet['name'], '+')), mb_strtoupper($aSet['city'])],
+            'title' => [mb_strtoupper(rtrim($aSet['name'], '+')), $sTitleCity],
             'logomark' => $sLogomark,
             'card_logomark' => '<img src="/icons-' . $sSlug . '/icon-192.png" alt="' . $sAlt . '" aria-hidden="true">',
             'tile_color' => $aSet['color'],
@@ -994,17 +1010,21 @@ function seoTexts(string $sName, string $sOf, string $sWhere, bool $bLive): arra
 {
     $sWhat = 'Horarios';
     $sDescription = 'Consulta los horarios ' . $sOf . $sWhere . ' por línea y parada';
-    $aMore = [', con el horario completo de cada línea', ' y las próximas salidas desde cada parada'];
+    // Lo que se añade, por orden; de cada parte, la versión más larga que quepa.
+    $aMore = [[', con el horario completo de cada línea', ', con el horario de cada línea'],
+        [' y las próximas salidas desde cada parada', ' y las próximas salidas']];
     if ($bLive) {
         $sWhat = 'Horarios y tiempo real';
         $sDescription = 'Consulta los horarios ' . $sOf . $sWhere . ' y cuándo llega el próximo en tiempo real, por línea y parada';
-        $aMore = [', con el horario completo de cada línea', ' y todas sus paradas'];
+        $aMore = [[', con el horario completo de cada línea', ', con el horario de cada línea'], [' y todas sus paradas']];
     }
-    foreach ($aMore as $sMore) {
-        if (mb_strlen($sDescription . $sMore) >= 155) {
-            break;
+    foreach ($aMore as $aOptions) {
+        foreach ($aOptions as $sMore) {
+            if (mb_strlen($sDescription . $sMore) < 155) {
+                $sDescription .= $sMore;
+                break;
+            }
         }
-        $sDescription .= $sMore;
     }
     $sTitle = $sName . ' · ' . $sWhat . ' ' . $sOf . $sWhere;
     if (mb_strlen($sTitle) > 60) {
