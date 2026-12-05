@@ -7,9 +7,12 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/../api/Core/Networks.php';
+require __DIR__ . '/../api/autoload.php';
 
 use Core\Networks;
+use Models\ServiceJourney;
+use Models\Stop;
+use Services\Calendar;
 
 const QUERIES_FILE = __DIR__ . '/planner-queries.json';
 const DEFAULT_ENGINE = __DIR__ . '/../engine/planner';
@@ -28,11 +31,12 @@ const WALK_KEYS = ['walk' => false, 'walk_accessible' => true];
 // Lo del mapa del viaje: los recorridos de los vehículos y las calles. Cada uno, un índice con su huella.
 const MAP_KEYS = ['shapes', 'walk_graph'];
 const PLACE_LINE = '/^-?\d+\.\d+,-?\d+\.\d+\t/m';
-// La consulta propia de una red que no la tiene en planner-queries.json: a las 9, en su recorrido con más viajes (de 6
-// paradas o más, si tiene), de la primera parada a la que queda a dos tercios.
+// La consulta propia de una red que no está en planner-queries.json: a las 9, en su recorrido con más viajes (de 6
+// paradas o más, si tiene), de la primera parada a la más lejana, el primer día (desde el de las demás y en dos semanas
+// como mucho) en que circula ese recorrido.
 const OWN_QUERY_TIME = '09:00';
 const OWN_QUERY_MIN_STOPS = 6;
-const OWN_QUERY_SHARE = 2 / 3;
+const OWN_QUERY_DAYS = 14;
 const EXIT_FAILED = 1;
 
 // La consola del motor con estos argumentos: su salida, o '' si no ha respondido.
@@ -46,8 +50,9 @@ function runConsole(string $sEngine, string $sData, array $aArguments): string
     return $sOutput;
 }
 
-// Las paradas (lat y lon), en orden, del recorrido con más viajes de una base; [] si no está.
-function busiestRouteStops(string $sDatabase): array
+// El recorrido con más viajes de una base: sus paradas (lat y lon), en orden, y el primer día desde $sFrom en que
+// circula; [] si la base no está o el recorrido no circula en esos días.
+function busiestRoute(string $sDatabase, string $sFrom): array
 {
     if (!is_file($sDatabase)) {
         return [];
@@ -61,6 +66,10 @@ function busiestRouteStops(string $sDatabase): array
         GROUP BY sj.journey_pattern_id
         ORDER BY MAX(p.stops) >= ' . OWN_QUERY_MIN_STOPS . ' DESC, COUNT(*) DESC, sj.journey_pattern_id
         LIMIT 1')->fetchColumn();
+    $sDay = firstServiceDay($Pdo, (string)$sPattern, $sFrom);
+    if ($sDay === null) {
+        return [];
+    }
     $Stops = $Pdo->prepare('
         SELECT s.lat, s.lon
         FROM journey_pattern_stops p
@@ -68,24 +77,48 @@ function busiestRouteStops(string $sDatabase): array
         WHERE p.journey_pattern_id = ?
         ORDER BY p.seq_order');
     $Stops->execute([$sPattern]);
-    return $Stops->fetchAll(PDO::FETCH_ASSOC);
+    return ['stops' => $Stops->fetchAll(PDO::FETCH_ASSOC), 'date' => $sDay];
+}
+
+// El primer día desde $sFrom, en OWN_QUERY_DAYS como mucho, en que circula algún viaje del recorrido; null si ninguno.
+function firstServiceDay(PDO $Pdo, string $sPattern, string $sFrom): string|null
+{
+    $Runs = $Pdo->prepare('
+        SELECT 1 FROM service_journeys sj
+        JOIN service_calendars sc ON sc.id = sj.calendar_id
+        WHERE sj.journey_pattern_id = :pattern AND ' . ServiceJourney::RUNS_ON_DAY . '
+        LIMIT 1');
+    $Day = new DateTime($sFrom);
+    for ($iDay = 0; $iDay < OWN_QUERY_DAYS; $iDay++) {
+        $sDay = $Day->format('Y-m-d');
+        $Runs->execute(['pattern' => $sPattern, 'weekdayBit' => Calendar::weekdayBitFor($Day), 'day' => $sDay, 'day2' => $sDay]);
+        if ($Runs->fetchColumn() !== false) {
+            return $sDay;
+        }
+        $Day->modify('+1 day');
+    }
+    return null;
 }
 
 // La consulta propia (solo en esa red) de las redes que no la tienen en planner-queries.json, sacada de su base: una
 // red nueva entra sola. Una red sin recorridos no tiene; esa ya no pasa el manifiesto.
-function ownQueries(array $aQueries, array $aExcept): array
+function ownQueries(array $aQueries, array $aExcept, string $sDate): array
 {
     $aOwn = [];
     foreach (array_diff(Networks::slugs(), $aExcept, array_column($aQueries, 'network')) as $sSlug) {
-        $aStops = busiestRouteStops(Networks::get($sSlug)['db_path']);
-        if (count($aStops) < 2) {
+        $aRoute = busiestRoute(Networks::get($sSlug)['db_path'], $sDate);
+        if (count($aRoute['stops'] ?? []) < 2) {
             continue;
         }
-        $aTo = $aStops[max(1, (int)(count($aStops) * OWN_QUERY_SHARE))];
+        [$aFrom] = $aStops = $aRoute['stops'];
+        $aDistances = array_map(fn(array $aStop): float => Stop::distanceMeters((float)$aFrom['lat'], (float)$aFrom['lon'],
+            (float)$aStop['lat'], (float)$aStop['lon']), $aStops);
+        $aTo = $aStops[array_search(max($aDistances), $aDistances, true)];
         $aOwn[] = [
             'id' => 'red-' . $sSlug,
-            'from' => sprintf('%.4f,%.4f', $aStops[0]['lat'], $aStops[0]['lon']),
+            'from' => sprintf('%.4f,%.4f', $aFrom['lat'], $aFrom['lon']),
             'to' => sprintf('%.4f,%.4f', $aTo['lat'], $aTo['lon']),
+            'date' => $aRoute['date'],
             'time' => OWN_QUERY_TIME,
             'network' => $sSlug,
         ];
@@ -96,7 +129,8 @@ function ownQueries(array $aQueries, array $aExcept): array
 // Lanza una consulta y devuelve su respuesta, o un estado de error si no ha podido.
 function plan(string $sEngine, string $sData, string $sDate, array $aQuery): array
 {
-    $aArguments = ['--from', $aQuery['from'], '--to', $aQuery['to'], '--date', $sDate, '--time', $aQuery['time'], '--json'];
+    $aArguments = ['--from', $aQuery['from'], '--to', $aQuery['to'], '--date', $aQuery['date'] ?? $sDate, '--time',
+        $aQuery['time'], '--json'];
     if (!empty($aQuery['arrive'])) {
         $aArguments[] = '--arrive';
     }
@@ -241,7 +275,7 @@ $aChecks = json_decode((string)file_get_contents(QUERIES_FILE), true);
 $aResults = [];
 $aRows = ['| Consulta | Opciones | Minutos | Ayer | Resultado |', '|---|---|---|---|---|'];
 $dStart = microtime(true);
-foreach (array_merge($aChecks['queries'], ownQueries($aChecks['queries'], $aExcept)) as $aQuery) {
+foreach (array_merge($aChecks['queries'], ownQueries($aChecks['queries'], $aExcept, $sDate)) as $aQuery) {
     $aToday = summary($aQuery, plan($sEngine, $sData, $sDate, $aQuery));
     $aYesterday = $aPrevious['queries'][$aQuery['id']] ?? null;
     // Una consulta que ha cambiado de sitios (la propia de una red, si cambia su horario) no se compara con la de ayer.
@@ -256,7 +290,12 @@ foreach (array_merge($aChecks['queries'], ownQueries($aChecks['queries'], $aExce
         $aFailures[] = $aQuery['id'] . ' (' . $sProblem . ')';
         $sResult = '**' . $sProblem . '**';
     }
-    $aRows[] = sprintf('| %s | %d | %s | %s | %s |', $aQuery['id'], $aToday['options'], $aToday['minutes'] ?? '-', $aYesterday['minutes'] ?? '-', $sResult);
+    // La que ha tenido que ir a otro día lo dice.
+    $sId = $aQuery['id'];
+    if (($aQuery['date'] ?? $sDate) !== $sDate) {
+        $sId .= ' (' . $aQuery['date'] . ')';
+    }
+    $aRows[] = sprintf('| %s | %d | %s | %s | %s |', $sId, $aToday['options'], $aToday['minutes'] ?? '-', $aYesterday['minutes'] ?? '-', $sResult);
 }
 // Las búsquedas por nombre: cada una tiene que encontrar algún lugar del índice (no solo paradas).
 foreach ($aChecks['places'] as $aPlace) {
