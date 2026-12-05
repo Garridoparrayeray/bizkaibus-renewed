@@ -425,10 +425,10 @@
         {
             "id": "erandio",
             "name": {
-                "es": "Erandio Busa+",
-                "eu": "Erandio Busa+",
-                "en": "Erandio Busa+",
-                "fr": "Erandio Busa+"
+                "es": "Erandio+",
+                "eu": "Erandio+",
+                "en": "Erandio+",
+                "fr": "Erandio+"
             },
             "description": {
                 "es": "Autobuses de Erandio",
@@ -444,10 +444,10 @@
         {
             "id": "lejoan",
             "name": {
-                "es": "Lejoan Busa+",
-                "eu": "Lejoan Busa+",
-                "en": "Lejoan Busa+",
-                "fr": "Lejoan Busa+"
+                "es": "Lejoan+",
+                "eu": "Lejoan+",
+                "en": "Lejoan+",
+                "fr": "Lejoan+"
             },
             "description": {
                 "es": "Autobuses de Leioa",

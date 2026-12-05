@@ -49,8 +49,8 @@
             height: 100%;
         }
         .splash-logomark > img {
-            width: 72%;
-            height: 72%;
+            width: 90%;
+            height: 90%;
             margin: auto;
             object-fit: contain;
             filter: brightness(0) invert(1);
