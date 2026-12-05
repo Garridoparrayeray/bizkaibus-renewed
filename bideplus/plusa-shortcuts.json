@@ -266,7 +266,7 @@
                 "fr": "Bus de Vitoria-Gasteiz"
             },
             "url": "/?red=tuvisa",
-            "color": "#00796B",
+            "color": "#00755B",
             "text_color": "#FFFFFF",
             "icon": "/icons-tuvisa/icon-192.png"
         },
@@ -380,7 +380,7 @@
                 "fr": "Trains d’Iparralde"
             },
             "url": "/?red=sncf",
-            "color": "#0C131F",
+            "color": "#AA147E",
             "text_color": "#FFFFFF",
             "icon": "/icons-sncf/icon-192.png"
         },
@@ -399,7 +399,7 @@
                 "fr": "Bus de Pampelune"
             },
             "url": "/?red=villavesas",
-            "color": "#0A7A3E",
+            "color": "#006634",
             "text_color": "#FFFFFF",
             "icon": "/icons-villavesas/icon-192.png"
         },
@@ -418,7 +418,7 @@
                 "fr": "Bus de Barakaldo"
             },
             "url": "/?red=kbus",
-            "color": "#C85A12",
+            "color": "#189743",
             "text_color": "#FFFFFF",
             "icon": "/icons-kbus/icon-192.png"
         },
@@ -437,7 +437,7 @@
                 "fr": "Bus d’Erandio"
             },
             "url": "/?red=erandio",
-            "color": "#7A5230",
+            "color": "#AC3D3E",
             "text_color": "#FFFFFF",
             "icon": "/icons-erandio/icon-192.png"
         },
@@ -456,7 +456,7 @@
                 "fr": "Bus de Leioa"
             },
             "url": "/?red=lejoan",
-            "color": "#245C4A",
+            "color": "#00747A",
             "text_color": "#FFFFFF",
             "icon": "/icons-lejoan/icon-192.png"
         },
