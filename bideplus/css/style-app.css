@@ -4,7 +4,7 @@
     --surface: #FFFFFF;
     --border: #dde3dc;
     --primary: var(--bide-green);
-    --primary-light: #9CCD64;
+    --primary-light: var(--bide-green-light);
     --primary-dark: #003D29;
     --primary-tint: #EEF6E4;
     --text: #1c211d;
