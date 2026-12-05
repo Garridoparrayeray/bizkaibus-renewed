@@ -28,6 +28,11 @@ const WALK_KEYS = ['walk' => false, 'walk_accessible' => true];
 // Lo del mapa del viaje: los recorridos de los vehículos y las calles. Cada uno, un índice con su huella.
 const MAP_KEYS = ['shapes', 'walk_graph'];
 const PLACE_LINE = '/^-?\d+\.\d+,-?\d+\.\d+\t/m';
+// La consulta propia de una red que no la tiene en planner-queries.json: a las 9, en su recorrido con más viajes (de 6
+// paradas o más, si tiene), de la primera parada a la que queda a dos tercios.
+const OWN_QUERY_TIME = '09:00';
+const OWN_QUERY_MIN_STOPS = 6;
+const OWN_QUERY_SHARE = 2 / 3;
 const EXIT_FAILED = 1;
 
 // La consola del motor con estos argumentos: su salida, o '' si no ha respondido.
@@ -39,6 +44,53 @@ function runConsole(string $sEngine, string $sData, array $aArguments): string
     stream_get_contents($aPipes[2]);
     proc_close($Process);
     return $sOutput;
+}
+
+// Las paradas (lat y lon), en orden, del recorrido con más viajes de una base; [] si no está.
+function busiestRouteStops(string $sDatabase): array
+{
+    if (!is_file($sDatabase)) {
+        return [];
+    }
+    $Pdo = new PDO('sqlite:' . $sDatabase);
+    $sPattern = $Pdo->query('
+        SELECT sj.journey_pattern_id
+        FROM service_journeys sj
+        JOIN (SELECT journey_pattern_id, COUNT(*) AS stops FROM journey_pattern_stops GROUP BY journey_pattern_id) p
+            USING (journey_pattern_id)
+        GROUP BY sj.journey_pattern_id
+        ORDER BY MAX(p.stops) >= ' . OWN_QUERY_MIN_STOPS . ' DESC, COUNT(*) DESC, sj.journey_pattern_id
+        LIMIT 1')->fetchColumn();
+    $Stops = $Pdo->prepare('
+        SELECT s.lat, s.lon
+        FROM journey_pattern_stops p
+        JOIN stops s ON s.id = p.stop_id
+        WHERE p.journey_pattern_id = ?
+        ORDER BY p.seq_order');
+    $Stops->execute([$sPattern]);
+    return $Stops->fetchAll(PDO::FETCH_ASSOC);
+}
+
+// La consulta propia (solo en esa red) de las redes que no la tienen en planner-queries.json, sacada de su base: una
+// red nueva entra sola. Una red sin recorridos no tiene; esa ya no pasa el manifiesto.
+function ownQueries(array $aQueries, array $aExcept): array
+{
+    $aOwn = [];
+    foreach (array_diff(Networks::slugs(), $aExcept, array_column($aQueries, 'network')) as $sSlug) {
+        $aStops = busiestRouteStops(Networks::get($sSlug)['db_path']);
+        if (count($aStops) < 2) {
+            continue;
+        }
+        $aTo = $aStops[max(1, (int)(count($aStops) * OWN_QUERY_SHARE))];
+        $aOwn[] = [
+            'id' => 'red-' . $sSlug,
+            'from' => sprintf('%.4f,%.4f', $aStops[0]['lat'], $aStops[0]['lon']),
+            'to' => sprintf('%.4f,%.4f', $aTo['lat'], $aTo['lon']),
+            'time' => OWN_QUERY_TIME,
+            'network' => $sSlug,
+        ];
+    }
+    return $aOwn;
 }
 
 // Lanza una consulta y devuelve su respuesta, o un estado de error si no ha podido.
@@ -189,11 +241,16 @@ $aChecks = json_decode((string)file_get_contents(QUERIES_FILE), true);
 $aResults = [];
 $aRows = ['| Consulta | Opciones | Minutos | Ayer | Resultado |', '|---|---|---|---|---|'];
 $dStart = microtime(true);
-foreach ($aChecks['queries'] as $aQuery) {
+foreach (array_merge($aChecks['queries'], ownQueries($aChecks['queries'], $aExcept)) as $aQuery) {
     $aToday = summary($aQuery, plan($sEngine, $sData, $sDate, $aQuery));
     $aYesterday = $aPrevious['queries'][$aQuery['id']] ?? null;
+    // Una consulta que ha cambiado de sitios (la propia de una red, si cambia su horario) no se compara con la de ayer.
+    $aPlaces = [$aQuery['from'], $aQuery['to']];
+    if ($aYesterday !== null && [$aYesterday['from'] ?? $aPlaces[0], $aYesterday['to'] ?? $aPlaces[1]] !== $aPlaces) {
+        $aYesterday = null;
+    }
     $sProblem = problem($aQuery, $aToday, $aYesterday);
-    $aResults[$aQuery['id']] = $aToday;
+    $aResults[$aQuery['id']] = $aToday + ['from' => $aQuery['from'], 'to' => $aQuery['to']];
     $sResult = 'bien';
     if ($sProblem !== '') {
         $aFailures[] = $aQuery['id'] . ' (' . $sProblem . ')';
