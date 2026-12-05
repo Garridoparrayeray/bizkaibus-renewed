@@ -24,6 +24,7 @@ Apps de horarios de transporte de Euskadi y alrededores (una por red, en la tabl
 | **Kbus+** | Horarios y tiempo real de Kbus en Barakaldo | Kbus / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
 | **Erandio Busa+** | Horarios y tiempo real de Erandio Busa en Erandio | Erandio Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
 | **Lejoan Busa+** | Horarios de Lejoan Busa en Leioa | Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
+| **Irunbus+** | Horarios de Irunbus en Irun | Irunbus / Open Data Euskadi, vía Moveuskadi (CC-BY 4.0) |
 <!-- /apps -->
 
 ## Licencia

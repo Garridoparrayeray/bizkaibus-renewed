@@ -459,6 +459,25 @@
             "color": "#245C4A",
             "text_color": "#FFFFFF",
             "icon": "/icons-lejoan/icon-192.png"
+        },
+        {
+            "id": "irunbus",
+            "name": {
+                "es": "Irunbus+",
+                "eu": "Irunbus+",
+                "en": "Irunbus+",
+                "fr": "Irunbus+"
+            },
+            "description": {
+                "es": "Autobuses de Irun",
+                "eu": "Irungo autobusak",
+                "en": "Irun buses",
+                "fr": "Bus d’Irun"
+            },
+            "url": "/?red=irunbus",
+            "color": "#2B4F7E",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-irunbus/icon-192.png"
         }
     ]
 }

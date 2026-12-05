@@ -190,6 +190,11 @@ $Zip->close();
 unlink($sZipPath);
 $Expect('sin calendar.txt, cada servicio sale de calendar_dates.txt', isset($aDatesOnly['LAB']) && $aDatesOnly['LAB']['activeDateCount'] === 2);
 
+$Expect('nombre de línea con su código delante: sin él', Gtfs::withoutCode('L1 - Zaisa-ospitalea', 'L1') === 'Zaisa-ospitalea'
+    && Gtfs::withoutCode('uk01-azkoitia', 'UK01') === 'azkoitia');
+$Expect('nombre de línea sin su código delante o que es solo el código: igual', Gtfs::withoutCode('L10 - Behobia', 'L1') === 'L10 - Behobia'
+    && Gtfs::withoutCode('L1 -', 'L1') === 'L1 -' && Gtfs::withoutCode('Gautxori', '') === 'Gautxori');
+
 $sBilbobusPattern = '/\(([^)]+)\)\s*$/';
 $Expect('rótulo con patrón: el destino es su primer grupo', Gtfs::headsignByPattern($sBilbobusPattern, 'PT-Semana / (PLAZA BIRIBILA)') === 'PLAZA BIRIBILA');
 $Expect('rótulo que no encaja en el patrón: vacío, para usar la última parada', Gtfs::headsignByPattern($sBilbobusPattern, 'PT-Semana/Incorporación') === '');

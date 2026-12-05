@@ -33,13 +33,24 @@ class Gtfs
         return preg_replace_callback('/(^|[\s(\-\/])(\p{Ll})/u', fn($aM) => $aM[1] . mb_strtoupper($aM[2]), $sHeadsign);
     }
 
+    // «L1 - Zaisa-ospitalea», de la línea L1 -> «Zaisa-ospitalea»: la app ya enseña el código delante del nombre. Un
+    // nombre que es solo el código se queda como está.
+    public static function withoutCode(string $sName, string $sCode): string
+    {
+        if ($sCode === '') {
+            return $sName;
+        }
+        $sWithout = (string)preg_replace('/^' . preg_quote($sCode, '/') . '\s*-\s*/iu', '', $sName);
+        if ($sWithout === '') {
+            return $sName;
+        }
+        return $sWithout;
+    }
+
     // «Uk01-azkoitia>azpeitia>zestoa» -> «Azkoitia - Azpeitia - Zestoa»: sin el código delante y con mayúscula inicial.
     public static function tidyRouteName(string $sName, string $sCode): string
     {
-        if ($sCode !== '' && stripos($sName, $sCode . '-') === 0) {
-            $sName = substr($sName, strlen($sCode) + 1);
-        }
-        $aParts = array_map('trim', explode('>', $sName));
+        $aParts = array_map('trim', explode('>', self::withoutCode($sName, $sCode)));
         $aParts = array_map(function ($sPart) {
             if ($sPart === mb_strtolower($sPart)) {
                 return mb_convert_case($sPart, MB_CASE_TITLE);
@@ -194,9 +205,10 @@ class Gtfs
             if ($sCode === '') {
                 $sCode = $aRow['route_id'];
             }
+            $sName = trim(preg_replace('/ {2,}/', ' ', $aRow['route_long_name']));
             $aRoutes[$sRouteId] = [
                 'code' => $sCode,
-                'name' => trim(preg_replace('/ {2,}/', ' ', $aRow['route_long_name'])),
+                'name' => self::withoutCode($sName, $aRow['route_short_name']),
                 // Colores del operador (route_color / route_text_color) para el mapa de la red; null si no los publica.
                 'color' => self::gtfsColor($aRow['route_color'] ?? null),
                 'textColor' => self::gtfsColor($aRow['route_text_color'] ?? null),
