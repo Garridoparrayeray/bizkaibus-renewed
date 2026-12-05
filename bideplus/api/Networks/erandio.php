@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'eskuinaldea',
     ],
-    'added' => '2026-12-04',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-erandio',
         'theme_color' => '#AC3D3E',
