@@ -72,8 +72,9 @@ jobs:
         with:
           python-version: '3.12'
 
-      # Las bases no están en git: las de producción (release «bases»). Las que falten (una red nueva de la rama, o
-      # todas antes de la primera reconstrucción con la release) se construyen desde los GTFS.
+      # Las bases no están en git: las de producción (release «bases»). Las que no van en ella (una red nueva de la rama,
+      # una reservada como villavesas, o todas antes de la primera reconstrucción con la release) se construyen desde
+      # los GTFS. La copia de git de villavesas es solo la última buena: caduca, y se usa si su GTFS no se puede bajar.
       - name: Bajar las bases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,9 +83,14 @@ jobs:
         run: |
           php scripts/fetch-databases.php || echo "::warning::No se han podido bajar todas las bases: se construyen las que falten"
           php scripts/networks.php | while read -r network db required; do
-            if [ ! -s "data/$db.sqlite" ]; then
-              echo "Construyendo $network desde su GTFS"
-              php scripts/build-database.php --network="$network"
+            if [ -s "data/$db.sqlite" ] && jq -e --arg red "$network" '.networks | has($red)' data/bases.json > /dev/null 2>&1; then
+              continue
+            fi
+            echo "Construyendo $network desde su GTFS"
+            if php scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" && [ -s "$RUNNER_TEMP/$db.sqlite" ]; then
+              mv "$RUNNER_TEMP/$db.sqlite" "data/$db.sqlite"
+            elif [ -s "data/$db.sqlite" ]; then
+              echo "::warning::No se ha podido construir $network: va su copia de git"
             fi
           done
 
