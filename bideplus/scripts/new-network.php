@@ -19,6 +19,7 @@
 // --si no pregunta nada (lo sacado del GTFS y las opciones); sin terminal, tampoco. --sin-datos solo escribe la ficha y
 // los iconos. --pack la hace red local (los autobuses urbanos de un pueblo, --city) de esa comarca de
 // api/Config/local-packs.php: sale en Ajustes › Redes locales y, con su comarca activada, en el inicio y sin conexión.
+// Sin --color, el de su GTFS; si no trae (o trae el blanco), el de su comarca y, sin comarca, el rojo de Bide+.
 // --region y --country, su territorio y su país (ISO 3166) en los datos estructurados (seo; con --pack, los de su
 // comarca; sin --country, ES).
 // --rehacer, después de retocar la ficha o los iconos (icons-<red>/icon.svg y glyph.svg): vuelve a dibujar los PNG, a
@@ -63,7 +64,7 @@ const LICENSES = [
 ];
 const DATA_GOUV_API = 'https://www.data.gouv.fr/api';
 const NAP_API = 'https://nap.transportes.gob.es/api/Fichero/';
-// Sin route_color en el GTFS: el rojo de Bide+.
+// Sin color en el GTFS ni comarca (las redes locales llevan el de la suya): el rojo de Bide+.
 const DEFAULT_COLOR = '#E30613';
 // Margen (en grados) alrededor de las paradas para la zona que comprueba tests/data-integrity.php.
 const BOUNDS_MARGIN = 0.2;
@@ -194,11 +195,11 @@ function readGtfs(string $sUrl): array
     $aLats = array_map(fn($aStop) => (float)$aStop['stop_lat'], $aStops);
     $aLons = array_map(fn($aStop) => (float)$aStop['stop_lon'], $aStops);
     $iWithHeadsign = count(array_filter($aTrips, fn($aTrip) => trim($aTrip['trip_headsign'] ?? '') !== ''));
-    $sColor = mostCommon(array_map(fn($aRoute) => strtoupper(trim($aRoute['route_color'] ?? '')), $aRoutes), '');
-    if (preg_match('/^[0-9A-F]{6}$/', $sColor)) {
-        $sColor = '#' . $sColor;
-    } else {
-        $sColor = DEFAULT_COLOR;
+    // El blanco es el fondo por defecto del GTFS, no un color de la red: como si no trajera ninguno (null).
+    $sRouteColor = mostCommon(array_map(fn($aRoute) => strtoupper(trim($aRoute['route_color'] ?? '')), $aRoutes), '');
+    $sColor = null;
+    if (preg_match('/^[0-9A-F]{6}$/', $sRouteColor) && $sRouteColor !== 'FFFFFF') {
+        $sColor = '#' . $sRouteColor;
     }
     return [
         'agency' => trim($aAgencies[0]['agency_name'] ?? ''),
@@ -385,14 +386,16 @@ function settings(array $aOptions): array
     $aSet['city-eu'] = ask('Su nombre en euskera', $aOptions['city-eu'] ?? $aSet['city'], $bAsk);
     $aSet['city-fr'] = ask('Su nombre en francés', $aOptions['city-fr'] ?? $aSet['city'], $bAsk);
     $aSet['kind'] = ask('Tipo (' . implode(', ', KINDS) . ')', $aOptions['kind'] ?? $aGtfs['kind'], $bAsk);
-    $aSet['color'] = strtoupper(ask('Color principal', $aOptions['color'] ?? $aGtfs['color'], $bAsk));
+    $aSet['pack'] = $aOptions['pack'] ?? '';
+    $aPack = localPack($aSet);
+    $sColor = $aOptions['color'] ?? $aGtfs['color'] ?? $aPack['color'] ?? DEFAULT_COLOR;
+    $aSet['color'] = strtoupper(ask('Color principal', $sColor, $bAsk));
     foreach (array_keys(GTFS_RT_FEEDS) as $sFeed) {
         $aSet[$sFeed] = ask('Feed GTFS-Realtime ' . $sFeed . ' (vacío si no hay)', $aOptions[$sFeed] ?? '', $bAsk);
     }
     $aSet['matching'] = $aOptions['matching'] ?? 'trip';
     $aSet['platform-matching'] = isset($aOptions['platform-matching']);
-    $aSet['pack'] = $aOptions['pack'] ?? '';
-    $aTerritory = localTerritory($aSet);
+    $aTerritory = Networks::localConfig()['territories'][$aPack['territory'] ?? ''] ?? null;
     $aSet['region'] = ask('Territorio (Bizkaia, Gipuzkoa, Araba/Álava, Navarra…; vacío si no)', $aOptions['region'] ?? $aTerritory['names']['es'] ?? '', $bAsk);
     $aSet['country'] = $aOptions['country'] ?? $aTerritory['country'] ?? 'ES';
     if (!preg_match('/^[a-z][a-z0-9-]{1,30}$/', $aSet['slug'])) {
@@ -916,9 +919,9 @@ function config(array $aSet): string
         . "// cambio, php scripts/new-network.php --rehacer=$sSlug.\nreturn " . $sPhp . ";\n";
 }
 
-// Con --pack, el territorio de su comarca (api/Config/local-packs.php: su nombre y su país); sin él, null. Una comarca
-// que no está ahí o una red local sin pueblo (--city) no siguen.
-function localTerritory(array $aSet): array|null
+// Con --pack, su comarca de api/Config/local-packs.php (su territorio y su color); sin él, null. Una comarca que no
+// está ahí o una red local sin pueblo (--city) no siguen.
+function localPack(array $aSet): array|null
 {
     if ($aSet['pack'] === '') {
         return null;
@@ -930,7 +933,7 @@ function localTerritory(array $aSet): array|null
     if ($aSet['city'] === '') {
         fail('--pack va con --city: el pueblo de la red.');
     }
-    return $aConfig['territories'][$aConfig['packs'][$aSet['pack']]['territory']];
+    return $aConfig['packs'][$aSet['pack']];
 }
 
 // Lanza scripts de scripts/ con sus argumentos, uno detrás de otro; para si alguno falla.
