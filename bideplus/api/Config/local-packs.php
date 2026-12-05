@@ -2,7 +2,7 @@
 
 // Redes locales (fichas con la clave local): las comarcas, cada una un paquete que se activa entero en Ajustes › Redes
 // locales, y los territorios de sus pestañas; solo salen las que tienen redes. marks: las iniciales de su ficha; color:
-// el de su ficha y el de sus redes en el inicio (con el blanco encima); country: ISO 3166.
+// el de su ficha y su pestaña en el inicio (con el blanco encima; cada red va con el suyo); country: ISO 3166.
 return [
     'territories' => [
         'bizkaia' => [

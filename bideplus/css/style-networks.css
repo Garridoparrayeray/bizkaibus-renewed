@@ -74,13 +74,13 @@
     --c: #588102;
 }
 .tile--hernani {
-    --c: #458420;
+    --c: #231f20;
 }
 .tile--lasarte {
     --c: #D10101;
 }
 .tile--zarautz {
-    --c: #3A7F8E;
+    --c: #577f2a;
 }
 .tile--eibar {
     --c: #1C2F6D;
@@ -184,27 +184,27 @@
 }
 .splash--errenteria {
     --primary: #048942;
-    --primary-light: #8ecaaa;
+    --primary-light: #9ae1ea;
 }
 .splash--oiartzun {
     --primary: #588102;
-    --primary-light: #b4c68d;
+    --primary-light: #bcde74;
 }
 .splash--hernani {
-    --primary: #458420;
-    --primary-light: #abc89b;
+    --primary: #231f20;
+    --primary-light: #5db32b;
 }
 .splash--lasarte {
     --primary: #D10101;
     --primary-light: #ea8d8d;
 }
 .splash--zarautz {
-    --primary: #3A7F8E;
-    --primary-light: #a6c5cc;
+    --primary: #577f2a;
+    --primary-light: #b6db8c;
 }
 .splash--eibar {
     --primary: #1C2F6D;
-    --primary-light: #99a1bd;
+    --primary-light: #2686c4;
 }
 .splash--arrasate {
     --primary: #6E4282;
@@ -212,11 +212,11 @@
 }
 .splash--onati {
     --primary: #28454F;
-    --primary-light: #9eabb0;
+    --primary-light: #00aeef;
 }
 .splash--etxebarri {
     --primary: #2745AF;
-    --primary-light: #9eabdb;
+    --primary-light: #ef7b79;
 }
 .splash--bermeo {
     --primary: #014171;
@@ -292,13 +292,13 @@ html.bide .bide-swatch--oiartzun {
     background: #588102;
 }
 html.bide .bide-swatch--hernani {
-    background: #458420;
+    background: #231f20;
 }
 html.bide .bide-swatch--lasarte {
     background: #D10101;
 }
 html.bide .bide-swatch--zarautz {
-    background: #3A7F8E;
+    background: #577f2a;
 }
 html.bide .bide-swatch--eibar {
     background: #1C2F6D;
@@ -533,7 +533,7 @@ html.is-errenteria {
     --bg: #eef2f0;
     --border: #d3dbd7;
     --primary: #048942;
-    --primary-light: #8ecaaa;
+    --primary-light: #9ae1ea;
     --primary-dark: #025529;
     --primary-tint: #ebf6f0;
     --text: #1c2420;
@@ -544,7 +544,7 @@ html.is-oiartzun {
     --bg: #f0f2ee;
     --border: #d8dad3;
     --primary: #588102;
-    --primary-light: #b4c68d;
+    --primary-light: #bcde74;
     --primary-dark: #375001;
     --primary-tint: #f2f5eb;
     --text: #21241c;
@@ -552,15 +552,15 @@ html.is-oiartzun {
     --backdrop: rgba(9, 13, 0, .5);
 }
 html.is-hernani {
-    --bg: #f0f2ef;
-    --border: #d7dad4;
-    --primary: #458420;
-    --primary-light: #abc89b;
-    --primary-dark: #2b5214;
-    --primary-tint: #f0f5ed;
-    --text: #20241e;
-    --text-secondary: #5e635b;
-    --backdrop: rgba(7, 13, 3, .5);
+    --bg: #efefef;
+    --border: #d5d4d4;
+    --primary: #231f20;
+    --primary-light: #5db32b;
+    --primary-dark: #161314;
+    --primary-tint: #ededed;
+    --text: #1e1e1e;
+    --text-secondary: #5b5b5b;
+    --backdrop: rgba(4, 3, 3, .5);
 }
 html.is-lasarte {
     --bg: #f4eeee;
@@ -574,21 +574,21 @@ html.is-lasarte {
     --backdrop: rgba(21, 0, 0, .5);
 }
 html.is-zarautz {
-    --bg: #eff1f2;
-    --border: #d6dadb;
-    --primary: #3A7F8E;
-    --primary-light: #a6c5cc;
-    --primary-dark: #244f58;
-    --primary-tint: #eff5f6;
-    --text: #202425;
-    --text-secondary: #5d6264;
-    --backdrop: rgba(6, 13, 14, .5);
+    --bg: #f0f1ef;
+    --border: #d8dad5;
+    --primary: #577f2a;
+    --primary-light: #b6db8c;
+    --primary-dark: #364f1a;
+    --primary-tint: #f2f5ee;
+    --text: #21241f;
+    --text-secondary: #5f625c;
+    --backdrop: rgba(9, 13, 4, .5);
 }
 html.is-eibar {
     --bg: #eeeff1;
     --border: #d4d5d9;
     --primary: #1C2F6D;
-    --primary-light: #99a1bd;
+    --primary-light: #2686c4;
     --primary-dark: #111d44;
     --primary-tint: #edeef3;
     --text: #1e1f23;
@@ -610,7 +610,7 @@ html.is-onati {
     --bg: #eff0f0;
     --border: #d5d7d7;
     --primary: #28454F;
-    --primary-light: #9eabb0;
+    --primary-light: #00aeef;
     --primary-dark: #192b31;
     --primary-tint: #eef0f1;
     --text: #1f2021;
@@ -621,7 +621,7 @@ html.is-etxebarri {
     --bg: #eff0f3;
     --border: #d5d7dd;
     --primary: #2745AF;
-    --primary-light: #9eabdb;
+    --primary-light: #ef7b79;
     --primary-dark: #182b6d;
     --primary-tint: #eef0f9;
     --text: #1f2027;

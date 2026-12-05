@@ -2131,7 +2131,7 @@ html.is-standalone .nets-toast {
     padding: 14px;
     overflow: hidden;
     border-radius: 20px;
-    background: var(--pack);
+    background: var(--c);
     color: #fff;
     text-decoration: none;
 }
@@ -2150,7 +2150,6 @@ html.is-standalone .nets-toast {
         width: 44px;
         height: 44px;
         border-radius: 12px;
-        box-shadow: 0 0 0 2px rgba(255, 255, 255, .85);
     }
     .local-tile-txt {
         position: relative;
