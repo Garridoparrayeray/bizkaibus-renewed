@@ -103,6 +103,7 @@ const SHELL_FILES = [
     '/css/style-menu.css',
     '/css/style-splash.css',
     '/js/splash.js',
+    '/js/splashes.js',
     '/js/theme.js',
     '/js/boot.js',
     '/js/header-brand.js',

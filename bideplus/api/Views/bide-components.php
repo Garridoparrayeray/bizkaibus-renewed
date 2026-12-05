@@ -652,7 +652,15 @@ function bideAppSplash(array $aNetwork, string $sSlug): string
         $sCityHtml = '<span class="splash-city">' . htmlspecialchars($sCity) . '</span>';
     }
     $sPlus = '<svg class="splash-plus splash-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 3h4.8v6.6H21v4.8h-6.6V21H9.6v-6.6H3V9.6h6.6z"/></svg>';
-    return '<div class="splash splash--lockup" aria-hidden="true"><div class="splash-lockup"><span class="splash-logomark">' . $aBrand['logomark']
+    return '<div class="splash splash--lockup splash--' . $sSlug . '" aria-hidden="true"><div class="splash-lockup"><span class="splash-logomark">' . $aBrand['logomark']
         . '</span><span class="splash-text"><span class="splash-title">' . htmlspecialchars($aBrand['title'][0]) . $sPlus . '</span>'
         . $sCityHtml . '</span></div></div>';
+}
+
+// La pantalla de carga de Bide+, la del inicio: su nombre, con el «+» girando. También la de las páginas que no son de
+// una red (el mapa, el estado), al ir a ellas desde una app (js/splash.js).
+function bideMenuSplash(): string
+{
+    $sWordmark = require __DIR__ . '/wordmark.php';
+    return '<div class="splash splash--bide" aria-hidden="true">' . $sWordmark . '</div>';
 }
