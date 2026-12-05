@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'deba',
     ],
-    'added' => '2026-12-05',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-onati',
         'theme_color' => '#28454F',

@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'ezkerraldea',
     ],
-    'added' => '2026-12-04',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-kbus',
         'theme_color' => '#189743',
