@@ -39,7 +39,10 @@
         return pageLoaded.then(function () {
             const pending = [];
             if (document.fonts) pending.push(document.fonts.ready);
+            // Las diferidas (loading="lazy", como las redes locales sin activar, ocultas) no se descargan hasta que se
+            // ven: no son de la primera vista y esperarlas dejaría la pantalla de carga hasta MAX_MS.
             Array.prototype.forEach.call(document.images, function (image) {
+                if (image.loading === 'lazy') return;
                 if (image.decode) pending.push(image.decode().catch(function () {}));
             });
             return Promise.all(pending);

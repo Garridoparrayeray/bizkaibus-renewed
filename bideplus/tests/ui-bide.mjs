@@ -90,6 +90,8 @@ await ev(`localStorage.clear();
 // ===== Navegador del móvil =====
 await send('Emulation.setUserAgentOverride', { userAgent: IOS_UA });
 await go('/');
+// Las fichas ocultas (redes locales sin activar) van con loading="lazy" y no se descargan: no las espera.
+check('navegador · menú: la pantalla de carga no espera a las imágenes diferidas', await waitTrue("document.images.length > 0 && !document.documentElement.classList.contains('is-loading')", 2000));
 check('navegador · menú: sin barra de pestañas', (await ev(shown('.bide-tabbar'))) === false);
 check('navegador · menú: con pie', await ev(shown('.menu-footer')));
 check('navegador · menú: selectores de idioma y vista', (await ev(shown('.bide-lang'))) && (await ev(shown('.view-toggle'))));
