@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
 import urllib.parse
 
@@ -96,6 +97,17 @@ stamp_before_deploy = 'scripts/stamp-sw.php' in deploy_flow and deploy_flow.inde
 print('huella de sw.js antes de desplegar:', stamp_before_deploy)
 if not stamp_before_deploy:
     failures.append('el despliegue no pone la huella de sw.js')
+
+# El servidor de casa (infra/serverplusa) saca sus rutas de vercel.json: una ruta que no sepa traducir debe fallar
+# aquí, no en el despliegue de la noche.
+nginx_dir = tempfile.mkdtemp()
+r = subprocess.run([PHP, ROOT + 'scripts/build-nginx-conf.php', '--output-dir=' + nginx_dir], capture_output=True, text=True)
+nginx_result = 'OK'
+if r.returncode != 0:
+    nginx_result = r.stderr.strip()[-300:]
+print('rutas de nginx para el servidor de casa (desde vercel.json):', nginx_result)
+if r.returncode != 0:
+    failures.append('rutas de nginx del servidor de casa')
 
 geo = subprocess.run([PHP, ROOT + 'tests/geocache-test.php'], capture_output=True, text=True)
 geo_result = 'OK'

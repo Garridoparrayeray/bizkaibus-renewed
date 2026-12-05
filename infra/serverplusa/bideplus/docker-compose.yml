@@ -1,0 +1,134 @@
+# BidePlus en serverplusa. Va aparte de Plusa (/srv/infra/plusa): su propia red, su propio túnel de Cloudflare y sus
+# propios límites, para que una no pueda tumbar a la otra. El código no va en las imágenes: lo deja bin/deploy.sh en
+# /srv/apps/bideplus/releases/<versión>, y «current» apunta a la que se sirve.
+#
+# Los valores salen de .env (ver .env.example), que no se sube a git. Cada servicio recibe solo lo que necesita.
+# Fase 1 (domingo y miércoles): sin perfiles. Fase 2 (Redis en casa en vez de Upstash): --profile redis.
+
+name: bideplus
+
+x-logs: &logs
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  # nginx: los ficheros de la app y las rutas de vercel.json (casa/nginx-*.conf de cada versión).
+  web:
+    image: nginx:1.30-alpine
+    restart: unless-stopped
+    depends_on: [app]
+    # La carpeta nginx/ entera, no ficheros sueltos: un fichero montado solo no ve los cambios de «git pull».
+    command: [nginx, -c, /etc/nginx/bideplus/nginx.conf, -g, daemon off;]
+    ports:
+      # Solo para el propio servidor (pruebas de humo); de fuera se entra por el túnel.
+      - 127.0.0.1:8090:80
+    volumes:
+      - /srv/apps/bideplus:/srv/apps/bideplus:ro
+      - ./nginx:/etc/nginx/bideplus:ro
+    cpus: 2
+    mem_limit: 256m
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/nginx-salud]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    <<: *logs
+
+  # PHP-FPM con las extensiones que usa la app. /tmp en memoria: ahí guarda la app su caché de feeds (Core\Cache),
+  # como en Vercel, pero compartida por todos los procesos.
+  app:
+    build: ./php
+    image: bideplus-php:8.3
+    restart: unless-stopped
+    environment:
+      UPSTASH_REDIS_REST_URL: ${STORE_URL:-}
+      UPSTASH_REDIS_REST_TOKEN: ${STORE_TOKEN:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      BIDE_CRON_SECRET: ${BIDE_CRON_SECRET:-}
+    volumes:
+      - /srv/apps/bideplus:/srv/apps/bideplus:ro
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    cpus: 4
+    mem_limit: 3g
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+    healthcheck:
+      test: [CMD-SHELL, 'SCRIPT_NAME=/ping SCRIPT_FILENAME=/ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    <<: *logs
+
+  # El túnel de BidePlus (no el de Plusa): en Cloudflare, Zero Trust › Networks › Tunnels › «serverplusa-bideplus»,
+  # con sus nombres públicos apuntando a http://web:80.
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    depends_on: [web]
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?falta TUNNEL_TOKEN en .env}
+    cpus: 1
+    mem_limit: 256m
+    security_opt: [no-new-privileges:true]
+    <<: *logs
+
+  # Fase 2: Redis en casa en lugar de Upstash. La app sigue hablando la API de Upstash (Core\Store): SRH la traduce a
+  # Redis, así que no cambia nada del código. Ver README.md, «Fase 2: Redis en casa».
+  redis:
+    image: redis:7.4-alpine
+    profiles: [redis]
+    restart: unless-stopped
+    command: [redis-server, /usr/local/etc/redis/redis.conf]
+    volumes:
+      - /srv/data/bideplus-redis:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    cpus: 1
+    mem_limit: 512m
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    <<: *logs
+
+  srh:
+    image: hiett/serverless-redis-http:0.0.10
+    profiles: [redis]
+    restart: unless-stopped
+    depends_on: [redis]
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: ${REDIS_REST_TOKEN:-}
+      SRH_CONNECTION_STRING: redis://redis:6379
+    ports:
+      # Para bin/almacen.php desde el propio servidor; la app entra por la red de Docker (http://srh:80).
+      - 127.0.0.1:8091:80
+    cpus: 1
+    mem_limit: 256m
+    security_opt: [no-new-privileges:true]
+    <<: *logs
+
+  # Copias entre el Redis de casa y Upstash (bin/almacen.php): «docker compose run --rm almacen copiar|reserva|contar».
+  almacen:
+    image: bideplus-php:8.3
+    profiles: [redis]
+    depends_on: [srh]
+    entrypoint: [php, /casa/almacen.php]
+    environment:
+      CASA_URL: http://srh:80
+      CASA_TOKEN: ${REDIS_REST_TOKEN:-}
+      UPSTASH_URL: ${UPSTASH_URL:-}
+      UPSTASH_TOKEN: ${UPSTASH_TOKEN:-}
+    volumes:
+      - ./bin:/casa:ro
+      - /srv/data/bideplus-reserva:/estado
+    security_opt: [no-new-privileges:true]

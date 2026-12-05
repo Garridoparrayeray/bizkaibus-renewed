@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Comprueba la configuración de casa sin enseñar ningún valor secreto: qué variables de .env están puestas y si la app
+# usa las mismas claves que Vercel. Uso: check-env.sh [dirección de Vercel]   (por defecto https://bideplus.eus)
+#
+# Lo importante es la clave VAPID: si casa usara otra, todas las suscripciones a avisos dejarían de funcionar.
+set -uo pipefail
+
+INFRA="$(cd "$(dirname "$0")/.." && pwd)"
+VERCEL=${1:-https://bideplus.eus}
+CASA=http://127.0.0.1:8090
+FALLOS=0
+
+puesta() { grep -qE "^$1=.+" "$INFRA/.env" 2>/dev/null; }
+
+linea() {
+  local NOMBRE=$1 NECESARIA=$2 PARA=$3
+  if puesta "$NOMBRE"; then
+    printf '  puesta     %-22s %s\n' "$NOMBRE" "$PARA"
+  elif [ "$NECESARIA" = si ]; then
+    printf '  FALTA      %-22s %s\n' "$NOMBRE" "$PARA"
+    FALLOS=1
+  else
+    printf '  (sin)      %-22s %s\n' "$NOMBRE" "$PARA"
+  fi
+}
+
+[ -f "$INFRA/.env" ] || { echo "No hay $INFRA/.env (cópialo de .env.example)"; exit 1; }
+if [ "$(stat -c %a "$INFRA/.env")" != 600 ]; then
+  echo "AVISO: .env debería tener permisos 600 (chmod 600 $INFRA/.env)"
+  FALLOS=1
+fi
+
+echo "Variables de $INFRA/.env (solo si están, nunca su valor):"
+linea TUNNEL_TOKEN si 'el túnel de Cloudflare de BidePlus'
+linea STORE_URL si 'el almacén de la app (fase 1: la URL REST de Upstash; fase 2: http://srh:80)'
+linea STORE_TOKEN si 'su token'
+linea VAPID_PUBLIC_KEY si 'notificaciones push: la MISMA que en Vercel'
+linea VAPID_PRIVATE_KEY si 'notificaciones push: la MISMA que en Vercel'
+linea BIDE_CRON_SECRET si 'el cron de cada minuto (/api/live/record): la MISMA que en Vercel'
+linea R2_REMOTO si 'remoto de rclone y bucket de las versiones (p. ej. r2casa:bideplus-casa)'
+linea CF_ZONE_ID no 'para vaciar la caché de Cloudflare al desplegar'
+linea CF_PURGE_TOKEN no 'ídem (permiso «Cache Purge» de la zona bideplus.eus)'
+linea DEPLOY_PING_URL no 'healthchecks.io del despliegue'
+linea BACKUP_AGE_RECIPIENT no 'copias cifradas (la misma clave pública que Plusa)'
+linea BACKUP_REMOTO no 'remoto de rclone para las copias (como Plusa)'
+linea UPSTASH_URL no 'fase 2: Upstash, solo para la copia de reserva'
+linea UPSTASH_TOKEN no 'fase 2: su token'
+linea REDIS_REST_TOKEN no 'fase 2: token de SRH (y STORE_TOKEN igual)'
+
+echo
+echo "La app de casa frente a $VERCEL:"
+CLAVE_CASA=$(curl -s -m 20 "$CASA/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
+CLAVE_VERCEL=$(curl -s -m 20 "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
+if [ -z "$CLAVE_CASA" ]; then
+  echo "  MAL   casa no da clave de notificaciones (/api/push/key): ¿VAPID o almacén?"
+  FALLOS=1
+elif [ "$CLAVE_CASA" != "$CLAVE_VERCEL" ]; then
+  echo "  MAL   la clave de notificaciones de casa (${CLAVE_CASA:0:12}…) no es la de Vercel (${CLAVE_VERCEL:0:12}…)"
+  FALLOS=1
+else
+  echo "  bien  la misma clave de notificaciones que Vercel (${CLAVE_CASA:0:12}…)"
+fi
+ESTADO_CASA=$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$CASA/api/status")
+echo "  /api/status en casa: $ESTADO_CASA"
+
+if [ "$FALLOS" = 0 ]; then
+  echo "RESULTADO: bien"
+else
+  echo "RESULTADO: FALLA"
+fi
+exit "$FALLOS"
