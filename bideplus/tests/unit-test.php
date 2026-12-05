@@ -1511,17 +1511,13 @@ $sNetworksCss = (string)file_get_contents(__DIR__ . '/../css/style-networks.css'
 $sSplashesJs = (string)file_get_contents(__DIR__ . '/../js/splashes.js');
 foreach (\Core\Networks::all() as $sSplashSlug => $aSplashNetwork) {
     $sSplash = bideAppSplash($aSplashNetwork, $sSplashSlug);
-    $bLogo = \Core\Networks::splashLogoPath($aSplashNetwork) !== null;
     $bSpins = substr_count($sSplash, 'splash-spin') === 1;
     // Sus colores van con ella (no con la página): al ir a esta red desde otra, sale con los suyos (js/splash.js).
     $bOwnColors = str_contains($sSplash, ' splash--' . $sSplashSlug . '"') && str_contains($sNetworksCss, ".splash--$sSplashSlug {");
     $bInSplashesJs = str_contains($sSplashesJs, json_encode($sSplash, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    $sKind = 'logo con su nombre';
-    if ($bLogo) {
-        $sKind = 'solo su logo';
-    }
-    $Expect("$sSplashSlug: pantalla de carga con $sKind, un solo «+» que gira, sus colores en el CSS y en js/splashes.js",
-        $bSpins && $bOwnColors && $bInSplashesJs && str_contains($sSplash, 'aria-hidden="true"'));
+    $bLockup = str_contains($sSplash, 'class="splash splash--lockup ') && str_contains($sSplash, 'class="splash-title"');
+    $Expect("$sSplashSlug: pantalla de carga con su logo y su nombre, un solo «+» que gira, sus colores en el CSS y en js/splashes.js",
+        $bLockup && $bSpins && $bOwnColors && $bInSplashesJs && str_contains($sSplash, 'aria-hidden="true"'));
 }
 $Expect('Bide+: su pantalla de carga en js/splashes.js, para ir al inicio desde una red',
     str_contains($sSplashesJs, json_encode(bideMenuSplash(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
