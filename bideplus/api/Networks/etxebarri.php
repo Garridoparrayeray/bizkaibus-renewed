@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'bilbo-inguruak',
     ],
-    'added' => '2026-12-05',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-etxebarri',
         'theme_color' => '#2745AF',
