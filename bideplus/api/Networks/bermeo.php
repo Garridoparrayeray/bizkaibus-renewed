@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'kostaldea',
     ],
-    'added' => '2026-12-05',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-bermeo',
         'theme_color' => '#014171',

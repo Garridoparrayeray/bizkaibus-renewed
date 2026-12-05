@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'eskuinaldea',
     ],
-    'added' => '2026-12-04',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-lejoan',
         'theme_color' => '#00747A',
