@@ -657,7 +657,7 @@
     "tuvisa": {
         "kind": "bus",
         "icons": "icons-tuvisa",
-        "themeColor": "#00796B",
+        "themeColor": "#00755B",
         "title": [
             "TUVISA",
             "VITORIA-GASTEIZ"
@@ -1142,7 +1142,7 @@
     "sncf": {
         "kind": "train",
         "icons": "icons-sncf",
-        "themeColor": "#0C131F",
+        "themeColor": "#AA147E",
         "title": [
             "SNCF",
             ""
@@ -1219,7 +1219,7 @@
     "villavesas": {
         "kind": "bus",
         "icons": "icons-villavesas",
-        "themeColor": "#0A7A3E",
+        "themeColor": "#006634",
         "title": [
             "VILLAVESAS",
             ""
@@ -1292,7 +1292,7 @@
     "kbus": {
         "kind": "bus",
         "icons": "icons-kbus",
-        "themeColor": "#C85A12",
+        "themeColor": "#189743",
         "title": [
             "KBUS",
             "BARAKALDO"
@@ -1375,7 +1375,7 @@
     "erandio": {
         "kind": "bus",
         "icons": "icons-erandio",
-        "themeColor": "#7A5230",
+        "themeColor": "#AC3D3E",
         "title": [
             "ERANDIO BUSA",
             "ERANDIO"
@@ -1458,7 +1458,7 @@
     "lejoan": {
         "kind": "bus",
         "icons": "icons-lejoan",
-        "themeColor": "#245C4A",
+        "themeColor": "#00747A",
         "title": [
             "LEJOAN BUSA",
             "LEIOA"

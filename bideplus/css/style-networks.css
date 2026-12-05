@@ -32,7 +32,7 @@
     --c: #C0362C;
 }
 .tile--tuvisa {
-    --c: #00796B;
+    --c: #00755B;
 }
 .tile--dbus {
     --c: #0141AD;
@@ -50,25 +50,25 @@
     --c: #268991;
 }
 .tile--sncf {
-    --c: #0C131F;
+    --c: #AA147E;
 }
 .tile--villavesas {
-    --c: #0A7A3E;
+    --c: #006634;
 }
 .tile--kbus {
-    --c: #C85A12;
+    --c: #189743;
 }
 .tile--erandio {
-    --c: #7A5230;
+    --c: #AC3D3E;
 }
 .tile--lejoan {
-    --c: #245C4A;
+    --c: #00747A;
 }
 .tile--irunbus {
     --c: #FF4537;
 }
 
-/* ===== Pantalla de carga de cada red: el fondo de las de logo propio y los colores de las de nombre ===== */
+/* ===== Colores de la pantalla de carga de cada red ===== */
 .splash--bus {
     --primary: var(--bide-green);
     --primary-light: var(--bide-green-light);
@@ -86,7 +86,8 @@
     --primary-light: #B98BD1;
 }
 .splash--lurraldebus {
-    background: #2A9AB2;
+    --primary: #1E7C95;
+    --primary-light: #8DC63F;
 }
 .splash--tranvia-bilbao {
     --primary: #2F7A2A;
@@ -97,43 +98,52 @@
     --primary-light: #ECFAE2;
 }
 .splash--bilbobus {
-    background: #C0362C;
+    --primary: #C0362C;
+    --primary-light: #e3a5a0;
 }
 .splash--tuvisa {
-    background: #00796B;
+    --primary: #00755B;
+    --primary-light: #8cc1b5;
 }
 .splash--dbus {
-    background: #0141AD;
+    --primary: #0141AD;
+    --primary-light: #8daada;
 }
 .splash--alavabus {
-    background: #A8034F;
+    --primary: #A8034F;
+    --primary-light: #d88eb0;
 }
 .splash--launion {
-    background: #30609D;
+    --primary: #30609D;
+    --primary-light: #a2b7d3;
 }
 .splash--renfe-ld {
-    background: #74349A;
+    --primary: #74349A;
+    --primary-light: #B98BD1;
 }
 .splash--txiktxak {
-    background: #268991;
+    --primary: #268991;
+    --primary-light: #8cc7cc;
 }
 .splash--sncf {
-    background: #0C131F;
+    --primary: #AA147E;
+    --primary-light: #d995c5;
 }
 .splash--villavesas {
-    background: #0A7A3E;
+    --primary: #006634;
+    --primary-light: #8cbaa4;
 }
 .splash--kbus {
-    --primary: #C85A12;
-    --primary-light: #e6b594;
+    --primary: #189743;
+    --primary-light: #97d0aa;
 }
 .splash--erandio {
-    --primary: #7A5230;
-    --primary-light: #c3b1a2;
+    --primary: #AC3D3E;
+    --primary-light: #daa8a8;
 }
 .splash--lejoan {
-    --primary: #245C4A;
-    --primary-light: #9cb6ae;
+    --primary: #00747A;
+    --primary-light: #8cc0c3;
 }
 .splash--irunbus {
     --primary: #FF4537;
@@ -163,7 +173,7 @@ html.bide .bide-swatch--bilbobus {
     background: #C0362C;
 }
 html.bide .bide-swatch--tuvisa {
-    background: #00796B;
+    background: #00755B;
 }
 html.bide .bide-swatch--dbus {
     background: #0141AD;
@@ -181,19 +191,19 @@ html.bide .bide-swatch--txiktxak {
     background: #268991;
 }
 html.bide .bide-swatch--sncf {
-    background: #0C131F;
+    background: #AA147E;
 }
 html.bide .bide-swatch--villavesas {
-    background: #0A7A3E;
+    background: #006634;
 }
 html.bide .bide-swatch--kbus {
-    background: #C85A12;
+    background: #189743;
 }
 html.bide .bide-swatch--erandio {
-    background: #7A5230;
+    background: #AC3D3E;
 }
 html.bide .bide-swatch--lejoan {
-    background: #245C4A;
+    background: #00747A;
 }
 html.bide .bide-swatch--irunbus {
     background: #FF4537;
@@ -278,15 +288,15 @@ html.is-bilbobus {
     --backdrop: rgba(19, 5, 4, .5);
 }
 html.is-tuvisa {
-    --bg: #eef1f1;
-    --border: #d3dad9;
-    --primary: #00796B;
-    --primary-light: #8cc3bc;
-    --primary-dark: #004b42;
-    --primary-tint: #ebf4f3;
-    --text: #1c2323;
-    --text-secondary: #586261;
-    --backdrop: rgba(0, 12, 11, .5);
+    --bg: #eef1f0;
+    --border: #d3dad8;
+    --primary: #00755B;
+    --primary-light: #8cc1b5;
+    --primary-dark: #004938;
+    --primary-tint: #ebf4f2;
+    --text: #1c2322;
+    --text-secondary: #586260;
+    --backdrop: rgba(0, 12, 9, .5);
 }
 html.is-dbus {
     --bg: #eef0f3;
@@ -344,59 +354,59 @@ html.is-txiktxak {
     --backdrop: rgba(0, 20, 22, .5);
 }
 html.is-sncf {
-    --bg: #eeeeef;
-    --border: #d3d4d4;
-    --primary: #0C131F;
-    --primary-light: #92959a;
-    --primary-dark: #070c13;
-    --primary-tint: #ececed;
-    --text: #1d1d1e;
-    --text-secondary: #595a5b;
-    --backdrop: rgba(1, 2, 3, .5);
+    --bg: #f3eef1;
+    --border: #ddd4da;
+    --primary: #AA147E;
+    --primary-light: #d995c5;
+    --primary-dark: #690c4e;
+    --primary-tint: #f8ecf5;
+    --text: #261d24;
+    --text-secondary: #665a62;
+    --backdrop: rgba(17, 2, 13, .5);
 }
 html.is-villavesas {
-    --bg: #eef1f0;
-    --border: #d3dad6;
-    --primary: #0A7A3E;
-    --primary-light: #91c3a8;
-    --primary-dark: #064c26;
-    --primary-tint: #ebf4f0;
-    --text: #1d2420;
-    --text-secondary: #59625d;
-    --backdrop: rgba(1, 12, 6, .5);
+    --bg: #eef1ef;
+    --border: #d3d9d6;
+    --primary: #006634;
+    --primary-light: #8cbaa4;
+    --primary-dark: #003f20;
+    --primary-tint: #ebf3ef;
+    --text: #1c221f;
+    --text-secondary: #58605c;
+    --backdrop: rgba(0, 10, 5, .5);
 }
 html.is-kbus {
-    --bg: #f4f0ee;
-    --border: #dfd8d4;
-    --primary: #C85A12;
-    --primary-light: #e6b594;
-    --primary-dark: #7c380b;
-    --primary-tint: #fbf2ec;
-    --text: #28221d;
-    --text-secondary: #68605a;
-    --backdrop: rgba(20, 9, 2, .5);
+    --bg: #eef2f0;
+    --border: #d4dcd7;
+    --primary: #189743;
+    --primary-light: #97d0aa;
+    --primary-dark: #0f5e2a;
+    --primary-tint: #edf7f0;
+    --text: #1e2520;
+    --text-secondary: #5a645e;
+    --backdrop: rgba(2, 15, 7, .5);
 }
 html.is-erandio {
-    --bg: #f1f0ef;
-    --border: #dad7d5;
-    --primary: #7A5230;
-    --primary-light: #c3b1a2;
-    --primary-dark: #4c331e;
-    --primary-tint: #f4f1ee;
-    --text: #24211f;
-    --text-secondary: #625f5c;
-    --backdrop: rgba(12, 8, 5, .5);
+    --bg: #f3eff0;
+    --border: #ddd6d6;
+    --primary: #AC3D3E;
+    --primary-light: #daa8a8;
+    --primary-dark: #6b2626;
+    --primary-tint: #f8eff0;
+    --text: #272020;
+    --text-secondary: #665d5d;
+    --backdrop: rgba(17, 6, 6, .5);
 }
 html.is-lejoan {
-    --bg: #eff0f0;
-    --border: #d5d8d7;
-    --primary: #245C4A;
-    --primary-light: #9cb6ae;
-    --primary-dark: #16392e;
-    --primary-tint: #edf2f1;
-    --text: #1e2221;
-    --text-secondary: #5b605e;
-    --backdrop: rgba(4, 9, 7, .5);
+    --bg: #eef1f1;
+    --border: #d3dada;
+    --primary: #00747A;
+    --primary-light: #8cc0c3;
+    --primary-dark: #00484c;
+    --primary-tint: #ebf4f4;
+    --text: #1c2324;
+    --text-secondary: #586262;
+    --backdrop: rgba(0, 12, 12, .5);
 }
 html.is-irunbus {
     --bg: #f5f0ef;
