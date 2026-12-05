@@ -91,7 +91,7 @@ return [
         'country' => 'ES',
         'operator' => 'Irunbus',
         'title' => 'Irunbus+ · Horarios de Irunbus en Irun | Bide+',
-        'description' => 'Consulta los horarios de Irunbus en Irun por línea y parada.',
+        'description' => 'Consulta los horarios de Irunbus en Irun por línea y parada, con el horario completo de cada línea y las próximas salidas desde cada parada.',
     ],
     'attribution' => 'Datos: Irunbus / Open Data Euskadi, vía Moveuskadi (CC-BY 4.0)',
     'checks' => [

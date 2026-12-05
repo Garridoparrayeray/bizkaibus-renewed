@@ -15,9 +15,9 @@ return [
     'brand' => [
         'icons' => 'icons-lejoan',
         'theme_color' => '#00747A',
-        'title' => ['LEJOAN BUSA', 'LEIOA'],
-        'logomark' => '<img src="/icons-lejoan/glyph.png" alt="Lejoan Busa+" aria-hidden="true">',
-        'card_logomark' => '<img src="/icons-lejoan/icon-192.png" alt="Lejoan Busa+" aria-hidden="true">',
+        'title' => ['LEJOAN', 'LEIOA'],
+        'logomark' => '<img src="/icons-lejoan/glyph.png" alt="Lejoan+" aria-hidden="true">',
+        'card_logomark' => '<img src="/icons-lejoan/icon-192.png" alt="Lejoan+" aria-hidden="true">',
         'tile_color' => '#00747A',
         'swatch_color' => '#00747A',
         'palette' => [
@@ -34,7 +34,7 @@ return [
     ],
     'texts' => [
         'es' => [
-            'name' => 'Lejoan Busa+',
+            'name' => 'Lejoan+',
             'town' => 'Leioa',
             'tile' => 'Autobuses de Leioa',
             'switcher' => 'Horarios de Lejoan Busa en Leioa',
@@ -46,7 +46,7 @@ return [
             'dataLimits' => 'Sin retrasos ni cancelaciones.',
         ],
         'eu' => [
-            'name' => 'Lejoan Busa+',
+            'name' => 'Lejoan+',
             'town' => 'Leioa',
             'tile' => 'Leioako autobusak',
             'switcher' => 'Lejoan Busaren ordutegiak Leioan',
@@ -59,7 +59,7 @@ return [
             'attribution' => 'Datuak: Lejoan Busa / Bizkaiko Garraio Partzuergoa (data.ctb.eus, CC-BY 4.0)',
         ],
         'en' => [
-            'name' => 'Lejoan Busa+',
+            'name' => 'Lejoan+',
             'town' => 'Leioa',
             'tile' => 'Leioa buses',
             'switcher' => 'Lejoan Busa timetables in Leioa',
@@ -72,7 +72,7 @@ return [
             'attribution' => 'Data: Lejoan Busa / Bizkaia Transport Consortium (data.ctb.eus, CC-BY 4.0)',
         ],
         'fr' => [
-            'name' => 'Lejoan Busa+',
+            'name' => 'Lejoan+',
             'town' => 'Leioa',
             'tile' => 'Bus de Leioa',
             'switcher' => 'Horaires de Lejoan Busa à Leioa',
@@ -89,8 +89,8 @@ return [
         'region' => 'Bizkaia',
         'country' => 'ES',
         'operator' => 'Lejoan Busa',
-        'title' => 'Lejoan Busa+ · Horarios de Lejoan Busa en Leioa | Bide+',
-        'description' => 'Consulta los horarios de Lejoan Busa en Leioa por línea y parada.',
+        'title' => 'Lejoan+ · Horarios de Lejoan Busa en Leioa | Bide+',
+        'description' => 'Consulta los horarios de Lejoan Busa en Leioa por línea y parada, con el horario completo de cada línea y las próximas salidas desde cada parada.',
     ],
     'attribution' => 'Datos: Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)',
     'checks' => [

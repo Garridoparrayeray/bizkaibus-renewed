@@ -15,9 +15,9 @@ return [
     'brand' => [
         'icons' => 'icons-erandio',
         'theme_color' => '#AC3D3E',
-        'title' => ['ERANDIO BUSA', 'ERANDIO'],
-        'logomark' => '<img src="/icons-erandio/glyph.png" alt="Erandio Busa+" aria-hidden="true">',
-        'card_logomark' => '<img src="/icons-erandio/icon-192.png" alt="Erandio Busa+" aria-hidden="true">',
+        'title' => ['ERANDIO', ''],
+        'logomark' => '<img src="/icons-erandio/glyph.png" alt="Erandio+" aria-hidden="true">',
+        'card_logomark' => '<img src="/icons-erandio/icon-192.png" alt="Erandio+" aria-hidden="true">',
         'tile_color' => '#AC3D3E',
         'swatch_color' => '#AC3D3E',
         'palette' => [
@@ -35,7 +35,7 @@ return [
     'texts' => [
         'es' => [
             'liveSource' => 'Erandio Busa',
-            'name' => 'Erandio Busa+',
+            'name' => 'Erandio+',
             'town' => 'Erandio',
             'tile' => 'Autobuses de Erandio',
             'switcher' => 'Horarios y tiempo real de Erandio Busa en Erandio',
@@ -48,7 +48,7 @@ return [
         ],
         'eu' => [
             'liveSource' => 'Erandio Busak',
-            'name' => 'Erandio Busa+',
+            'name' => 'Erandio+',
             'town' => 'Erandio',
             'tile' => 'Erandioko autobusak',
             'switcher' => 'Erandio Busaren ordutegiak eta denbora errealean Erandion',
@@ -62,7 +62,7 @@ return [
         ],
         'en' => [
             'liveSource' => 'Erandio Busa',
-            'name' => 'Erandio Busa+',
+            'name' => 'Erandio+',
             'town' => 'Erandio',
             'tile' => 'Erandio buses',
             'switcher' => 'Erandio Busa timetables and real time in Erandio',
@@ -76,7 +76,7 @@ return [
         ],
         'fr' => [
             'liveSource' => 'Erandio Busa',
-            'name' => 'Erandio Busa+',
+            'name' => 'Erandio+',
             'town' => 'Erandio',
             'tile' => 'Bus d’Erandio',
             'switcher' => 'Horaires et temps réel d’Erandio Busa à Erandio',
@@ -93,8 +93,8 @@ return [
         'region' => 'Bizkaia',
         'country' => 'ES',
         'operator' => 'Erandio Busa',
-        'title' => 'Erandio Busa+ · Horarios y tiempo real de Erandio Busa en Erandio | Bide+',
-        'description' => 'Consulta los horarios y tiempo real de Erandio Busa en Erandio en tiempo real por línea y parada.',
+        'title' => 'Erandio+ · Horarios y tiempo real de Erandio Busa en Erandio',
+        'description' => 'Consulta los horarios de Erandio Busa en Erandio y cuándo llega el próximo en tiempo real, por línea y parada, con el horario completo de cada línea.',
     ],
     'attribution' => 'Datos: Erandio Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)',
     'checks' => [
