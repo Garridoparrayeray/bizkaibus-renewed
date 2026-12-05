@@ -63,6 +63,9 @@
 .tile--lejoan {
     --c: #245C4A;
 }
+.tile--irunbus {
+    --c: #2B4F7E;
+}
 
 /* ===== Fondo de la pantalla de carga de las redes con logo propio ===== */
 .splash--lurraldebus {
@@ -150,6 +153,9 @@ html.bide .bide-swatch--erandio {
 }
 html.bide .bide-swatch--lejoan {
     background: #245C4A;
+}
+html.bide .bide-swatch--irunbus {
+    background: #2B4F7E;
 }
 
 /* ===== Paleta de la app de cada red ===== */
@@ -351,6 +357,17 @@ html.is-lejoan {
     --text-secondary: #5b605e;
     --backdrop: rgba(4, 9, 7, .5);
 }
+html.is-irunbus {
+    --bg: #eff0f1;
+    --border: #d5d7da;
+    --primary: #2B4F7E;
+    --primary-light: #a0b0c5;
+    --primary-dark: #1b314e;
+    --primary-tint: #eef1f5;
+    --text: #1f2124;
+    --text-secondary: #5c5f62;
+    --backdrop: rgba(4, 8, 13, .5);
+}
 
 /* ===== Color de cada comarca de redes locales ===== */
 .bide-pack--ezkerraldea {
@@ -358,4 +375,7 @@ html.is-lejoan {
 }
 .bide-pack--eskuinaldea {
     --pack: #245C4A;
+}
+.bide-pack--bidasoa {
+    --pack: #2B4F7E;
 }

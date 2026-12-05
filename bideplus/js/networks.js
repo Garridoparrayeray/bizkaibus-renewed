@@ -1533,10 +1533,89 @@
                 "attribution": "Données : Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)"
             }
         }
+    },
+    "irunbus": {
+        "kind": "bus",
+        "icons": "icons-irunbus",
+        "themeColor": "#2B4F7E",
+        "title": [
+            "IRUNBUS",
+            "IRUN"
+        ],
+        "favoritesKey": "irunbus_favorites",
+        "operator": "Irunbus",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "bidasoa"
+        },
+        "texts": {
+            "es": {
+                "name": "Irunbus+",
+                "town": "Irun",
+                "tile": "Autobuses de Irun",
+                "switcher": "Horarios de Irunbus en Irun",
+                "subtitle": "Horarios de Irunbus",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Irunbus ni con el Ayuntamiento de Irun. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Irunbus / Open Data Euskadi, vía Moveuskadi (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Irunbus+",
+                "town": "Irun",
+                "tile": "Irungo autobusak",
+                "switcher": "Irunbusen ordutegiak Irunen",
+                "subtitle": "Irunbusen ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Irunbusekin eta Irungo Udalarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Irunbus / Open Data Euskadi, Moveuskadiren bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Irunbus+",
+                "town": "Irun",
+                "tile": "Irun buses",
+                "switcher": "Irunbus timetables in Irun",
+                "subtitle": "Irunbus timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Irunbus or with Irun City Council. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Irunbus / Open Data Euskadi, via Moveuskadi (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Irunbus+",
+                "town": "Irun",
+                "tile": "Bus d’Irun",
+                "switcher": "Horaires d’Irunbus à Irun",
+                "subtitle": "Horaires d’Irunbus",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Irunbus ni avec la mairie d’Irun. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Irunbus / Open Data Euskadi, via Moveuskadi (CC-BY 4.0)"
+            }
+        }
     }
 };
-    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ y Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio Busa+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","territory.bizkaia.name":"Bizkaia"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ eta Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio Busa+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","territory.bizkaia.name":"Bizkaia"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ and Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio Busa+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","territory.bizkaia.name":"Biscay"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+ et Lejoan Busa+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio Busa+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","territory.bizkaia.name":"Biscaye"}};
-    const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]}];
+    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+, Lejoan Busa+ y Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio Busa+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","pack.bidasoa.name":"Bidasoa y Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+, Lejoan Busa+ eta Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio Busa+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","pack.bidasoa.name":"Bidasoa eta Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+, Lejoan Busa+ and Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio Busa+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","pack.bidasoa.name":"Bidasoa and Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Biscay","territory.gipuzkoa.name":"Gipuzkoa"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio Busa+, Lejoan Busa+ et Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio Busa+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio Busa+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","pack.bidasoa.name":"Bidassoa et Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Biscaye","territory.gipuzkoa.name":"Guipuscoa"}};
+    const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]},{"id":"bidasoa","territory":"gipuzkoa","networks":["irunbus"]}];
     const order = Object.keys(networks);
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
     // localStorage: ahí no hay ninguna.
