@@ -1612,10 +1612,879 @@
                 "attribution": "Données : Irunbus / Open Data Euskadi, via Moveuskadi (CC-BY 4.0)"
             }
         }
+    },
+    "errenteria": {
+        "kind": "bus",
+        "icons": "icons-errenteria",
+        "themeColor": "#2B4F7E",
+        "title": [
+            "ERRENTERIA",
+            ""
+        ],
+        "favoritesKey": "errenteria_favorites",
+        "operator": "Errenteria Urbanoa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "bidasoa"
+        },
+        "texts": {
+            "es": {
+                "name": "Errenteria+",
+                "town": "Errenteria",
+                "tile": "Autobuses de Errenteria",
+                "switcher": "Horarios de Errenteria Urbanoa en Errenteria",
+                "subtitle": "Horarios de Errenteria Urbanoa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Errenteria Urbanoa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Errenteria Urbanoa, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Errenteria+",
+                "town": "Errenteria",
+                "tile": "Errenteriako autobusak",
+                "switcher": "Errenteria Urbanoaren ordutegiak Errenterian",
+                "subtitle": "Errenteria Urbanoaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Errenteria Urbanoarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Errenteria Urbanoa, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Errenteria+",
+                "town": "Errenteria",
+                "tile": "Errenteria buses",
+                "switcher": "Errenteria Urbanoa timetables in Errenteria",
+                "subtitle": "Errenteria Urbanoa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Errenteria Urbanoa. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Errenteria Urbanoa, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Errenteria+",
+                "town": "Errenteria",
+                "tile": "Bus d’Errenteria",
+                "switcher": "Horaires d’Errenteria Urbanoa à Errenteria",
+                "subtitle": "Horaires d’Errenteria Urbanoa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Errenteria Urbanoa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Errenteria Urbanoa, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "oiartzun": {
+        "kind": "bus",
+        "icons": "icons-oiartzun",
+        "themeColor": "#2B4F7E",
+        "title": [
+            "OIARTZUN",
+            ""
+        ],
+        "favoritesKey": "oiartzun_favorites",
+        "operator": "Xorrola",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "bidasoa"
+        },
+        "texts": {
+            "es": {
+                "name": "Oiartzun+",
+                "town": "Oiartzun",
+                "tile": "Autobuses de Oiartzun",
+                "switcher": "Horarios de Xorrola en Oiartzun",
+                "subtitle": "Horarios de Xorrola",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Xorrola. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Xorrola, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Oiartzun+",
+                "town": "Oiartzun",
+                "tile": "Oiartzungo autobusak",
+                "switcher": "Xorrolaren ordutegiak Oiartzunen",
+                "subtitle": "Xorrolaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Xorrolarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Xorrola, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Oiartzun+",
+                "town": "Oiartzun",
+                "tile": "Oiartzun buses",
+                "switcher": "Xorrola timetables in Oiartzun",
+                "subtitle": "Xorrola timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Xorrola. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Xorrola, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Oiartzun+",
+                "town": "Oiartzun",
+                "tile": "Bus d’Oiartzun",
+                "switcher": "Horaires de Xorrola à Oiartzun",
+                "subtitle": "Horaires de Xorrola",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Xorrola. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Xorrola, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "hernani": {
+        "kind": "bus",
+        "icons": "icons-hernani",
+        "themeColor": "#1E5E62",
+        "title": [
+            "HERNANI",
+            ""
+        ],
+        "favoritesKey": "hernani_favorites",
+        "operator": "Hernaniko Hiribusa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "donostialdea"
+        },
+        "texts": {
+            "es": {
+                "name": "Hernani+",
+                "town": "Hernani",
+                "tile": "Autobuses de Hernani",
+                "switcher": "Horarios de Hernaniko Hiribusa en Hernani",
+                "subtitle": "Horarios de Hernaniko Hiribusa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Hernaniko Hiribusa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Hernaniko Hiribusa, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Hernani+",
+                "town": "Hernani",
+                "tile": "Hernaniko autobusak",
+                "switcher": "Hernaniko Hiribusaren ordutegiak Hernanin",
+                "subtitle": "Hernaniko Hiribusaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Hernaniko Hiribusarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Hernaniko Hiribusa, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Hernani+",
+                "town": "Hernani",
+                "tile": "Hernani buses",
+                "switcher": "Hernaniko Hiribusa timetables in Hernani",
+                "subtitle": "Hernaniko Hiribusa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Hernaniko Hiribusa. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Hernaniko Hiribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Hernani+",
+                "town": "Hernani",
+                "tile": "Bus d’Hernani",
+                "switcher": "Horaires d’Hernaniko Hiribusa à Hernani",
+                "subtitle": "Horaires d’Hernaniko Hiribusa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Hernaniko Hiribusa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Hernaniko Hiribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "lasarte": {
+        "kind": "bus",
+        "icons": "icons-lasarte",
+        "themeColor": "#1E5E62",
+        "title": [
+            "LASARTE",
+            "LASARTE-ORIA"
+        ],
+        "favoritesKey": "lasarte_favorites",
+        "operator": "Muittu Manttangorri",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "donostialdea"
+        },
+        "texts": {
+            "es": {
+                "name": "Lasarte+",
+                "town": "Lasarte-Oria",
+                "tile": "Autobuses de Lasarte-Oria",
+                "switcher": "Horarios de Muittu Manttangorri en Lasarte-Oria",
+                "subtitle": "Horarios de Muittu Manttangorri",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Muittu Manttangorri. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Muittu Manttangorri, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Lasarte+",
+                "town": "Lasarte-Oria",
+                "tile": "Lasarte-Oriako autobusak",
+                "switcher": "Muittu Manttangorriren ordutegiak Lasarte-Orian",
+                "subtitle": "Muittu Manttangorriren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Muittu Manttangorrirekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Muittu Manttangorri, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Lasarte+",
+                "town": "Lasarte-Oria",
+                "tile": "Lasarte-Oria buses",
+                "switcher": "Muittu Manttangorri timetables in Lasarte-Oria",
+                "subtitle": "Muittu Manttangorri timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Muittu Manttangorri. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Muittu Manttangorri, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Lasarte+",
+                "town": "Lasarte-Oria",
+                "tile": "Bus de Lasarte-Oria",
+                "switcher": "Horaires de Muittu Manttangorri à Lasarte-Oria",
+                "subtitle": "Horaires de Muittu Manttangorri",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Muittu Manttangorri. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Muittu Manttangorri, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "zarautz": {
+        "kind": "bus",
+        "icons": "icons-zarautz",
+        "themeColor": "#1E5E62",
+        "title": [
+            "ZARAUTZ",
+            ""
+        ],
+        "favoritesKey": "zarautz_favorites",
+        "operator": "Zarauzko Hiribusa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "donostialdea"
+        },
+        "texts": {
+            "es": {
+                "name": "Zarautz+",
+                "town": "Zarautz",
+                "tile": "Autobuses de Zarautz",
+                "switcher": "Horarios de Zarauzko Hiribusa en Zarautz",
+                "subtitle": "Horarios de Zarauzko Hiribusa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Zarauzko Hiribusa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Zarauzko Hiribusa, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Zarautz+",
+                "town": "Zarautz",
+                "tile": "Zarautzko autobusak",
+                "switcher": "Zarauzko Hiribusaren ordutegiak Zarautzen",
+                "subtitle": "Zarauzko Hiribusaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Zarauzko Hiribusarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Zarauzko Hiribusa, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Zarautz+",
+                "town": "Zarautz",
+                "tile": "Zarautz buses",
+                "switcher": "Zarauzko Hiribusa timetables in Zarautz",
+                "subtitle": "Zarauzko Hiribusa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Zarauzko Hiribusa. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Zarauzko Hiribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Zarautz+",
+                "town": "Zarautz",
+                "tile": "Bus de Zarautz",
+                "switcher": "Horaires de Zarauzko Hiribusa à Zarautz",
+                "subtitle": "Horaires de Zarauzko Hiribusa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Zarauzko Hiribusa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Zarauzko Hiribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "eibar": {
+        "kind": "bus",
+        "icons": "icons-eibar",
+        "themeColor": "#4E5A22",
+        "title": [
+            "EIBAR",
+            ""
+        ],
+        "favoritesKey": "eibar_favorites",
+        "operator": "Udalbus",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "deba"
+        },
+        "texts": {
+            "es": {
+                "name": "Eibar+",
+                "town": "Eibar",
+                "tile": "Autobuses de Eibar",
+                "switcher": "Horarios de Udalbus en Eibar",
+                "subtitle": "Horarios de Udalbus",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Udalbus. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Udalbus, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Eibar+",
+                "town": "Eibar",
+                "tile": "Eibarko autobusak",
+                "switcher": "Udalbusen ordutegiak Eibarren",
+                "subtitle": "Udalbusen ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Udalbusekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Udalbus, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Eibar+",
+                "town": "Eibar",
+                "tile": "Eibar buses",
+                "switcher": "Udalbus timetables in Eibar",
+                "subtitle": "Udalbus timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Udalbus. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Udalbus, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Eibar+",
+                "town": "Eibar",
+                "tile": "Bus d’Eibar",
+                "switcher": "Horaires d’Udalbus à Eibar",
+                "subtitle": "Horaires d’Udalbus",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Udalbus. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Udalbus, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "arrasate": {
+        "kind": "bus",
+        "icons": "icons-arrasate",
+        "themeColor": "#4E5A22",
+        "title": [
+            "ARRASATE",
+            ""
+        ],
+        "favoritesKey": "arrasate_favorites",
+        "operator": "Arrasateko Hiribusa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "deba"
+        },
+        "texts": {
+            "es": {
+                "name": "Arrasate+",
+                "town": "Arrasate",
+                "tile": "Autobuses de Arrasate",
+                "switcher": "Horarios de Arrasateko Hiribusa en Arrasate",
+                "subtitle": "Horarios de Arrasateko Hiribusa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Arrasateko Hiribusa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Arrasateko Hiribusa, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Arrasate+",
+                "town": "Arrasate",
+                "tile": "Arrasateko autobusak",
+                "switcher": "Arrasateko Hiribusaren ordutegiak Arrasaten",
+                "subtitle": "Arrasateko Hiribusaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Arrasateko Hiribusarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Arrasateko Hiribusa, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Arrasate+",
+                "town": "Arrasate",
+                "tile": "Arrasate buses",
+                "switcher": "Arrasateko Hiribusa timetables in Arrasate",
+                "subtitle": "Arrasateko Hiribusa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Arrasateko Hiribusa. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Arrasateko Hiribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Arrasate+",
+                "town": "Arrasate",
+                "tile": "Bus d’Arrasate",
+                "switcher": "Horaires d’Arrasateko Hiribusa à Arrasate",
+                "subtitle": "Horaires d’Arrasateko Hiribusa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Arrasateko Hiribusa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Arrasateko Hiribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "onati": {
+        "kind": "bus",
+        "icons": "icons-onati",
+        "themeColor": "#4E5A22",
+        "title": [
+            "OÑATI",
+            ""
+        ],
+        "favoritesKey": "onati_favorites",
+        "operator": "Oñatiko Herribusa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": true,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "deba"
+        },
+        "texts": {
+            "es": {
+                "name": "Oñati+",
+                "town": "Oñati",
+                "tile": "Autobuses de Oñati",
+                "switcher": "Horarios de Oñatiko Herribusa en Oñati",
+                "subtitle": "Horarios de Oñatiko Herribusa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Oñatiko Herribusa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Oñatiko Herribusa, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Oñati+",
+                "town": "Oñati",
+                "tile": "Oñatiko autobusak",
+                "switcher": "Oñatiko Herribusaren ordutegiak Oñatin",
+                "subtitle": "Oñatiko Herribusaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Oñatiko Herribusarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Oñatiko Herribusa, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Oñati+",
+                "town": "Oñati",
+                "tile": "Oñati buses",
+                "switcher": "Oñatiko Herribusa timetables in Oñati",
+                "subtitle": "Oñatiko Herribusa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Oñatiko Herribusa. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Oñatiko Herribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Oñati+",
+                "town": "Oñati",
+                "tile": "Bus d’Oñati",
+                "switcher": "Horaires d’Oñatiko Herribusa à Oñati",
+                "subtitle": "Horaires d’Oñatiko Herribusa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Oñatiko Herribusa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Oñatiko Herribusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "etxebarri": {
+        "kind": "bus",
+        "icons": "icons-etxebarri",
+        "themeColor": "#32A05A",
+        "title": [
+            "ETXEBARRI",
+            ""
+        ],
+        "favoritesKey": "etxebarri_favorites",
+        "operator": "EtxeBarriBus",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "bilbo-inguruak"
+        },
+        "texts": {
+            "es": {
+                "name": "Etxebarri+",
+                "town": "Etxebarri",
+                "tile": "Autobuses de Etxebarri",
+                "switcher": "Horarios de EtxeBarriBus en Etxebarri",
+                "subtitle": "Horarios de EtxeBarriBus",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con EtxeBarriBus. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: EtxeBarriBus, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Etxebarri+",
+                "town": "Etxebarri",
+                "tile": "Etxebarriko autobusak",
+                "switcher": "EtxeBarriBusen ordutegiak Etxebarrin",
+                "subtitle": "EtxeBarriBusen ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, EtxeBarriBusekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: EtxeBarriBus, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Etxebarri+",
+                "town": "Etxebarri",
+                "tile": "Etxebarri buses",
+                "switcher": "EtxeBarriBus timetables in Etxebarri",
+                "subtitle": "EtxeBarriBus timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with EtxeBarriBus. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: EtxeBarriBus, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Etxebarri+",
+                "town": "Etxebarri",
+                "tile": "Bus d’Etxebarri",
+                "switcher": "Horaires d’EtxeBarriBus à Etxebarri",
+                "subtitle": "Horaires d’EtxeBarriBus",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec EtxeBarriBus. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : EtxeBarriBus, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "bermeo": {
+        "kind": "bus",
+        "icons": "icons-bermeo",
+        "themeColor": "#472ED2",
+        "title": [
+            "BERMEO",
+            ""
+        ],
+        "favoritesKey": "bermeo_favorites",
+        "operator": "Bermibusa",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": true,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "kostaldea"
+        },
+        "texts": {
+            "es": {
+                "name": "Bermeo+",
+                "town": "Bermeo",
+                "tile": "Autobuses de Bermeo",
+                "switcher": "Horarios de Bermibusa en Bermeo",
+                "subtitle": "Horarios de Bermibusa",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Bermibusa. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Bermibusa, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Bermeo+",
+                "town": "Bermeo",
+                "tile": "Bermeoko autobusak",
+                "switcher": "Bermibusaren ordutegiak Bermeon",
+                "subtitle": "Bermibusaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Bermibusarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Bermibusa, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Bermeo+",
+                "town": "Bermeo",
+                "tile": "Bermeo buses",
+                "switcher": "Bermibusa timetables in Bermeo",
+                "subtitle": "Bermibusa timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Bermibusa. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Bermibusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Bermeo+",
+                "town": "Bermeo",
+                "tile": "Bus de Bermeo",
+                "switcher": "Horaires de Bermibusa à Bermeo",
+                "subtitle": "Horaires de Bermibusa",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec Bermibusa. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Bermibusa, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
+    },
+    "artxanda": {
+        "kind": "train",
+        "icons": "icons-artxanda",
+        "themeColor": "#DC0B0B",
+        "title": [
+            "ARTXANDA",
+            "BILBAO"
+        ],
+        "favoritesKey": "artxanda_favorites",
+        "operator": "Funicular de Artxanda",
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": false,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": {
+            "pack": "bilbo-inguruak"
+        },
+        "texts": {
+            "es": {
+                "name": "Artxanda+",
+                "town": "Bilbao",
+                "tile": "Funicular de Bilbao",
+                "switcher": "Horarios del Funicular de Artxanda en Bilbao",
+                "subtitle": "Horarios del Funicular de Artxanda",
+                "liveEmpty": "Busca una estación para ver el próximo funicular.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con el Funicular de Artxanda. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "dataPublished": "Solo su horario.",
+                "dataMethod": "Horario oficial.",
+                "dataLimits": "Sin retrasos ni cancelaciones.",
+                "attribution": "Datos: Funicular de Artxanda, vía opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "eu": {
+                "name": "Artxanda+",
+                "town": "Bilbo",
+                "tile": "Bilboko funikularra",
+                "switcher": "Artxandako Funikularraren ordutegiak Bilbon",
+                "subtitle": "Artxandako Funikularraren ordutegiak",
+                "liveEmpty": "Bilatu geltoki bat hurrengo funikularra ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Artxandako Funikularrarekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "dataPublished": "Bere ordutegia bakarrik.",
+                "dataMethod": "Ordutegi ofiziala.",
+                "dataLimits": "Atzerapenik eta bertan behera utzitakorik gabe.",
+                "attribution": "Datuak: Artxandako Funikularra, opendata.euskadi.eus-en bidez (CC-BY 4.0)"
+            },
+            "en": {
+                "name": "Artxanda+",
+                "town": "Bilbao",
+                "tile": "Bilbao funicular",
+                "switcher": "Artxanda Funicular timetables in Bilbao",
+                "subtitle": "Artxanda Funicular timetables",
+                "liveEmpty": "Search for a station to see the next funicular.",
+                "disclaimer": "An independent, unofficial project, not affiliated with the Artxanda Funicular. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "dataPublished": "Only its timetable.",
+                "dataMethod": "The official timetable.",
+                "dataLimits": "No delays or cancellations.",
+                "attribution": "Data: Funicular de Artxanda, via opendata.euskadi.eus (CC-BY 4.0)"
+            },
+            "fr": {
+                "name": "Artxanda+",
+                "town": "Bilbao",
+                "tile": "Funiculaire de Bilbao",
+                "switcher": "Horaires du funiculaire d’Artxanda à Bilbao",
+                "subtitle": "Horaires du funiculaire d’Artxanda",
+                "liveEmpty": "Cherchez une station pour voir le prochain funiculaire.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec le funiculaire d’Artxanda. Horaires théoriques officiels : ils ne tiennent compte ni des retards ni des suppressions.",
+                "dataPublished": "Seulement ses horaires.",
+                "dataMethod": "Les horaires officiels.",
+                "dataLimits": "Ni retards ni suppressions.",
+                "attribution": "Données : Funicular de Artxanda, via opendata.euskadi.eus (CC-BY 4.0)"
+            }
+        }
     }
 };
-    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+ y Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","pack.bidasoa.name":"Bidasoa y Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+ eta Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","pack.bidasoa.name":"Bidasoa eta Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+ and Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","pack.bidasoa.name":"Bidasoa and Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Biscay","territory.gipuzkoa.name":"Gipuzkoa"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+ et Irunbus+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","pack.bidasoa.name":"Bidassoa et Oarsoaldea","pack.bidasoa.mark":"BO","territory.bizkaia.name":"Biscaye","territory.gipuzkoa.name":"Guipuscoa"}};
-    const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]},{"id":"bidasoa","territory":"gipuzkoa","networks":["irunbus"]}];
+    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ y Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","pack.kostaldea.name":"Costa de Bizkaia","pack.kostaldea.mark":"CB","pack.bilbo-inguruak.name":"Bilbao y alrededores","pack.bilbo-inguruak.mark":"BA","pack.bidasoa.name":"Bidasoa y Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea y la costa","pack.donostialdea.mark":"DC","pack.deba.name":"Debabarrena y Debagoiena","pack.deba.mark":"DE","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ eta Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","pack.kostaldea.name":"Bizkaiko kostaldea","pack.kostaldea.mark":"BK","pack.bilbo-inguruak.name":"Bilbo eta inguruak","pack.bilbo-inguruak.mark":"BI","pack.bidasoa.name":"Bidasoa eta Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea eta kostaldea","pack.donostialdea.mark":"DK","pack.deba.name":"Debabarrena eta Debagoiena","pack.deba.mark":"DE","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ and Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","pack.kostaldea.name":"Biscay coast","pack.kostaldea.mark":"BC","pack.bilbo-inguruak.name":"Greater Bilbao","pack.bilbo-inguruak.mark":"GB","pack.bidasoa.name":"Bidasoa and Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea and the coast","pack.donostialdea.mark":"DC","pack.deba.name":"Deba valleys","pack.deba.mark":"DV","territory.bizkaia.name":"Biscay","territory.gipuzkoa.name":"Gipuzkoa"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ et Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","pack.kostaldea.name":"Côte de Biscaye","pack.kostaldea.mark":"CB","pack.bilbo-inguruak.name":"Bilbao et ses environs","pack.bilbo-inguruak.mark":"BE","pack.bidasoa.name":"Bidassoa et Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea et la côte","pack.donostialdea.mark":"DC","pack.deba.name":"Vallées de la Deba","pack.deba.mark":"VD","territory.bizkaia.name":"Biscaye","territory.gipuzkoa.name":"Guipuscoa"}};
+    const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]},{"id":"kostaldea","territory":"bizkaia","networks":["bermeo"]},{"id":"bilbo-inguruak","territory":"bizkaia","networks":["etxebarri","artxanda"]},{"id":"bidasoa","territory":"gipuzkoa","networks":["irunbus","errenteria","oiartzun"]},{"id":"donostialdea","territory":"gipuzkoa","networks":["hernani","lasarte","zarautz"]},{"id":"deba","territory":"gipuzkoa","networks":["eibar","arrasate","onati"]}];
     const order = Object.keys(networks);
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
     // localStorage: ahí no hay ninguna.
