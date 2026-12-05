@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'donostialdea',
     ],
-    'added' => '2026-12-05',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-lasarte',
         'theme_color' => '#D10101',

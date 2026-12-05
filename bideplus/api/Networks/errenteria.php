@@ -11,7 +11,7 @@ return [
     'local' => [
         'pack' => 'bidasoa',
     ],
-    'added' => '2026-12-05',
+    'added' => '2026-12-10',
     'brand' => [
         'icons' => 'icons-errenteria',
         'theme_color' => '#048942',
