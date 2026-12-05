@@ -805,15 +805,11 @@ function config(array $aSet): string
         $aLive[] = 'vehicle-positions';
     }
     $aTexts = texts($aSet, $aLive);
-    $aSeoWhat = ['Horarios', 'por línea y parada'];
-    if ($aLive !== []) {
-        $aSeoWhat = ['Horarios y tiempo real', 'en tiempo real por línea y parada'];
-    }
     $sWhere = '';
     if ($aSet['city'] !== '') {
         $sWhere = ' en ' . $aSet['city'];
     }
-    $sOf = preposition('de', $aSet['operator'], 'es');
+    [$sSeoTitle, $sSeoDescription] = seoTexts($aSet['name'], preposition('de', $aSet['operator'], 'es'), $sWhere, $aLive !== []);
     $sAlt = htmlspecialchars($aSet['name'], ENT_QUOTES);
     // En la cabecera, la marca en blanco (glyph.png) si se ha podido dibujar; si no, el icono entero.
     $sLogomark = '<img class="is-icon" src="/icons-' . $sSlug . '/icon-192.png" alt="' . $sAlt . '" aria-hidden="true">';
@@ -855,9 +851,8 @@ function config(array $aSet): string
         ],
         'texts' => $aTexts,
         'seo' => array_filter(['region' => $aSet['region'], 'country' => $sCountry, 'operator' => $aSet['operator'],
-            'title' => $aSet['name'] . ' · ' . $aSeoWhat[0] . ' ' . $sOf . $sWhere . ' | Bide+',
-            'description' => 'Consulta los ' . mb_strtolower($aSeoWhat[0]) . ' ' . $sOf . $sWhere . ' '
-                . $aSeoWhat[1] . '.',
+            'title' => $sSeoTitle,
+            'description' => $sSeoDescription,
         ], fn($sValue) => $sValue !== ''),
         'attribution' => $aTexts['es']['attribution'],
         'checks' => ['bounds' => [round($dLatMin - BOUNDS_MARGIN, 2), round($dLatMax + BOUNDS_MARGIN, 2),
@@ -993,8 +988,40 @@ function renderIcons(string $sSlug): void
     }
 }
 
+// El título y la descripción para los buscadores, con todo lo que quepa: el título, de 60 caracteres como mucho, y la
+// descripción, de 120 a 155 (tests/seo-check.py).
+function seoTexts(string $sName, string $sOf, string $sWhere, bool $bLive): array
+{
+    $sWhat = 'Horarios';
+    $sDescription = 'Consulta los horarios ' . $sOf . $sWhere . ' por línea y parada';
+    $aMore = [', con el horario completo de cada línea', ' y las próximas salidas desde cada parada'];
+    if ($bLive) {
+        $sWhat = 'Horarios y tiempo real';
+        $sDescription = 'Consulta los horarios ' . $sOf . $sWhere . ' y cuándo llega el próximo en tiempo real, por línea y parada';
+        $aMore = [', con el horario completo de cada línea', ' y todas sus paradas'];
+    }
+    foreach ($aMore as $sMore) {
+        if (mb_strlen($sDescription . $sMore) >= 155) {
+            break;
+        }
+        $sDescription .= $sMore;
+    }
+    $sTitle = $sName . ' · ' . $sWhat . ' ' . $sOf . $sWhere;
+    if (mb_strlen($sTitle) > 60) {
+        $sTitle = $sName . ' · ' . $sWhat . ' ' . $sOf;
+    }
+    if (mb_strlen($sTitle) > 60) {
+        $sTitle = $sName . ' · ' . $sWhat;
+    }
+    if (mb_strlen($sTitle . ' | Bide+') <= 60) {
+        $sTitle .= ' | Bide+';
+    }
+    return [$sTitle, $sDescription . '.'];
+}
+
 // Icono provisional: la inicial de la red y su «+» en blanco sobre su color (icon.svg) y en negro (glyph.svg). El «+»
-// va ladeado −8°, como en el logo de Bide+ y en el de todas las redes.
+// va ladeado −8°, como en el logo de Bide+ y en el de todas las redes. glyph.svg, recortado a lo que ocupa la marca,
+// para que llene su sitio en la cabecera y en la pantalla de carga.
 function makeIcons(string $sSlug, string $sName, string $sColor): void
 {
     $sDir = ROOT . '/icons-' . $sSlug;
@@ -1007,7 +1034,8 @@ function makeIcons(string $sSlug, string $sName, string $sColor): void
         . '<rect x="391" y="76" width="30" height="104" rx="5"/></g>';
     $sSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">';
     file_put_contents($sDir . '/icon.svg', $sSvg . '<rect width="512" height="512" rx="112" fill="' . $sColor . '"/><g fill="#FFFFFF">' . $sMark . '</g></svg>' . "\n");
-    file_put_contents($sDir . '/glyph.svg', $sSvg . '<g fill="#000000">' . $sMark . '</g></svg>' . "\n");
+    $sGlyph = str_replace('viewBox="0 0 512 512"', 'viewBox="100 40 370 370"', $sSvg);
+    file_put_contents($sDir . '/glyph.svg', $sGlyph . '<g fill="#000000">' . $sMark . '</g></svg>' . "\n");
     renderIcons($sSlug);
 }
 

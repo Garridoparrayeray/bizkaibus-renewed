@@ -94,7 +94,7 @@ return [
         'country' => 'ES',
         'operator' => 'Kbus',
         'title' => 'Kbus+ · Horarios y tiempo real de Kbus en Barakaldo | Bide+',
-        'description' => 'Consulta los horarios y tiempo real de Kbus en Barakaldo en tiempo real por línea y parada.',
+        'description' => 'Consulta los horarios de Kbus en Barakaldo y cuándo llega el próximo en tiempo real, por línea y parada, con el horario completo de cada línea.',
     ],
     'attribution' => 'Datos: Kbus / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0)',
     'checks' => [
