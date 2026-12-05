@@ -1616,7 +1616,7 @@
     "errenteria": {
         "kind": "bus",
         "icons": "icons-errenteria",
-        "themeColor": "#2B4F7E",
+        "themeColor": "#048942",
         "title": [
             "ERRENTERIA",
             ""
@@ -1695,7 +1695,7 @@
     "oiartzun": {
         "kind": "bus",
         "icons": "icons-oiartzun",
-        "themeColor": "#2B4F7E",
+        "themeColor": "#588102",
         "title": [
             "OIARTZUN",
             ""
@@ -1774,7 +1774,7 @@
     "hernani": {
         "kind": "bus",
         "icons": "icons-hernani",
-        "themeColor": "#1E5E62",
+        "themeColor": "#458420",
         "title": [
             "HERNANI",
             ""
@@ -1853,7 +1853,7 @@
     "lasarte": {
         "kind": "bus",
         "icons": "icons-lasarte",
-        "themeColor": "#1E5E62",
+        "themeColor": "#D10101",
         "title": [
             "LASARTE",
             "LASARTE-ORIA"
@@ -1932,7 +1932,7 @@
     "zarautz": {
         "kind": "bus",
         "icons": "icons-zarautz",
-        "themeColor": "#1E5E62",
+        "themeColor": "#3A7F8E",
         "title": [
             "ZARAUTZ",
             ""
@@ -2011,7 +2011,7 @@
     "eibar": {
         "kind": "bus",
         "icons": "icons-eibar",
-        "themeColor": "#4E5A22",
+        "themeColor": "#1C2F6D",
         "title": [
             "EIBAR",
             ""
@@ -2090,7 +2090,7 @@
     "arrasate": {
         "kind": "bus",
         "icons": "icons-arrasate",
-        "themeColor": "#4E5A22",
+        "themeColor": "#6E4282",
         "title": [
             "ARRASATE",
             ""
@@ -2169,7 +2169,7 @@
     "onati": {
         "kind": "bus",
         "icons": "icons-onati",
-        "themeColor": "#4E5A22",
+        "themeColor": "#28454F",
         "title": [
             "OÑATI",
             ""
@@ -2248,7 +2248,7 @@
     "etxebarri": {
         "kind": "bus",
         "icons": "icons-etxebarri",
-        "themeColor": "#32A05A",
+        "themeColor": "#2745AF",
         "title": [
             "ETXEBARRI",
             ""
@@ -2327,7 +2327,7 @@
     "bermeo": {
         "kind": "bus",
         "icons": "icons-bermeo",
-        "themeColor": "#472ED2",
+        "themeColor": "#014171",
         "title": [
             "BERMEO",
             ""
@@ -2406,7 +2406,7 @@
     "artxanda": {
         "kind": "train",
         "icons": "icons-artxanda",
-        "themeColor": "#DC0B0B",
+        "themeColor": "#E30613",
         "title": [
             "ARTXANDA",
             "BILBAO"
