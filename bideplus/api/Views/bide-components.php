@@ -637,14 +637,10 @@ function bideAppsLinks(): string
     return $sHtml . '</nav>';
 }
 
-// La pantalla de carga de una app: con logo propio (icons-<red>/splash.svg), solo ese logo con su «+» girando; si no,
-// el logo y el nombre de la cabecera, con la ciudad debajo (brand.splash_city o la segunda parte del título).
+// La pantalla de carga de una app, igual en todas: el logo y el nombre de la cabecera, con la ciudad debajo
+// (brand.splash_city o la segunda parte del título) y el «+» girando.
 function bideAppSplash(array $aNetwork, string $sSlug): string
 {
-    $sLogoPath = \Core\Networks::splashLogoPath($aNetwork);
-    if ($sLogoPath !== null) {
-        return '<div class="splash splash--logo splash--' . $sSlug . '" aria-hidden="true">' . file_get_contents($sLogoPath) . '</div>';
-    }
     $aBrand = $aNetwork['brand'];
     $sCity = $aBrand['splash_city'] ?? $aBrand['title'][1];
     $sCityHtml = '';
