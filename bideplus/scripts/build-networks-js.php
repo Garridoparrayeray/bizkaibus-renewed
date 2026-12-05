@@ -1,18 +1,21 @@
 <?php
 
-// Genera js/networks.js con la parte de api/Networks que necesita el navegador.
-// Uso: php scripts/build-networks-js.php [--output=ruta]
+// Genera js/networks.js con la parte de api/Networks que necesita el navegador, y js/splashes.js con la pantalla de
+// carga de cada red.
+// Uso: php scripts/build-networks-js.php [--output=ruta] [--splashes=ruta]
 
 declare(strict_types=1);
 
 require __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/../api/Views/bide-components.php';
 
 use Core\Lang;
 use Core\Networks;
 use Services\Calendar;
 
-$aOptions = getopt('', ['output:']);
+$aOptions = getopt('', ['output:', 'splashes:']);
 $sOutput = $aOptions['output'] ?? __DIR__ . '/../js/networks.js';
+$sSplashesOutput = $aOptions['splashes'] ?? __DIR__ . '/../js/splashes.js';
 
 $aOut = [];
 foreach (Networks::all() as $sSlug => $aNetwork) {
@@ -151,3 +154,20 @@ JS;
 
 file_put_contents($sOutput, $sJs);
 echo 'networks.js: ' . count($aOut) . " redes\n";
+
+// La pantalla de carga de cada red, la misma que pinta su página (bideAppSplash), y con «bide» la de Bide+
+// (bideMenuSplash). Aparte de networks.js, que va en la cabecera sin defer: solo hace falta al tocar un enlace.
+$aSplashes = ['bide' => bideMenuSplash()];
+foreach (Networks::all() as $sSlug => $aNetwork) {
+    $aSplashes[$sSlug] = bideAppSplash($aNetwork, $sSlug);
+}
+$sSplashes = json_encode($aSplashes, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$sSplashesJs = <<<JS
+// Generado por scripts/build-networks-js.php a partir de api/Networks. No editar a mano.
+// El HTML de la pantalla de carga de cada red y, con «bide», el de la de Bide+: js/splash.js saca la de la página a la
+// que se va.
+self.BideSplashes = $sSplashes;
+
+JS;
+file_put_contents($sSplashesOutput, $sSplashesJs);
+echo 'splashes.js: ' . count($aSplashes) . " pantallas de carga\n";

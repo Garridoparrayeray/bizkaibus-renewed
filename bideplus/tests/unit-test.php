@@ -1508,17 +1508,23 @@ $Expect('horario de línea: la de ayer va con el de ayer a las 24:30, la de hoy 
 $Section('Pantalla de carga de cada app');
 require_once __DIR__ . '/../api/Views/bide-components.php';
 $sNetworksCss = (string)file_get_contents(__DIR__ . '/../css/style-networks.css');
+$sSplashesJs = (string)file_get_contents(__DIR__ . '/../js/splashes.js');
 foreach (\Core\Networks::all() as $sSplashSlug => $aSplashNetwork) {
     $sSplash = bideAppSplash($aSplashNetwork, $sSplashSlug);
     $bLogo = \Core\Networks::splashLogoPath($aSplashNetwork) !== null;
     $bSpins = substr_count($sSplash, 'splash-spin') === 1;
-    $bOwnBackground = !$bLogo || str_contains($sNetworksCss, ".splash--$sSplashSlug {");
+    // Sus colores van con ella (no con la página): al ir a esta red desde otra, sale con los suyos (js/splash.js).
+    $bOwnColors = str_contains($sSplash, ' splash--' . $sSplashSlug . '"') && str_contains($sNetworksCss, ".splash--$sSplashSlug {");
+    $bInSplashesJs = str_contains($sSplashesJs, json_encode($sSplash, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     $sKind = 'logo con su nombre';
     if ($bLogo) {
         $sKind = 'solo su logo';
     }
-    $Expect("$sSplashSlug: pantalla de carga con $sKind, un solo «+» que gira y su fondo en el CSS", $bSpins && $bOwnBackground && str_contains($sSplash, 'aria-hidden="true"'));
+    $Expect("$sSplashSlug: pantalla de carga con $sKind, un solo «+» que gira, sus colores en el CSS y en js/splashes.js",
+        $bSpins && $bOwnColors && $bInSplashesJs && str_contains($sSplash, 'aria-hidden="true"'));
 }
+$Expect('Bide+: su pantalla de carga en js/splashes.js, para ir al inicio desde una red',
+    str_contains($sSplashesJs, json_encode(bideMenuSplash(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
 $Expect('Renfe: «Cercanías» debajo del nombre en la pantalla de carga', str_contains(bideAppSplash(\Core\Networks::get('renfe'), 'renfe'), '<span class="splash-city">CERCANÍAS</span>'));
 $Expect('Tranvía Bilbao: la ciudad debajo, como en la cabecera', str_contains(bideAppSplash(\Core\Networks::get('tranvia-bilbao'), 'tranvia-bilbao'), '<span class="splash-city">BILBAO</span>'));
 

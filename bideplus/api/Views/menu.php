@@ -118,6 +118,7 @@ $aJsonLd = [
     <link rel="stylesheet" href="/fonts/fonts.css">
     <link rel="stylesheet" href="/css/style-splash.css">
     <script src="/js/splash.js"></script>
+    <script defer src="/js/splashes.js"></script>
     <!-- Sin defer: menu-view.js y bide-mode.js ponen en <html> las clases con las que se pinta la página. -->
     <script src="/js/menu-view.js"></script>
     <script src="/js/theme.js"></script>
@@ -134,7 +135,7 @@ $aJsonLd = [
     <script type="application/ld+json"><?= json_encode($aJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body class="page-menu">
-    <div class="splash" aria-hidden="true"><?= $sWordmark ?></div>
+    <?= bideMenuSplash() ?>
     <main>
 <?= bideRail(null) ?>
 
