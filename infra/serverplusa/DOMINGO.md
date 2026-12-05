@@ -1,7 +1,8 @@
-# Guion: domingo (montar) y miércoles (cambio)
+# Guion: domingo 6 (montar) y lunes 14 o martes 15 (cambio)
 
 El domingo se monta todo **sin tocar a los usuarios**: Vercel sigue sirviendo `www.bideplus.eus` y casa se prueba en
-`casa.bideplus.eus`. El miércoles se cambia el DNS. Vuelta atrás en cualquier momento: un registro DNS, 1 minuto.
+`casa.bideplus.eus`. El cambio de DNS va después del lanzamiento de las redes locales (jueves 10), el lunes 14 o
+el martes 15 por la tarde, para no juntar dos cambios grandes. Vuelta atrás en cualquier momento: un registro DNS, 1 minuto.
 
 Las claves las copias tú de un panel a otro; no pasan por el chat ni por git. Antes de cada bloque, una comprobación
 que tiene que salir bien para seguir.
@@ -82,7 +83,8 @@ En `.env`, copia de Vercel (proyecto BidePlus › Settings › Environment Varia
 
 - `STORE_URL` y `STORE_TOKEN`: los valores de `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` (o `KV_REST_API_*`).
 - `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`: **exactamente los mismos**. Con otros, todas las suscripciones a avisos
-  dejan de funcionar. Si en Vercel están como «Sensitive» y no se pueden leer, para aquí y me lo dices.
+  dejan de funcionar. Si en Vercel no existen, déjalos vacíos: entonces las claves están en Upstash y casa usa las
+  mismas. Si existen pero están como «Sensitive» y no se pueden leer, para aquí y me lo dices.
 - `BIDE_CRON_SECRET`: el mismo.
 - `TUNNEL_TOKEN`: el del paso 3.
 
@@ -180,7 +182,7 @@ planificador y el mapa.
 - Las imágenes de Docker ocupan unos 300 MB más en `/var/lib/containerd` (`/var` tiene 6,9 GB). Míralo con `df -h /var`
   y, si un día se llena, se mueve containerd a `/srv` como se hizo con Docker.
 
-## Miércoles: el cambio
+## El cambio (lunes 14 o martes 15)
 
 A una hora en la que puedas estar pendiente una hora (no a las 7–9, cuando más se usa).
 

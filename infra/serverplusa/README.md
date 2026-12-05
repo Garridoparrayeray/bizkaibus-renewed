@@ -2,7 +2,7 @@
 
 BidePlus pasa de Vercel al portátil de casa (serverplusa), donde ya está Plusa. Vercel se queda de **reserva
 caliente**: el despliegue de cada noche sigue subiendo allí, y si casa se cae, volver es cambiar un registro DNS
-(1 minuto). El guion paso a paso del domingo y del miércoles está en [DOMINGO.md](DOMINGO.md).
+(1 minuto). El guion paso a paso del montaje y del cambio está en [DOMINGO.md](DOMINGO.md).
 
 ## Cómo encaja
 
