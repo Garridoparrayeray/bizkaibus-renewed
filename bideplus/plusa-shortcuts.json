@@ -494,7 +494,7 @@
                 "fr": "Bus d’Errenteria"
             },
             "url": "/?red=errenteria",
-            "color": "#2B4F7E",
+            "color": "#048942",
             "text_color": "#FFFFFF",
             "icon": "/icons-errenteria/icon-192.png"
         },
@@ -513,7 +513,7 @@
                 "fr": "Bus d’Oiartzun"
             },
             "url": "/?red=oiartzun",
-            "color": "#2B4F7E",
+            "color": "#588102",
             "text_color": "#FFFFFF",
             "icon": "/icons-oiartzun/icon-192.png"
         },
@@ -532,7 +532,7 @@
                 "fr": "Bus d’Hernani"
             },
             "url": "/?red=hernani",
-            "color": "#1E5E62",
+            "color": "#458420",
             "text_color": "#FFFFFF",
             "icon": "/icons-hernani/icon-192.png"
         },
@@ -551,7 +551,7 @@
                 "fr": "Bus de Lasarte-Oria"
             },
             "url": "/?red=lasarte",
-            "color": "#1E5E62",
+            "color": "#D10101",
             "text_color": "#FFFFFF",
             "icon": "/icons-lasarte/icon-192.png"
         },
@@ -570,7 +570,7 @@
                 "fr": "Bus de Zarautz"
             },
             "url": "/?red=zarautz",
-            "color": "#1E5E62",
+            "color": "#3A7F8E",
             "text_color": "#FFFFFF",
             "icon": "/icons-zarautz/icon-192.png"
         },
@@ -589,7 +589,7 @@
                 "fr": "Bus d’Eibar"
             },
             "url": "/?red=eibar",
-            "color": "#4E5A22",
+            "color": "#1C2F6D",
             "text_color": "#FFFFFF",
             "icon": "/icons-eibar/icon-192.png"
         },
@@ -608,7 +608,7 @@
                 "fr": "Bus d’Arrasate"
             },
             "url": "/?red=arrasate",
-            "color": "#4E5A22",
+            "color": "#6E4282",
             "text_color": "#FFFFFF",
             "icon": "/icons-arrasate/icon-192.png"
         },
@@ -627,7 +627,7 @@
                 "fr": "Bus d’Oñati"
             },
             "url": "/?red=onati",
-            "color": "#4E5A22",
+            "color": "#28454F",
             "text_color": "#FFFFFF",
             "icon": "/icons-onati/icon-192.png"
         },
@@ -646,7 +646,7 @@
                 "fr": "Bus d’Etxebarri"
             },
             "url": "/?red=etxebarri",
-            "color": "#32A05A",
+            "color": "#2745AF",
             "text_color": "#FFFFFF",
             "icon": "/icons-etxebarri/icon-192.png"
         },
@@ -665,7 +665,7 @@
                 "fr": "Bus de Bermeo"
             },
             "url": "/?red=bermeo",
-            "color": "#472ED2",
+            "color": "#014171",
             "text_color": "#FFFFFF",
             "icon": "/icons-bermeo/icon-192.png"
         },
@@ -684,7 +684,7 @@
                 "fr": "Funiculaire de Bilbao"
             },
             "url": "/?red=artxanda",
-            "color": "#DC0B0B",
+            "color": "#E30613",
             "text_color": "#FFFFFF",
             "icon": "/icons-artxanda/icon-192.png"
         }
