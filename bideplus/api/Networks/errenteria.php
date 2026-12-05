@@ -24,7 +24,7 @@ return [
             'bg' => '#eef2f0',
             'border' => '#d3dbd7',
             'primary' => '#048942',
-            'primary-light' => '#8ecaaa',
+            'primary-light' => '#9ae1ea',
             'primary-dark' => '#025529',
             'primary-tint' => '#ebf6f0',
             'text' => '#1c2420',
