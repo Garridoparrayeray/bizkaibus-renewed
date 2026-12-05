@@ -532,7 +532,7 @@
                 "fr": "Bus d’Hernani"
             },
             "url": "/?red=hernani",
-            "color": "#458420",
+            "color": "#231F20",
             "text_color": "#FFFFFF",
             "icon": "/icons-hernani/icon-192.png"
         },
@@ -570,7 +570,7 @@
                 "fr": "Bus de Zarautz"
             },
             "url": "/?red=zarautz",
-            "color": "#3A7F8E",
+            "color": "#577F2A",
             "text_color": "#FFFFFF",
             "icon": "/icons-zarautz/icon-192.png"
         },

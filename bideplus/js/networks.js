@@ -1774,7 +1774,7 @@
     "hernani": {
         "kind": "bus",
         "icons": "icons-hernani",
-        "themeColor": "#458420",
+        "themeColor": "#231f20",
         "title": [
             "HERNANI",
             ""
@@ -1932,7 +1932,7 @@
     "zarautz": {
         "kind": "bus",
         "icons": "icons-zarautz",
-        "themeColor": "#3A7F8E",
+        "themeColor": "#577f2a",
         "title": [
             "ZARAUTZ",
             ""
