@@ -281,8 +281,9 @@ bloqueada: en plena franja, el vigía (paso 4) devolvería `www` a Vercel en su 
 
    En 5 minutos todos vuelven a Vercel, que usa el mismo Upstash: no se pierde nada.
 
-Los flujos de GitHub que comprueban producción («Comprobar producción», «Vigilar el directo», live-health) pasan a
-comprobar casa y sirven también de vigilancia. Si empiezan a fallar con 403 justo después del cambio, es Cloudflare
+Los flujos de GitHub que comprueban producción («Check production», «Vigilar el directo», live-health) pasan a
+comprobar casa y sirven también de vigilancia. Las comprobaciones de después de desplegar de la reconstrucción de la
+noche («Comprobar producción» y las siguientes) miran Vercel directamente, porque es lo que acaban de desplegar. Si empiezan a fallar con 403 justo después del cambio, es Cloudflare
 frenándolos: mira Security › Events.
 
 ## 8. Redis en casa en vez de Upstash (un día entre semana sin partidos, con el cambio ya estable)

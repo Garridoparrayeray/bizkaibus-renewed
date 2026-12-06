@@ -252,6 +252,12 @@ try {
     Store::pipeline([['SADD', 'bide:arrival:pending', 'aaaaaaaaaaaaaaaaaaaaaaaa']]);
     ArrivalAlerts::process($Sender);
     $Expect('caducado: un aviso que ya no está en el almacén sale de la lista', !in_array('aaaaaaaaaaaaaaaaaaaaaaaa', $Pending(), true));
+    // El de una red que ya no está en api/Networks se olvida: no se mira en otra red ni para a los demás.
+    $sGoneId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    Store::pipeline([['SET', 'bide:arrival:' . $sGoneId, json_encode(['id' => $sGoneId, 'network' => 'red-retirada', 'stopId' => '356',
+        'tripKey' => 'x', 'minutes' => 1440])], ['SADD', 'bide:arrival:pending', $sGoneId]]);
+    ArrivalAlerts::process($Sender);
+    $Expect('red retirada: su aviso se olvida', !in_array($sGoneId, $Pending(), true) && Store::pipeline([['GET', 'bide:arrival:' . $sGoneId]])[0] === null);
 
     $Expect('crear: vale un viaje con «~» en su clave, como los de Tuvisa', PushController::validId('5-L5ESP5_007~LAB-48300'));
     $Expect('crear: no vale una clave con espacios, barras o comillas', !PushController::validId('5 L5') && !PushController::validId('5/L5') && !PushController::validId('5"L5'));
