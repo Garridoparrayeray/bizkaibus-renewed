@@ -1016,7 +1016,7 @@ Se lanza a mano: Actions › «Aviso a los usuarios» › Run workflow (también
 |---|---|
 | `accion` | `publicar` (por defecto) o `quitar` |
 | `texto_es` | texto en castellano: obligatorio al publicar, como mucho 400 caracteres |
-| `texto_eu`, `texto_en` | euskera e inglés, opcionales (si faltan, sale el castellano) |
+| `texto_eu`, `texto_en`, `texto_fr` | euskera, inglés y francés, opcionales (si faltan, sale el castellano) |
 | `enlace` | «Más información», opcional; tiene que empezar por `https://` (o `http://`) y no llevar espacios |
 | `horas` | horas que se muestra desde ahora, de 1 a 720 (36 por defecto) |
 | `hasta` | o hasta cuándo, en hora de Madrid, `AAAA-MM-DD HH:MM`; si se rellena, manda sobre `horas`; tiene que ser futura y a menos de 720 horas |

@@ -484,6 +484,7 @@ try {
     Store::pipeline([['DEL', 'bide:notice:done']]);
     $Expect('aviso general: repartido una vez, este servidor ya no pregunta al almacén', NoticeAlerts::process($aNotice, $Sender) === ['skipped' => true] && count($aSent) === 3);
     $Expect('aviso general: el cuerpo se corta a 160 caracteres', mb_strlen(NoticeAlerts::message(['text' => ['es' => str_repeat('á', 400)]], 'es')['body']) === 160);
+    $Expect('aviso general: en francés, su título y su texto', NoticeAlerts::message(['text' => ['es' => 'Huelga', 'fr' => 'Grève']], 'fr') === ['title' => 'Avis de Bide+', 'body' => 'Grève', 'url' => '/', 'tag' => 'bide-notice']);
 
     $NoticeAgain();
     Store::pipeline([['SET', 'bide:notice:run', '1']]);
