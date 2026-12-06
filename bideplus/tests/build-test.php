@@ -496,6 +496,10 @@ $aFetched = Build\Holidays::forNetwork('prueba', ['calendar' => 'prueba', 'terri
 }, $aHolidayConfig);
 array_map('unlink', glob(sys_get_temp_dir() . '/bizkaibusplus_holidays_prueba_*.json'));
 $Expect('calendario laboral: se baja año a año; el que no está sale del respaldo (aquí, sin redes: ninguno)', $aFetched === ['2026-12-08']);
+// Una red de respaldo que ya no está en api/Networks no cuenta: no se leen los festivos de otra en su lugar.
+$aGoneFallback = Build\Holidays::forNetwork('prueba', ['calendar' => 'prueba', 'territory' => 'Gipuzkoa', 'municipality' => null,
+    'fallback' => ['networks' => ['red-retirada'], 'quorum' => 1]], '2026-11-14', fn(string $sUrl) => null, $aHolidayConfig);
+$Expect('festivos de respaldo: una red que no existe no cuenta', $aGoneFallback === []);
 $Target = fn() => $CalendarDb(':memory:', ['lv' => [31, 10], 'd' => [64, 4], 'todos' => [127, 1]], []);
 $Silent = $Target();
 $iApplied = Calendars::applyHolidays($Silent, ['2026-12-08'], '2027-02-08', false);

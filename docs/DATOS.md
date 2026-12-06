@@ -644,8 +644,10 @@ como la de Villavesas (`bideplus/.gitignore` solo deja pasar `data/villavesas.sq
 No consta en el repo un procedimiento. Deducido del código:
 
 1. Borra `api/Networks/<red>.php` e `icons-<red>/`.
-2. Quita su slug de `gtfs.holidays.fallback.networks` de las demás fichas. `Core\Networks::get()` con un slug que no
-   existe devuelve la red por defecto (Bizkaibus) sin avisar.
+2. Quita su slug de `gtfs.holidays.fallback.networks` de las demás fichas. Si se queda alguno, `tests/unit-test.php`
+   falla («red <ficha>: configuración completa») y la construcción no lo cuenta («AVISO: <red>, red de respaldo de los
+   festivos, no está en api/Networks»). `Core\Networks::get()` con un slug que no existe da error; solo `?red=`
+   (`Networks::fromQuery()`) cae en la red por defecto. Los avisos de llegada guardados de esa red se olvidan solos.
 3. Regenera lo que sale de las fichas: `build-networks-js.php`, `build-networks-css.php`, `build-404.php`,
    `build-llms.php`, `build-readme.php`, `build-plusa-shortcuts.php` y `build-sitemap.php`.
 4. Borra a mano `sitemaps/<red>.xml`: `build-sitemap.php` no borra los sitemaps que sobran.
