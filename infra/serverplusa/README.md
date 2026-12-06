@@ -44,6 +44,7 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 | `bideplus/bin/deploy.sh` | poner versiones, `estado`, `atras` (vuelve a la anterior y la retiene), `reanudar` |
 | `bideplus/bin/smoke.sh` | pruebas de humo, y `paridad` para comparar casa con Vercel ruta a ruta |
 | `bideplus/bin/cambio.sh` | el cambio de `www` entre Vercel y casa, de ida y de vuelta, sin borrar el registro (sin hueco) |
+| `bideplus/bin/vigia.sh` | cada 2 minutos (`bideplus-vigia.timer`): si casa no responde por Cloudflare (bloqueos del fútbol, caídas), `www` a Vercel, y de vuelta cuando responde |
 | `bideplus/bin/check-env.sh` | qué claves faltan (sin enseñarlas) y si la clave de los avisos es la de Vercel |
 | `bideplus/bin/backup.sh` | `.env` y Redis, cifrados con age y a Google Drive, como Plusa (30 días) |
 | `bideplus/bin/almacen.php` | fase 2: copias entre el Redis de casa y Upstash |

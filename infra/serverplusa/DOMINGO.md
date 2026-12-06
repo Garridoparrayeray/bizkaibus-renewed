@@ -12,7 +12,7 @@ si no sale bien, no sigas. Hasta el bloque 7 los usuarios siguen en Vercel y no 
 |---|---|
 | **Esta noche**, si puedes (10 min) | 1. La zona `bideplus.eus` en Cloudflare: es lo único que tarda horas en propagarse |
 | Domingo por la mañana (unas 2 h, con 46 min de espera) | 2. R2 · 3. Túnel · 4. Servidor · 5. Pruebas · 6. Caché, tokens y vigilancia |
-| Domingo a las 17:00 | 7. El cambio de `www` a casa, y una hora mirando |
+| Domingo a las 17:00 | 7. El cambio de `www` a casa, el vigía y una hora mirando |
 | Domingo a las 18:30 | 8. Redis en casa en vez de Upstash |
 | Domingo a las 21:00 | 9. El repaso de la noche |
 | Lunes a las 7:00 | 10. Mirar la primera hora fuerte |
@@ -207,6 +207,13 @@ Comprobación: `sudo ./bin/check-env.sh https://www.bideplus.eus` sigue en «RES
 
 A una hora tranquila y con una hora por delante para mirar.
 
+**Ojo con el fútbol.** Los días de LaLiga los operadores españoles (Movistar, Orange, Vodafone, MásMóvil, DIGI)
+bloquean IPs de Cloudflare por orden judicial, desde el primer partido hasta el último. El sábado 5 bloquearon de
+18:50 a 00:14 las de R2, y el 10 de octubre las de gasolineraplus.app. Si cae la IP de `bideplus.eus`, nadie en
+España llega a casa por Cloudflare. Antes del cambio mira [hayahora.futbol](https://hayahora.futbol/): con una IP de
+la zona bloqueada, `cambio.sh casa` no cambia nada (casa no le responde por Cloudflare). Para los partidos de después
+está el vigía (paso 4).
+
 1. Antes, todo bien:
 
    ```bash
@@ -235,7 +242,23 @@ A una hora tranquila y con una hora por delante para mirar.
      `https://www.bideplus.eus/api/live/record` (con www).
    - `sudo docker stats --no-stream`: CPU y memoria del portátil.
    - La app en el móvil (con los datos, no el Wi-Fi de casa) y un aviso de llegada de prueba.
-4. Si algo va mal:
+4. **El vigía**, en cuanto el cambio esté bien. Cada 2 minutos prueba casa por Cloudflare desde el portátil, como la
+   gente. Si falla dos veces seguidas (un bloqueo del fútbol, una caída de Cloudflare o del túnel), devuelve `www` a
+   Vercel. Cuando casa responde 30 minutos seguidos, la trae de vuelta (con Redis en casa, antes suma lo que llegó a
+   Upstash). Solo deshace lo que hizo él: si `www` está en Vercel porque lo pusiste tú, no la toca.
+
+   ```bash
+   sudo cp systemd/bideplus-vigia.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bideplus-vigia.timer
+   ```
+
+   ```bash
+   sudo ./bin/vigia.sh estado
+   ```
+
+   Tiene que decir «va a CASA» y «casa responde por Cloudflare desde aquí». Para que te avise al salir y al volver,
+   otro check en healthchecks.io (periodo 2 minutos, margen 10) con su URL en `.env` como `VIGIA_PING_URL`. Solo ve
+   los bloqueos de tu operador; los cinco grandes bloquean la misma lista a la vez.
+5. Si algo va mal:
 
    ```bash
    sudo ./bin/cambio.sh vercel
@@ -309,7 +332,7 @@ puede repetir.
 sudo ./bin/deploy.sh estado && sudo ./bin/smoke.sh https://www.bideplus.eus && sudo systemctl list-timers 'bideplus-*'
 ```
 
-Tres temporizadores (despliegue, copia y reserva). Una copia con Redis dentro:
+Cuatro temporizadores (despliegue, copia, reserva y vigía). Una copia con Redis dentro:
 
 ```bash
 sudo systemctl start bideplus-backup.service && sudo journalctl -u bideplus-backup -n 5
@@ -336,6 +359,9 @@ casa en cuanto tiene la versión nueva.
 sudo /srv/infra/bideplus/bin/cambio.sh vercel
 ```
 
+Si fue el vigía quien la pasó a Vercel y quieres que se quede allí: `sudo /srv/infra/bideplus/bin/vigia.sh olvidar`
+(si no, la trae de vuelta cuando casa responda 30 minutos seguidos).
+
 Con Redis en casa, Vercel usa lo que la reserva copió a Upstash (como mucho 10 minutos de retraso). Para la reserva
 mientras sirve Vercel (`sudo systemctl stop bideplus-reserva.timer`). Para volver a casa:
 `sudo docker compose run --rm almacen copiar` (lo que Vercel escribió en Upstash), `sudo ./bin/cambio.sh casa` y
@@ -350,6 +376,10 @@ sudo /srv/infra/bideplus/bin/deploy.sh atras
 Vuelve a la anterior y el temporizador no vuelve a poner la mala. Con la siguiente buena: `deploy.sh reanudar`.
 
 ## Lo que cambia sin que lo vean los usuarios
+
+- **Los bloqueos del fútbol.** En Vercel BidePlus no los sufre; por Cloudflare puede caer en uno. El vigía lo devuelve
+  a Vercel en unos 4 minutos (más lo que tarden en caducar las respuestas DNS, 5 como mucho), así que como mucho se
+  nota un rato corto.
 
 - **Las estadísticas de Vercel** (Vercel Web Analytics) dejan de contar desde el cambio: su script solo existe en
   Vercel. La alternativa gratis y sin cookies es Cloudflare Web Analytics; necesita un cambio pequeño en la app (su

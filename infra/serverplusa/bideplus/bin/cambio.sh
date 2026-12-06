@@ -23,7 +23,7 @@ VERCEL_POR_DEFECTO=f1b49ffefd2929f8.vercel-dns-017.com
 
 log() { echo "[cambio] $*"; }
 falla() { echo "[cambio] ERROR: $*" >&2; exit 1; }
-env_valor() { sed -n "s/^$1=//p" "$INFRA/.env" 2>/dev/null | tail -n 1 | tr -d '"'"'"; }
+env_valor() { { sed -n "s/^$1=//p" "$INFRA/.env" 2>/dev/null || true; } | tail -n 1 | tr -d '"'"'"; }
 
 ZONA=$(env_valor CF_ZONE_ID)
 TOKEN=$(env_valor CF_CAMBIO_TOKEN)
@@ -118,7 +118,7 @@ a_casa() {
   local REG CONF SERVICIO SALIDA
   # 1. Casa tiene que responder por Cloudflare (túnel y certificado) y pasar las pruebas de humo, o no se toca nada.
   curl -fsS -m 20 -o /dev/null "$PRUEBA/api/status" \
-    || falla "$PRUEBA no responde (¿túnel, o certificado de Cloudflare aún sin activar?): no se cambia nada"
+    || falla "$PRUEBA no responde (¿túnel, certificado de Cloudflare aún sin activar, o una IP de Cloudflare bloqueada por el fútbol? mira hayahora.futbol): no se cambia nada"
   SALIDA=$(mktemp)
   if ! "$INFRA/bin/smoke.sh" "$PRUEBA" > "$SALIDA" 2>&1; then
     grep -E 'MAL' "$SALIDA" >&2 || tail -n 5 "$SALIDA" >&2
