@@ -1518,7 +1518,11 @@ sufre. El vigía (`bin/vigia.sh`, sección 7) pasa `www` a Vercel cuando toca y 
 
 - Bloquean Movistar, Orange, Vodafone, MásMóvil y DIGI, desde el primer partido hasta el último: en el último mes, los
   sábados de 18:10 a 00:20, los domingos desde las 13:40 o las 15:50 hasta las 00:15, y algún miércoles.
-- Ya cayeron las IPs de R2 (sábado 5 de diciembre de 2026) y las de `gasolineraplus.app` (10 de octubre).
+- Ya cayeron las IPs de R2 (sábado 5 de diciembre de 2026) y las de `gasolineraplus.app` (10 de octubre). El domingo
+  6, desde las 17:10, las de R2 también en MásMóvil: **desde casa no se llega a R2 mientras dura el bloqueo**, y una
+  versión nueva espera a que acabe. `deploy.sh` lo dice en su registro («i/o timeout») y lo vuelve a intentar cada 5
+  minutos. Con `VIGIA_FUTBOL=ip`, un lanzamiento en plena franja llega a Vercel pero no a casa hasta el final del
+  bloqueo; para ese rato, `cambio.sh vercel` (con la reserva, sección 20).
 - **Cada operador bloquea su lista.** El domingo 6 a las 16:25: DIGI y Vodafone, 55 IPs de Cloudflare; Orange, 47;
   Movistar, 28; MásMóvil, ninguna. El servidor va por Euskaltel (grupo MásMóvil): desde casa no se ven los bloqueos de
   los demás. Por eso el vigía mira hayahora.futbol, que mide los cinco desde dentro de cada uno.
@@ -1604,7 +1608,8 @@ demás).
 | Síntoma | Causa probable | Órdenes |
 |---|---|---|
 | `deploy.sh estado` enseña una versión vieja; healthchecks del despliegue en rojo | sin acceso a R2, disco, versión retenida o que no pasa las pruebas | `journalctl -u bideplus-deploy -n 30`; `rclone lsf r2casa:bideplus-casa`; `df -h /srv`; `cat /srv/apps/bideplus/retenida` |
-| «ya hay otro despliegue en marcha» | una pasada del temporizador en curso | espera un minuto; `systemctl status bideplus-deploy.service` |
+| `deploy.sh`: «no se puede leer latest.json … i/o timeout» un día de partido | el bloqueo de LaLiga a las IPs de R2 (también en Euskaltel) | nada: se reintenta cada 5 minutos y llega al acabar el bloqueo; `./bin/vigia.sh estado`; si la versión urge, la gente a Vercel (EMERGENCIAS.md, parte D) |
+| «ya hay otro despliegue en marcha» | una pasada del temporizador en curso (`deploy.sh estado` lo dice con «en marcha») | espera un minuto; `systemctl status bideplus-deploy.service` |
 | «la versión … no pasa las pruebas de humo» | versión mala: casa ya volvió sola a la anterior y la retuvo | el detalle en `journalctl -u bideplus-deploy -n 80`; arreglo en GitHub (EMERGENCIAS.md, parte E) |
 | «nginx no acepta la configuración de …» | la configuración generada no vale para este nginx | sigue la anterior; mira la salida de `nginx -t` en el registro y arréglalo en el repo |
 | todo da 404 en casa | no hay versión puesta (`current`) | `ls -l /srv/apps/bideplus/current`; `./bin/deploy.sh` |
