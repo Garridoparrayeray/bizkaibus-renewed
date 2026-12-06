@@ -984,10 +984,10 @@ $Expect('cada red con directo del GTFS-Realtime (horas o posiciones) cita de dó
 
 $Section('Aviso general (Services\\Notice)');
 $iNow = 1800000000;
-$aGood = ['id' => '20261110T203000Z', 'text' => ['es' => '  Huelga mañana  ', 'eu' => 'Greba bihar', 'en' => ''], 'url' => 'https://www.bizkaia.eus/avisos', 'expiresAt' => $iNow + 3600, 'notify' => true];
+$aGood = ['id' => '20261110T203000Z', 'text' => ['es' => '  Huelga mañana  ', 'eu' => 'Greba bihar', 'en' => '', 'fr' => 'Grève demain'], 'url' => 'https://www.bizkaia.eus/avisos', 'expiresAt' => $iNow + 3600, 'notify' => true];
 $aNotice = \Services\Notice::fromArray($aGood, $iNow);
 $Expect('un aviso bien escrito sale con su texto sin espacios de más', $aNotice !== null && $aNotice['text']['es'] === 'Huelga mañana' && $aNotice['id'] === '20261110T203000Z', json_encode($aNotice));
-$Expect('los idiomas sin texto no salen: caen en castellano', array_keys($aNotice['text']) === ['es', 'eu']);
+$Expect('los idiomas sin texto no salen: caen en castellano', array_keys($aNotice['text']) === ['es', 'eu', 'fr']);
 $Expect('trae su enlace y si hay que notificar', $aNotice['url'] === 'https://www.bizkaia.eus/avisos' && $aNotice['notify'] === true);
 $Expect('pasada su hora de fin ya no sale', \Services\Notice::fromArray(['expiresAt' => $iNow] + $aGood, $iNow) === null && \Services\Notice::fromArray(['expiresAt' => $iNow - 1] + $aGood, $iNow) === null);
 $Expect('sin texto en castellano no sale', \Services\Notice::fromArray(['text' => ['eu' => 'Greba']] + $aGood, $iNow) === null && \Services\Notice::fromArray(['text' => 'Huelga'] + $aGood, $iNow) === null);

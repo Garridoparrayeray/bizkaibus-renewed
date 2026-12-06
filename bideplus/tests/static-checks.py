@@ -343,6 +343,16 @@ print('cabeceras de seguridad que faltan:', missing_headers or 'ninguna', '| CSP
 if missing_headers or weak_csp:
     failures.append('cabeceras de seguridad')
 
+# Cloudflare Web Analytics: su script y su baliza, en la CSP de Vercel y en la de casa (nginx la saca de vercel.json).
+directives = {d.split()[0]: d.split()[1:] for d in csp.split(';') if d.strip()}
+analytics_csp = ('https://static.cloudflareinsights.com' in directives.get('script-src', [])
+                 and 'https://cloudflareinsights.com' in directives.get('connect-src', []))
+nginx_server = os.path.join(nginx_dir, 'nginx-server.conf')
+home_csp = os.path.exists(nginx_server) and ('add_header Content-Security-Policy "' + csp + '" always;') in open(nginx_server, encoding='utf-8').read()
+print('CSP con Cloudflare Web Analytics:', analytics_csp, '| la misma CSP en casa:', home_csp)
+if not analytics_csp or not home_csp:
+    failures.append('CSP de Cloudflare Web Analytics')
+
 # Caché de los estáticos: solo en el CDN (s-maxage, que se vacía en cada despliegue). Con max-age en el navegador, una versión nueva
 # podría servir ficheros viejos, porque sus direcciones no llevan versión. Solo lo que lleva la versión en la ruta
 # (lib/leaflet-1.9.4/) puede ir con caché larga e immutable.
