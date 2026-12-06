@@ -1,0 +1,175 @@
+# Si se cae BidePlus
+
+`www.bideplus.eus` va por Cloudflare y un túnel hasta el portátil de casa (serverplusa, por Euskaltel). Vercel es la
+reserva: tiene la misma versión y se vuelve a él cambiando un registro DNS. Cada 2 minutos, el vigía manda `www` a
+Vercel si casa no responde por Cloudflare o si hay bloqueos del fútbol, y la trae de vuelta cuando pasan. **Lo que el
+vigía no puede arreglar es que se caiga el propio portátil o la conexión de casa**, porque cae con ellos. Para eso
+está la parte A, y se hace desde el móvil.
+
+Las órdenes de esta guía van por SSH (Tailscale) en el servidor, como root o con `sudo`.
+
+## Lo primero: qué se ha caído (2 minutos)
+
+1. En el móvil, **con datos y sin Wi-Fi**, abre `https://www.bideplus.eus`.
+2. Mira los avisos: UptimeRobot (monitores BidePlus y Plusa), el correo de Plusa y el de GitHub («Vigilar el
+   directo»).
+3. Prueba a entrar por SSH. En el panel de Tailscale se ve si el portátil está conectado.
+
+| Lo que ves | Qué es | Qué haces |
+|---|---|---|
+| BidePlus y Plusa caídos a la vez y el SSH no entra | la luz, internet de casa o el portátil colgado | **A**, desde el móvil |
+| BidePlus caído, Plusa bien y el SSH entra | algo de BidePlus en el portátil | **B** |
+| Correo de que el vigía ha pasado `www` a Vercel | el fútbol, Cloudflare o el túnel: el vigía ya lo ha resuelto | **C** |
+| La web va, pero con una versión vieja | el despliegue | **D** |
+| Una versión nueva rompe algo | la versión, no casa | **E** |
+| El portátil no vuelve a arrancar | — | **A** y después **F** |
+
+## A. Se ha caído todo el servidor (luz, internet, portátil colgado)
+
+Desde el móvil, en 2 minutos:
+
+1. **dash.cloudflare.com** › `bideplus.eus` › **DNS › Records**.
+2. En el registro `www`, pulsa **Edit**.
+3. **Target**: `f1b49ffefd2929f8.vercel-dns-017.com`. **Proxy status**: la nube en **gris** (DNS only). **Save**.
+
+En unos 5 minutos todo el mundo está en Vercel. Compruébalo en el móvil. Con Redis en casa (fase 2), Vercel usa
+Upstash con lo que copió la última reserva, como mucho 10 minutos antes de la caída.
+
+Cuando el servidor vuelva:
+
+```bash
+cd /srv/infra/bideplus && docker compose ps
+```
+
+Todo tiene que estar «Up». Si falta algo, `docker compose up -d`. Después, las pruebas por Cloudflare:
+
+```bash
+./bin/smoke.sh https://casa.bideplus.eus
+```
+
+Con Redis en casa, suma lo que Vercel escribió en Upstash mientras servía él:
+
+```bash
+docker compose run --rm almacen copiar
+```
+
+Y, fuera de una franja de bloqueos del fútbol (mira hayahora.futbol), vuelve a casa:
+
+```bash
+./bin/cambio.sh casa
+```
+
+Con Redis en casa, después: `systemctl start bideplus-reserva.timer`. El vigía no la trae de vuelta solo, porque esta
+vez la pusiste tú en Vercel.
+
+Para que tras un corte de luz vuelva sin ti: en la BIOS del portátil, la opción de encender al volver la corriente
+(«Restore on AC power loss: Power On» o parecida). La batería del portátil aguanta un corte corto; el router no, así
+que un SAI pequeño para el router evita la mayoría de las caídas.
+
+## B. El servidor vive pero BidePlus falla
+
+Primero, la gente a Vercel (1 minuto). Luego, con calma, lo demás:
+
+```bash
+/srv/infra/bideplus/bin/cambio.sh vercel
+```
+
+```bash
+cd /srv/infra/bideplus && docker compose ps && docker compose logs --tail 60 app web tunnel
+```
+
+```bash
+df -h / /srv /var && docker stats --no-stream
+```
+
+Lo más habitual:
+
+- **Un contenedor parado:** `docker compose up -d`.
+- **El túnel caído** (en el panel de túneles de Cloudflare, `serverplusa-bideplus` sale «Down»):
+  `docker compose restart tunnel`.
+- **El disco lleno:** `docker system prune -f` y `journalctl --vacuum-size=200M`.
+- **Va lento, con `app` cerca del 400 % de CPU o de los 3 GB de memoria:** es el tráfico. Quédate en Vercel y se
+  ajusta con calma.
+
+Cuando las pruebas pasen (`./bin/smoke.sh https://casa.bideplus.eus`), vuelve con `./bin/cambio.sh casa`.
+
+## C. El fútbol y el vigía
+
+Los días de partido, los operadores bloquean IPs de Cloudflare por orden judicial, y no todos la misma lista. El vigía
+mira los cinco grandes en hayahora.futbol. Con `VIGIA_FUTBOL=franja` en `.env` (lo que hace si no pones nada), en
+cuanto empieza un bloqueo en cualquier operador, `www` va a Vercel, y vuelve a casa 30 minutos después de que acabe.
+No hay que hacer nada.
+
+- Qué ve y qué hace ahora: `./bin/vigia.sh estado`
+- Lo que ha hecho hoy: `journalctl -u bideplus-vigia --since today | tail -20`
+- Que `www` se quede en Vercel aunque todo vuelva: `./bin/vigia.sh olvidar`
+- Pararlo un rato: `systemctl stop bideplus-vigia.timer`, y `start` para volver a ponerlo.
+- Menos horas en Vercel: `VIGIA_FUTBOL=ip` (solo si bloquean nuestras IPs; hayahora puede tardar horas en ver una
+  IP nueva).
+
+El vigía usa el DNS del servidor, y ese DNS pregunta lo de `bideplus.eus` directamente a Cloudflare. Esto se
+configura en el panel de Tailscale › DNS, con un nameserver de Cloudflare restringido a `bideplus.eus` (split DNS). Si
+alguien lo quita, el servidor puede volver a ver la página de aparcamiento de DonDominio. Entonces el vigía cree que
+casa está caída y deja `www` en Vercel, y `cambio.sh casa` no cambia nada. Es seguro, pero no vuelve a casa.
+
+## D. Las versiones nuevas no llegan
+
+Mientras tanto, la web sigue con la versión anterior. Para ver qué pasa:
+
+```bash
+./bin/deploy.sh estado && journalctl -u bideplus-deploy -n 30
+```
+
+Lo habitual es el acceso a R2 (`rclone lsf r2casa:bideplus-casa` tiene que listar `latest.json` y `releases/`) o el
+disco.
+
+## E. Una versión mala
+
+En casa, vuelve a la anterior y retiene la mala:
+
+```bash
+./bin/deploy.sh atras
+```
+
+Cuando haya una buena: `./bin/deploy.sh reanudar`. Vercel tiene la misma versión mala, así que el arreglo de verdad es
+revertir el cambio en GitHub. El flujo de la noche (o uno lanzado a mano) despliega en los dos sitios.
+
+## F. El portátil no vuelve: casa en otra máquina
+
+Mientras tanto, la gente está en Vercel (parte A). En la máquina nueva:
+
+1. Docker, Tailscale (con el mismo nombre de máquina), `rclone` y `age`. Después, el bloque 4 de
+   [DOMINGO.md](DOMINGO.md): el clon del repo, el enlace a `/srv/infra/bideplus` y rclone para R2.
+2. El `.env` de la última copia. Bájala del remoto de `BACKUP_REMOTO` (Google Drive, ficheros `bideplus-*.tar.gz.age`)
+   y ábrela con la clave **privada** de age:
+
+   ```bash
+   age -d -i clave-privada.txt bideplus-AAAAMMDD-HHMM.tar.gz.age | tar -xz
+   ```
+
+   ```bash
+   install -m 600 bideplus/env /srv/infra/bideplus/.env
+   ```
+
+   Con Redis en casa, el `bideplus/redis-dump.rdb` va a `/srv/data/bideplus-redis/dump.rdb` antes de arrancar Redis.
+3. `docker compose build app`, `./bin/deploy.sh`, `docker compose up -d` y los temporizadores (bloques 4, 6 y 7 de
+   DOMINGO.md). El túnel es el mismo (su token va en el `.env`), así que no hay que tocar nada en Cloudflare.
+4. `./bin/smoke.sh https://casa.bideplus.eus` y, fuera de una franja del fútbol, `./bin/cambio.sh casa`.
+
+**La clave privada de age no puede estar solo en el portátil:** si se pierde el portátil, se pierden con él todas las
+copias. Guárdala también fuera (un gestor de contraseñas, un USB en un cajón).
+
+## Las cuentas que tienes que tener a mano
+
+Todas con segundo factor, y con el acceso guardado fuera del portátil:
+
+| Cuenta | Para qué en una emergencia |
+|---|---|
+| Cloudflare | el registro `www` (parte A), el túnel y la caché |
+| Vercel | la reserva |
+| GitHub | el código, los despliegues y revertir una versión mala |
+| Tailscale | entrar al servidor, y el split DNS de `bideplus.eus` |
+| UptimeRobot | los avisos cuando cae todo |
+| Google Drive | las copias cifradas |
+| Upstash | el almacén que usa Vercel |
+| DonDominio | el dominio `bideplus.eus`: con la renovación automática puesta, o un día caduca y no queda nada |
