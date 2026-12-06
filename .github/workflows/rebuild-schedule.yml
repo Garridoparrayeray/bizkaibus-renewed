@@ -543,6 +543,25 @@ jobs:
             done
           fi
 
+      # El mismo despliegue para el servidor de casa (infra/serverplusa): a un bucket PRIVADO de R2, porque lleva el
+      # motor y Villavesas. Solo con producción ya comprobada; sin los secretos R2_CASA_* no sube nada, y si falla
+      # solo avisa: Vercel ya está desplegado y casa sigue con la versión que tiene.
+      - name: Paquete para el servidor de casa
+        env:
+          R2_CASA_ENDPOINT: ${{ secrets.R2_CASA_ENDPOINT }}
+          R2_CASA_ACCESS_KEY_ID: ${{ secrets.R2_CASA_ACCESS_KEY_ID }}
+          R2_CASA_SECRET_ACCESS_KEY: ${{ secrets.R2_CASA_SECRET_ACCESS_KEY }}
+          R2_CASA_BUCKET: ${{ secrets.R2_CASA_BUCKET }}
+        run: |
+          if [ -z "$R2_CASA_ENDPOINT" ]; then
+            echo "Sin los secretos R2_CASA_*: no hay paquete para el servidor de casa"
+            exit 0
+          fi
+          if ! bash .github/scripts/paquete-casa.sh; then
+            echo "::warning::No se ha podido subir el paquete del servidor de casa: sigue con la versión anterior"
+            echo "- No se ha podido subir el paquete del servidor de casa: sigue con la versión anterior" >> "$RUNNER_TEMP/avisos.md"
+          fi
+
       # Lo desplegado queda en la release. Cada base lleva su huella en el nombre y solo se sube si no está; bases.json
       # va el último (nunca falta: ver pace-data.sh) y luego se borran las que no citan ni el nuevo ni el de ayer.
       - name: Guardar las bases en la release «bases»

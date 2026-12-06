@@ -2,10 +2,11 @@
 # Tras desplegar, comprueba que la web no sirve nada privado ni interno: código, bases, el motor y las herramientas del
 # planificador. Uso: bash .github/scripts/comprobar-privado.sh <dirección del sitio>
 # Escribe las que se sirven, una por línea, y sale con 1 si hay alguna. Va despacio: el cortafuegos de Vercel corta las
-# ráfagas con un 403 (x-vercel-mitigated), y esa ruta queda sin comprobar, sin contar como fallo.
+# ráfagas con un 403 (x-vercel-mitigated), y esa ruta queda sin comprobar, sin contar como fallo. Contra un servidor sin
+# ese cortafuegos (el de casa, infra/serverplusa), ESPERA_SEGUNDOS=0.
 set -u
 
-ESPERA_SEGUNDOS=3
+ESPERA_SEGUNDOS=${ESPERA_SEGUNDOS:-3}
 
 SITIO="$1"
 RUTAS=(
