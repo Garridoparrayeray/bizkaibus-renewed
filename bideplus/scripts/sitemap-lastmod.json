@@ -1944,8 +1944,8 @@
         "2026-11-30"
     ],
     "/lines/FR%3ALine%3A%3A148cb049-2cd5-4f43-8640-5b4a3ae6e128%3A?red=sncf": [
-        "56f69f72df8f",
-        "2026-12-03"
+        "0d7560f61eaf",
+        "2026-12-06"
     ],
     "/lines/FR%3ALine%3A%3A1f093b3e-6e5a-4365-9cd0-e5764b2c7767%3A?red=sncf": [
         "e71112128495",
@@ -36852,8 +36852,8 @@
         "2026-11-24"
     ],
     "/stops/StopArea%3AOCE87673004?red=sncf": [
-        "fcf5b39510e1",
-        "2026-12-05"
+        "7c7e88881fe7",
+        "2026-12-06"
     ],
     "/stops/StopArea%3AOCE87673400?red=sncf": [
         "b17fb6972e4a",
@@ -36934,10 +36934,6 @@
     "/stops/StopPoint%3AOCEINTERCITES-87677120?red=sncf": [
         "164af76f0b53",
         "2026-11-30"
-    ],
-    "/stops/StopPoint%3AOCENavette-87673004?red=sncf": [
-        "3bf23a94f8f8",
-        "2026-11-15"
     ],
     "/stops/StopPoint%3AOCEOUIGO-87673004?red=sncf": [
         "93c9afbe2a74",
