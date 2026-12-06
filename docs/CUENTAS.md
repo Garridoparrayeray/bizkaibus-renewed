@@ -658,23 +658,30 @@ políticas de seguridad y accesibilidad.
 
 - Está en `bideplus/api/Views/legal.php`: un `dialog` (`#legal-panel`) que incluyen la portada y las apps. Se abre
   desde el enlace «Aviso legal y privacidad» (`app.legalNotice` en `bideplus/js/i18n.js`, en los cuatro idiomas) y
-  desde la dirección `/#privacidad`, que usa el pie de Plusa. El texto no lleva `data-i18n`: sale en castellano en
-  todos los idiomas.
+  desde la dirección `/#privacidad`, que usa el pie de Plusa. Está en los cuatro idiomas: cada párrafo lleva su clave
+  `legal.*` de `bideplus/js/i18n.js`. El nombre del autor (`legal_name`) y el contacto (`author_url`) salen de
+  `site.php`, y las apps y sus fuentes, de las fichas de las redes.
 - Cita el artículo 18 de la Constitución, el RGPD, la LSSI-CE y la Ley 37/2007 de reutilización de la información
   del sector público.
-- **Propiedad intelectual**: código, diseño e iconos con todos los derechos reservados (resumen de `LICENSE`); los
-  datos son de sus operadores; las marcas, de sus titulares; sin relación con ellos.
-- **Responsable**: el nombre de `legal_name` (`bideplus/api/Config/site.php`), proyecto independiente, sin afiliación
-  con Bizkaibus, Metro Bilbao, el Consorcio de Transportes de Bizkaia, Euskotren, Renfe, Lurraldebus ni las
-  Diputaciones de Bizkaia y Gipuzkoa.
-- **Analíticas**: Vercel Web Analytics, sin cookies; Vercel trata las IPs de forma temporal como encargado.
-- **Cookies**: ninguna de terceros ni de rastreo; solo `localStorage` e `IndexedDB` técnicos (favoritos, tema,
-  idioma, avisos), exentos de aviso de consentimiento por el artículo 22.2 de la LSSI.
-- **Ubicación**: «Cerca de mí» la manda solo para buscar paradas, sin guardarla.
-- **Notificaciones**: se guarda la dirección de push del navegador; avisos de llegada como mucho 3 horas; avisos de
-  incidencias (líneas y paradas de los favoritos, idioma, incidencias ya avisadas) hasta desactivarlos o 90 días sin
-  abrir la app.
-- **Fuentes de datos y exención de responsabilidad**, y **contacto**: la web del autor (`author_url`).
+- **Propiedad intelectual**: código, diseño e iconos con todos los derechos reservados (resumen de `LICENSE`, con la
+  CC BY-NC-SA 4.0 de lo publicado antes del 4 de noviembre de 2026); los datos son de sus operadores; las marcas, de
+  sus titulares; sin relación con ellos.
+- **Responsable**: el nombre de `legal_name` (`bideplus/api/Config/site.php`), proyecto independiente. Las apps
+  (`net.apps`, de `Networks::appList`) no tienen afiliación con los operadores ni con las administraciones.
+- **Analíticas**: Cloudflare Web Analytics (con `www` en casa) y Vercel Web Analytics (con `www` en Vercel), sin
+  cookies; los dos tratan las IPs de forma temporal como encargados.
+- **Alojamiento y registros**: servidor propio a través de Cloudflare (DNS, proxy, caché y túnel) y Vercel de
+  respaldo en París (UE); los dos, encargados. El registro de nginx (IP, fecha, recurso sin los parámetros de la
+  dirección, respuesta y navegador) se rota solo, unos 30 MB por servicio. Copias cifradas en Google Drive, 30 días.
+- **Cookies**: la app no pone ninguna, ni de terceros ni de rastreo; solo almacenamiento técnico en el dispositivo
+  (`localStorage`, `sessionStorage`, `IndexedDB` y la caché), exento de aviso de consentimiento por el artículo 22.2
+  de la LSSI.
+- **Ubicación**: «Cerca de mí» la manda solo para buscar paradas, sin guardarla en el servidor ni en su registro.
+- **Notificaciones**: qué se guarda y cuánto dura, aviso a aviso (llegada, incidencias, versiones nuevas y avisos
+  generales), el límite por IP (resumen, 1 hora), a quién se mandó cada versión o aviso (resumen, 30 días) y la copia
+  en Upstash cada 10 minutos para Vercel.
+- **Modo sin conexión**, **fuentes de datos** (una línea por red, con su atribución y su aviso, de las fichas),
+  **mapas** (OpenStreetMap, ODbL), **exención de responsabilidad** y **contacto**: la web del autor (`author_url`).
 
 ### Datos personales que se tratan, según el código
 
@@ -684,8 +691,10 @@ políticas de seguridad y accesibilidad.
 | IP del visitante en Vercel | Registros y analíticas de Vercel | No consta | – |
 | Resumen de la IP (sha256, 32 caracteres) | Almacén, `bide:push:rate:` | 1 hora | `api/Services/Push.php` |
 | Suscripción push (dirección y claves del navegador) | Almacén | Mientras haya avisos activos | `api/Services/Push.php` |
-| Avisos de llegada | Almacén | 3 horas el de una vez; el de «todos los días», hasta 60 días renovables | `api/Services/ArrivalAlerts.php` |
+| Avisos de llegada | Almacén | El de una vez, hasta mandarse, cancelarse o pasar el viaje (como tarde 1 hora tras la salida, o 3 horas si es más); el de «todos los días», 60 días renovables al mandarse | `api/Services/ArrivalAlerts.php` |
 | Avisos de incidencias y de versión nueva | Almacén | 90 días sin renovar | `IncidentAlerts.php`, `UpdateAlerts.php` |
+| A quién se mandó cada versión o aviso general (resumen de la suscripción) | Almacén | 30 días | `api/Services/Broadcast.php` |
+| Copia de las suscripciones de versiones, avisos generales e incidencias | Upstash, para Vercel | Las mismas caducidades; se copia cada 10 minutos | `infra/serverplusa/bideplus/bin/almacen.php` |
 | Ubicación de «Cerca de mí» | Va en la URL de `/api/nearby`: queda en el registro de nginx en casa; en el dispositivo, `sessionStorage` `bide-last-position` | Lo que dure el registro; la pestaña | `js/location-pref.js` |
 | Favoritos, idioma, tema, avisos, ajustes sin conexión | `localStorage`, `IndexedDB` y la caché del *service worker*, en el dispositivo | En el dispositivo | `js/*.js`, `sw.js` |
 | Mensajes del formulario de Info | No pasan por el servidor: abre el correo del usuario (`mailto:`) | – | `js/bide-info.js` |
@@ -718,7 +727,7 @@ de ahí salen la app y la tabla del `README.md` (`scripts/build-readme.php`):
 
 - **OpenStreetMap**: el mapa en vivo usa sus teselas con «© OpenStreetMap contributors» (enlace en el aviso legal), y
   sus datos sirven para la zona o el barrio de las paradas (Nominatim), el mapa base de Bizkaia y las tablas de andar
-  del planificador. La licencia de OSM (ODbL) no se nombra en el aviso legal.
+  del planificador. El aviso legal nombra su licencia (ODbL).
 - Una red nueva saca su licencia con `scripts/new-network.php` (data.gouv.fr, NAP, `feed_info.txt` o `agency.txt`) o
   la pide; ver [DATOS.md](DATOS.md).
 
@@ -796,14 +805,6 @@ Bide+ lo lleva una sola persona. Imprime o guarda esta lista fuera del portátil
 
 Bide+ tiene algunas cosas que el repo no aclara o que se contradicen. Están aquí para revisarlas.
 
-- `bideplus/LICENSE` sigue con CC BY-NC-SA 4.0, mientras `LICENSE` (raíz) y el `README.md` dicen todos los derechos
-  reservados desde el 4 de noviembre de 2026.
-- El aviso legal (`api/Views/legal.php`) solo nombra a Vercel Web Analytics como encargado: no habla de Cloudflare ni
-  del registro de nginx en casa (IPs, consultas con la ubicación de «Cerca de mí»). `SECURITY.md` dice lo mismo.
-- El aviso legal dice que los avisos de llegada duran como mucho 3 horas, pero los de «todos los días» duran hasta 60
-  días renovables (`ArrivalAlerts::REPEAT_TTL_SECONDS`); tampoco nombra los avisos de versión nueva.
-- La lista de fuentes del aviso legal solo nombra seis apps; hay 16 redes en `api/Networks`. Dice que Renfe Cercanías
-  viene del NAP, mientras su ficha atribuye a data.renfe.com (el NAP es su respaldo).
 - `.github/workflows/rebuild-schedule-gasolinera.yml` construye `gasolinera+/`, que no existe en este repo, cada día
   a las 03:00 UTC, con `VERCEL_PROJECT_ID`. No consta si está desactivado en GitHub.
 - `trabajos/captura.sh` lee `DISCO_AVISO` y `GTFS_HORA` «del .env», pero `docker-compose.trabajos.yml` no se las

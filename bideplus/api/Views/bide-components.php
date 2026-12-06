@@ -413,11 +413,22 @@ function bideSettings(string $sBack): string
 // Fuentes de datos: la atribución de cada red (api/Networks, campo attribution), que es la que pide cada licencia.
 function bideSources(): string
 {
-    $sHtml = '<section class="bide-card bide-sources-card"><h3 data-i18n="bide.info.sources">Fuentes de datos</h3><ul class="bide-sources">';
+    return '<section class="bide-card bide-sources-card"><h3 data-i18n="bide.info.sources">Fuentes de datos</h3>' . bideSourceList(false) . '</section>';
+}
+
+// La lista de las fuentes, red a red. En el aviso legal lleva también el aviso de cada red (disclaimer): sin relación
+// con el operador y de dónde salen sus tiempos.
+function bideSourceList(bool $bDisclaimer): string
+{
+    $sHtml = '<ul class="bide-sources">';
     foreach (\Core\Networks::all() as $sSlug => $aNetwork) {
-        $sHtml .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong> <span data-i18n="net.' . $sSlug . '.attribution">' . htmlspecialchars($aNetwork['attribution']) . '</span></li>';
+        $sHtml .= '<li><strong data-i18n="net.' . $sSlug . '.name">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'name')) . '</strong> <span data-i18n="net.' . $sSlug . '.attribution">' . htmlspecialchars($aNetwork['attribution']) . '</span>';
+        if ($bDisclaimer) {
+            $sHtml .= '. <span data-i18n="net.' . $sSlug . '.disclaimer">' . htmlspecialchars(\Core\Networks::text($aNetwork, 'disclaimer')) . '</span>';
+        }
+        $sHtml .= '</li>';
     }
-    return $sHtml . '</ul></section>';
+    return $sHtml . '</ul>';
 }
 
 // Lo que publica cada operador, cómo calcula Bide+ sus llegadas y sus límites: dataPublished, dataMethod y dataLimits
