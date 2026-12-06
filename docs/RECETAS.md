@@ -9,7 +9,8 @@ entender por qué funciona así cada cosa: [PIEZAS.md](PIEZAS.md), [FLUJOS.md](F
 ## 1. Publicar un cambio en la app
 
 BidePlus se publica desde `master`. Un mismo flujo («Rebuild schedule data», `.github/workflows/rebuild-schedule.yml`)
-despliega en Vercel y sube el paquete de casa a R2; el servidor de casa lo pone solo en menos de 5 minutos.
+despliega en Vercel y sube el paquete de casa a R2 (y, cifrado, a la release «casa» de GitHub); el servidor de casa lo
+pone solo en menos de 5 minutos, también un día de partido con R2 bloqueado (receta 18).
 
 1. Haz el cambio en una rama a partir de `master`.
 2. Pasa las pruebas rápidas, desde `bideplus`:
@@ -58,7 +59,8 @@ Quién sirve `www` ahora (casa = `server: cloudflare` sin `x-vercel-id`):
 curl -sI https://www.bideplus.eus/ | grep -iE '^(server|x-vercel-id)'
 ```
 
-En casa, qué versión hay puesta, cuáles hay descargadas y si hay alguna retenida:
+En casa, qué versión hay puesta y de dónde vino (R2 o GitHub), por qué vía fue la última pasada, cuáles hay
+descargadas y si hay alguna retenida:
 
 ```bash
 ./bin/deploy.sh estado
@@ -359,4 +361,41 @@ minutos atrás); lo más completo, el `redis-dump.rdb` de la copia de anoche con
 ([CASA.md](CASA.md), sección 19).
 
 Volver a Upstash del todo, o repetir la fase 2 en otra máquina: [CASA.md](CASA.md), sección 20.
+
+## 18. Que las versiones lleguen a casa aunque R2 esté bloqueado
+
+Los días de partido, los bloqueos de LaLiga tiran las IPs de Cloudflare, y R2 es Cloudflare. Por eso cada despliegue
+deja también el paquete de casa, cifrado con age, en la release «casa» de GitHub, y `deploy.sh` lo baja de ahí cuando
+no llega a R2. Solo lo abre la clave privada del servidor. Todo explicado en [CASA.md](CASA.md), sección 4.
+
+**Ponerla en marcha (una vez).** En el servidor, la pareja de claves (no pisa una que ya exista):
+
+```bash
+age-keygen -o /srv/infra/bideplus/casa-age.key && chmod 600 /srv/infra/bideplus/casa-age.key
+```
+
+La clave pública, para GitHub:
+
+```bash
+age-keygen -y /srv/infra/bideplus/casa-age.key
+```
+
+En GitHub, en `bizkaibus-renewed`: Settings › Secrets and variables › Actions › pestaña **Variables** › New repository
+variable. Nombre `CASA_AGE_RECIPIENT`; valor, la línea `age1…` que acaba de salir. Es una variable, no un secreto: la
+clave pública no es secreta. Nunca pegues la línea `AGE-SECRET-KEY-…` del fichero: esa es la privada.
+
+**Comprobarla.** En el servidor:
+
+```bash
+./bin/check-env.sh && ./bin/deploy.sh estado
+```
+
+`check-env.sh` tiene que decir «bien  la clave … está, con permisos 600», y `deploy.sh estado`, «GitHub: segunda vía
+lista». Tras el siguiente despliegue, el resumen de «Rebuild schedule data» dice «Copia cifrada del paquete de casa en
+la release «casa»: …». Un día de partido, `deploy.sh estado` enseña «R2: sin responder desde …» y la versión llega
+«(de GitHub)».
+
+**La clave privada**, `casa-age.key`, no sale del servidor (abre paquetes que están en una release pública y llevan el
+motor) y no va en la copia de cada noche. Si se pierde, o en una máquina nueva, se hace otra igual (borrando antes la
+vieja) y se cambia la variable `CASA_AGE_RECIPIENT`: el despliegue siguiente va ya cifrado para la nueva.
 

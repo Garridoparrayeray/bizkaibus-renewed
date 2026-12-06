@@ -15,7 +15,8 @@ Cloudflare y un túnel: nginx, PHP-FPM y las bases SQLite de cada versión, con 
 avisos. Vercel tiene siempre la misma versión y es la reserva: un vigía en el portátil le pasa `www` cuando casa no
 responde o cuando los bloqueos del fútbol nos afectan, y la trae de vuelta cuando pasan. Vercel usa Upstash, que recibe
 de casa una copia cada 10 minutos. Todo sale de `master` en GitHub: un flujo reconstruye los datos cada noche,
-despliega en Vercel y deja el paquete de casa en un bucket privado de R2, que casa recoge en menos de 5 minutos.
+despliega en Vercel y deja el paquete de casa en un bucket privado de R2 (y, cifrado, en la release «casa» de GitHub,
+por si casa no llega a R2), que casa recoge en menos de 5 minutos.
 cron-job.org llama cada minuto a `/api/live/record` para grabar el directo y mandar las notificaciones.
 
 El esquema con dibujos: el documento «Arquitectura de BidePlus» (un artefacto de claude.ai, fuera del repo).

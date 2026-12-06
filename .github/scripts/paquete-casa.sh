@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # El paquete del servidor de casa (infra/serverplusa): lo mismo que se acaba de desplegar en Vercel, con la
 # configuración de nginx sacada de vercel.json, a un bucket PRIVADO de R2. Lleva el motor (privado) y Villavesas
-# (reservada): nunca a una release ni a nada público. Lo baja infra/serverplusa/bideplus/bin/deploy.sh.
+# (reservada): nunca a una release ni a nada público sin cifrar. Lo baja infra/serverplusa/bideplus/bin/deploy.sh. La
+# copia de la release «casa» (la segunda vía, si casa no llega a R2) va cifrada: paquete-casa-github.sh.
 #
 # Uso, desde la raíz del repositorio y después de desplegar: bash .github/scripts/paquete-casa.sh [carpeta de salida]
 # Sube solo si están R2_CASA_ENDPOINT, R2_CASA_ACCESS_KEY_ID, R2_CASA_SECRET_ACCESS_KEY y R2_CASA_BUCKET; sin ellos
@@ -70,4 +71,11 @@ s3 cp --only-show-errors "$TRABAJO/latest.json" "s3://$BUCKET/latest.json" --con
 s3 ls "s3://$BUCKET/releases/" | awk '{print $4}' | grep -E '\.tar\.zst$' | sort | head -n "-$GUARDAR_EN_R2" \
   | while read -r VIEJO; do s3 rm --only-show-errors "s3://$BUCKET/releases/$VIEJO"; done
 echo "### Paquete de casa subido: $VERSION ($((BYTES / 1048576)) MB)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-rm -rf "$TRABAJO"
+# En el flujo, el paso siguiente hace con este mismo paquete la copia cifrada de GitHub (paquete-casa-github.sh) y
+# luego borra la carpeta.
+rm -f "$TRABAJO/excluir" "$TRABAJO/lista"
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "carpeta=$TRABAJO" >> "$GITHUB_OUTPUT"
+else
+  rm -rf "$TRABAJO"
+fi
