@@ -280,6 +280,7 @@ espera el último y los intermedios salen como cancelados.
    - Decide qué redes reconstruir (sección 4.2) y baja las bases de producción.
    - Reconstruye Bizkaibus (`build-database.php --network=bus`) y las demás. Si falla una obligatoria
      (`gtfs.required`), para y producción sigue como estaba. Si falla una opcional, va la de ayer y queda un aviso.
+     Una red sin ningún viaje en los próximos 14 días (un GTFS vacío pero válido) cuenta como fallida.
    - Comprueba que todas las bases existen y no están vacías.
    - Rehace los sitemaps (`build-sitemap.php --save-state`), el mapa de la red (`build-network-map.php`) y los
      horarios sin conexión (`build-offline-data.php`).
@@ -293,7 +294,7 @@ espera el último y los intermedios salen como cancelados.
    - Despliega en Vercel y comprueba producción (secciones 4.4 y 4.5).
    - Sube el paquete de casa a R2 (sección 4.6).
    - Guarda las releases, sube el commit del bot, avisa a IndexNow, vigila el directo, limpia Vercel, resume el
-     horario publicado y avisa al dueño (sección 4.8).
+     horario publicado, mira el certificado de Vercel para `www` y avisa al dueño (sección 4.8).
 
 Variables fijas en el propio fichero: `REDES_RESERVADAS: villavesas` (decisión del dueño: esas redes no van a las
 releases públicas ni al planificador, pero siguen en la app), y los mapas de OpenStreetMap (`OSM_ORIGEN`,
@@ -337,8 +338,9 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/rebui
 | «Check rebuilt data before deploying» | las bases nuevas rompen las pruebas unitarias, la integridad o el contrato de la API | intacta | leer qué prueba falla: casi siempre un cambio en los datos del operador. Arreglar con un PR |
 | «Planificador al despliegue» | no hay planificador ni de hoy ni de ayer | intacta | revisar los pasos del planificador y la release `planificador` |
 | «Install Vercel CLI» o «Deploy freshly rebuilt database to production» | npm, Vercel, el token o el lanzador (`vercel-launcher.py`: «No hay funciones») | sigue el despliegue anterior | revisar `VERCEL_TOKEN` y el proyecto ([CUENTAS.md](CUENTAS.md)); relanzar |
-| «Comprobar producción» | `/api/lines` no da 200 en un minuto | Vercel tiene el despliegue nuevo; casa **no** se ha actualizado; la limpieza no ha corrido | «Check production» y, si Vercel sirve `www`, «Rollback production» (sección 5) |
-| «Horario publicado de cada red» | una red obligatoria se queda sin horario en pocos días, una conservada caduca o un respaldo es viejo | **desplegada** (es el penúltimo paso) | leer la tabla del resumen; [DATOS.md](DATOS.md) |
+| «Comprobar producción» | Vercel no da 200 en `/api/lines` en un minuto, o da 200 sin `x-vercel-id` (`VERCEL_DESTINO` ya no es Vercel) | Vercel tiene el despliegue nuevo; casa **no** se ha actualizado; la limpieza no ha corrido | «Check production» y, si Vercel sirve `www`, «Rollback production» (sección 5). Sin `x-vercel-id`, poner en `VERCEL_DESTINO` el destino de Vercel para `www` (sección 4.5) |
+| «Horario publicado de cada red» | una red obligatoria se queda sin horario en pocos días, una conservada caduca o un respaldo es viejo | **desplegada** (va casi al final) | leer la tabla del resumen; [DATOS.md](DATOS.md) |
+| «Certificado de Vercel para www» | al certificado que sirve Vercel para `www` le quedan menos de 25 días, o no se puede leer | **desplegada** (va casi al final) | [CASA.md](CASA.md), sección del certificado de Vercel |
 
 - Lo demás solo avisa (`::warning::` y la incidencia «Avisos de la reconstrucción diaria»): el planificador de ayer
   porque el nuevo no pasa las consultas fijas, un planificador desplegado de hace 3 días o más, la tabla de andar de
@@ -462,7 +464,7 @@ notificaciones, lo que no se debe publicar y la API.
    `canonical`, JSON-LD y que el `<noscript>` no empiece con el aviso de JavaScript. Los títulos de las apps,
    distintos.
 4. `/api/status?red=bus` con el feed de Bizkaibus bien y `/api/push/key` con clave pública. Imprime la cabecera
-   `x-vercel-id` de `/api/nearby` (dónde corre el servidor en Vercel).
+   `x-vercel-id` de `/api/nearby` (dónde corre el servidor en Vercel) o, si no viene, «casa (sin x-vercel-id)».
 5. El directo de cada red con `.github/scripts/live-health.py`.
 6. 404 en una parada que no existe y en lo privado (`/data/bizkaibus.sqlite`, `/scripts/build-database.php`, el motor,
    `/api/Networks/bus.php`).
@@ -484,9 +486,9 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/check
 
 **Si falla.** Cada paso escribe en `::error::` la URL y lo que esperaba. Las paradas y líneas están fijas en el
 fichero: si una deja de existir en los datos de Bizkaibus, el paso falla aunque todo vaya bien. «Sin clave de
-notificaciones» señala el almacén (Upstash en Vercel, el Redis de casa y SRH en casa) o sus variables, en
-Vercel o en el `.env` de casa
-([CUENTAS.md](CUENTAS.md)). Volver a lanzarlo es seguro: solo lee.
+notificaciones» nombra el almacén de quien ha respondido: con `x-vercel-id`, Upstash o sus variables en Vercel; sin
+ella, el Redis de casa y SRH o sus variables en el `.env` de casa ([CUENTAS.md](CUENTAS.md)). Volver a lanzarlo es
+seguro: solo lee.
 
 ### 3.6 «Vigilar el directo» (`live-health.yml`)
 
@@ -689,7 +691,9 @@ reintentan.
 
 ### 4.3 Las puertas antes de desplegar
 
-- Una red obligatoria que no se construye para el flujo. Una opcional va con la base de ayer.
+- Una red obligatoria que no se construye para el flujo. Una opcional va con la base de ayer. No se construye
+  tampoco la que sale sin ningún viaje en los próximos 14 días: así un GTFS vacío de una opcional no para todo en
+  `data-integrity.php`.
 - Todas las bases tienen que existir y no estar vacías.
 - `php tests/unit-test.php`, `php tests/data-integrity.php` y `python3 tests/api-contract.py` con las bases nuevas y
   un servidor local. Si fallan, no se despliega y producción sigue con el último despliegue bueno.
@@ -726,18 +730,29 @@ prueba»; `.github/scripts/vercel-list.py` y `.github/scripts/vercel-cleanup.py`
 
 ### 4.5 Las comprobaciones después de desplegar
 
-- «Comprobar producción»: `<url de site.php>/api/lines` tiene que dar 200 en, como mucho, 6 intentos de 10 s. Si no,
-  el flujo falla aquí: no llega a la limpieza (el despliegue anterior sigue en Vercel para «Rollback production») ni
-  al paquete de casa.
+- «Comprobar producción»: `<url de site.php>/api/lines` tiene que dar 200 con la cabecera `x-vercel-id` en, como
+  mucho, 6 intentos de 10 s. Un 200 sin ella falla en el acto («Responde sin x-vercel-id»): ese destino ya no es
+  Vercel. Si no, el flujo falla aquí: no llega a la limpieza (el despliegue anterior sigue en Vercel para «Rollback
+  production») ni al paquete de casa.
 - «Comprobar el planificador en producción»: `/planificador/pantallas/engine.js`,
   `/planificador/build/data/manifest.json` y `/planificador/dist/bideplan.wasm` con 200. Si no, solo avisa.
 - «Comprobar que no se publica nada privado»: `.github/scripts/comprobar-privado.sh` prueba una lista de rutas
   privadas (código, bases, motor, `vercel.json`…). Lo que se sirva sale como `::error::` y en la incidencia de avisos,
   pero el paso no se pone en rojo.
 
-Las tres usan la `url` de `bideplus/api/Config/site.php`, `https://www.bideplus.eus`. Cuando `www` apunta a casa,
-comprueban casa (que aún tiene la versión anterior, porque tarda hasta 5 minutos en ponerla), no el despliegue de
-Vercel recién hecho. Ver la sección 11.
+Las tres piden la `url` de `bideplus/api/Config/site.php` (`https://www.bideplus.eus`) con su nombre, para que Vercel
+sirva el dominio de producción, pero conectan con Vercel: `curl --connect-to www.bideplus.eus:443:$VERCEL_DESTINO:443`
+(`CONECTAR_VERCEL`, que deja «Comprobar producción» para las otras dos). Así miran el despliegue recién hecho aunque
+`www` apunte a casa, que aún tiene la versión anterior. `VERCEL_DESTINO` (`f1b49ffefd2929f8.vercel-dns-017.com`, en
+el `env` del trabajo y en `rollback-production.yml`) es el destino de Vercel para `www` de
+[EMERGENCIAS.md](../infra/serverplusa/EMERGENCIAS.md) y `bin/cambio.sh`: si Vercel lo cambia, hay que cambiarlo en los
+tres sitios.
+
+Casi al final, aunque algo haya fallado, «Certificado de Vercel para www» lee con `openssl s_client` (el mismo
+destino y `-servername www.bideplus.eus`) el certificado que sirve Vercel para `www` y pone en el resumen cuándo
+caduca. Con `www` en casa, Vercel lo renueva con un reto HTTP que le llega por casa; si deja de renovarse (le quedan
+menos de 25 días, y Vercel lo renueva 30 días antes) o no se puede leer, sale en rojo y deja un aviso en la
+incidencia: [CASA.md](CASA.md), sección del certificado de Vercel.
 
 ### 4.6 El paquete de casa
 
@@ -827,7 +842,9 @@ En este orden, todo en `rebuild-schedule.yml`:
 7. **Horario publicado de cada red** (`bideplus/scripts/published-schedule.php`): la tabla del resumen. Sale en rojo
    si una red obligatoria se queda sin horario en pocos días, si una base conservada está a punto de caducar o si un
    respaldo es demasiado viejo.
-8. **Avisar al dueño** (siempre, aunque algo haya fallado): si hubo avisos, un comentario en la incidencia abierta
+8. **Certificado de Vercel para `www`** (aunque algo haya fallado): los días que le quedan, en el resumen; en rojo y
+   en la incidencia si son menos de 25 (sección 4.5).
+9. **Avisar al dueño** (siempre, aunque algo haya fallado): si hubo avisos, un comentario en la incidencia abierta
    «Avisos de la reconstrucción diaria», o la crea. GitHub no avisa de los `::warning::`; la incidencia sí.
 
 ### 4.9 Qué cambios no despliegan nada
@@ -860,8 +877,9 @@ pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
    (`/v6/deployments?projectId=…&target=production&state=READY&limit=5`) y toma el segundo. Si no hay segundo, falla
    con «No hay un despliegue anterior al que volver».
 4. `vercel rollback https://<ese despliegue> --timeout 5m`.
-5. Comprueba que `<url de site.php>/api/lines` da 200 en, como mucho, 12 intentos de 10 s. Si no, falla con
-   «Producción sigue sin responder tras el rollback».
+5. Comprueba en Vercel (`--connect-to` a `VERCEL_DESTINO`, como en la sección 4.5) que `<url de site.php>/api/lines`
+   da 200 en, como mucho, 12 intentos de 10 s, aunque `www` apunte a casa. Si no, falla con «Vercel sigue sin
+   responder tras el rollback».
 
 Límites:
 
@@ -869,7 +887,6 @@ Límites:
   el mismo «segundo». Para ir más atrás hay que hacerlo en el panel de Vercel; el repo no lo cubre.
 - La limpieza deja el último despliegue de producción y los 2 anteriores, más los que tienen alias. Si el despliegue
   malo falló en «Comprobar producción», la limpieza no corrió y hay más donde elegir.
-- La comprobación del paso 5 usa `www`: si `www` apunta a casa, comprueba casa, no Vercel.
 - El repo no dice si el siguiente despliegue de producción (la noche) vuelve a coger el dominio en Vercel después de
   un rollback. Compruébalo en el panel de Vercel tras la noche siguiente.
 
@@ -1256,11 +1273,10 @@ El detalle de cada prueba y qué ampliar según lo que añadas: [bideplus/tests/
 
 Lo que se ve en el código y conviene tener presente:
 
-1. **Las comprobaciones de después del despliegue miran `www`.** «Comprobar producción», «Comprobar el planificador en
-   producción», «Comprobar que no se publica nada privado» y «Vigilar el directo» de `rebuild-schedule.yml`, y la
-   comprobación de `rollback-production.yml`, usan la `url` de `site.php`. Con `www` en casa comprueban casa (con la
-   versión anterior), no el despliegue de Vercel recién hecho. El paquete de casa se sube «con producción
-   comprobada», pero lo comprobado es casa.
+1. **El destino de Vercel está copiado.** Las comprobaciones de después de desplegar y la del rollback conectan con
+   `VERCEL_DESTINO`, escrito a mano en `rebuild-schedule.yml` y `rollback-production.yml` (y en `bin/cambio.sh`). Si
+   Vercel lo cambia, «Comprobar producción» falla con «Responde sin x-vercel-id» o sin respuesta. «Vigilar el directo»
+   sigue mirando `www` (lo sirva quien lo sirva): el directo y el cron son de quien sirve `www`.
 2. **«Rebuild schedule data» no comprueba la rama.** Lanzado a mano desde otra rama, la despliega en producción y en
    casa.
 3. **Un re-run repite el commit viejo.** Volver a lanzar una ejecución antigua de «Rebuild schedule data» despliega
@@ -1282,10 +1298,8 @@ Lo que se ve en el código y conviene tener presente:
     enteras o solo para lo estático.
 12. **El flujo de GasolineraPlus apunta a una carpeta que no está.** `rebuild-schedule-gasolinera.yml` usa
     `gasolinera+/`, que no existe en el árbol actual.
-13. **«Check production» habla de Vercel.** Imprime `x-vercel-cache` y `x-vercel-id`, que casa no manda, y su error de
-    notificaciones dice «falta Upstash o sus variables en Vercel» aunque esté mirando casa.
-14. **El aviso general no tiene francés.** `aviso.yml` solo pide castellano, euskera e inglés; en francés sale el
+13. **El aviso general no tiene francés.** `aviso.yml` solo pide castellano, euskera e inglés; en francés sale el
     castellano.
-15. **Lo que no consta en el repo:** la configuración de GitHub (protección de `master`, tipos de merge), la del
+14. **Lo que no consta en el repo:** la configuración de GitHub (protección de `master`, tipos de merge), la del
     cron externo (horas, caducidad del token), cuánto tarda de normal cada flujo y qué hace Vercel con el dominio en
     el despliegue siguiente a un rollback.

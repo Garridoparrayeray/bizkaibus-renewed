@@ -496,6 +496,10 @@ $aFetched = Build\Holidays::forNetwork('prueba', ['calendar' => 'prueba', 'terri
 }, $aHolidayConfig);
 array_map('unlink', glob(sys_get_temp_dir() . '/bizkaibusplus_holidays_prueba_*.json'));
 $Expect('calendario laboral: se baja año a año; el que no está sale del respaldo (aquí, sin redes: ninguno)', $aFetched === ['2026-12-08']);
+// Una red de respaldo que ya no está en api/Networks no cuenta: no se leen los festivos de otra en su lugar.
+$aGoneFallback = Build\Holidays::forNetwork('prueba', ['calendar' => 'prueba', 'territory' => 'Gipuzkoa', 'municipality' => null,
+    'fallback' => ['networks' => ['red-retirada'], 'quorum' => 1]], '2026-11-14', fn(string $sUrl) => null, $aHolidayConfig);
+$Expect('festivos de respaldo: una red que no existe no cuenta', $aGoneFallback === []);
 $Target = fn() => $CalendarDb(':memory:', ['lv' => [31, 10], 'd' => [64, 4], 'todos' => [127, 1]], []);
 $Silent = $Target();
 $iApplied = Calendars::applyHolidays($Silent, ['2026-12-08'], '2027-02-08', false);
@@ -658,6 +662,55 @@ try {
 $Expect('CSV: una fila descuadrada entre 2.000 de trips.txt no para la construcción (aviso y fuera)', $sCsvError === '' && $iManyTrips === 2000, $sCsvError);
 $CsvZip->close();
 unlink($sCsvZip);
+
+// build-database.php escribe al lado de la base y solo la sustituye si acaba bien: si se para, la de antes sigue y no
+// queda nada a medias. Con una red sin festivos (no baja el calendario laboral) y un GTFS de una línea que va a diario.
+$sBuildNetwork = array_key_first(array_filter(Core\Networks::all(), fn(array $aNetwork) => $aNetwork['gtfs']['stops'] === 'generic'
+    && empty($aNetwork['gtfs']['holidays']) && empty($aNetwork['gtfs']['keep_stops'])));
+$sBuildTarget = sys_get_temp_dir() . '/bide-destino-' . getmypid() . '.sqlite';
+$aBuildGtfs = [
+    'agency.txt' => "agency_id,agency_name,agency_url,agency_timezone\nA,Prueba,https://example.org,Europe/Madrid\n",
+    'routes.txt' => "route_id,agency_id,route_short_name,route_long_name,route_type\nR1,A,1,Uno,3\n",
+    'stops.txt' => "stop_id,stop_name,stop_lat,stop_lon\nS1,Una,43.26,-2.93\nS2,Otra,43.27,-2.94\n",
+    'trips.txt' => "route_id,service_id,trip_id\nR1,C1,T1\n",
+    'stop_times.txt' => "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,08:00:00,08:00:00,S1,1\nT1,08:10:00,08:10:00,S2,2\n",
+    'calendar.txt' => "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nC1,1,1,1,1,1,1,1,"
+        . date('Ymd', strtotime('-1 day')) . ',' . date('Ymd', strtotime('+1 year')) . "\n",
+];
+// [código de salida, lo que hay en el destino, lo que queda al lado]
+$BuildFrom = function (array $aFiles) use ($sBuildNetwork, $sBuildTarget): array {
+    $sZip = sys_get_temp_dir() . '/bide-gtfs-' . getmypid() . '.zip';
+    $Zip = new ZipArchive();
+    $Zip->open($sZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    foreach ($aFiles as $sName => $sBody) {
+        $Zip->addFromString($sName, $sBody);
+    }
+    $Zip->close();
+    file_put_contents($sBuildTarget, 'la de antes');
+    $aOutput = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/../scripts/build-database.php') . ' --skip-geocode'
+        . ' --network=' . escapeshellarg($sBuildNetwork) . ' --source=' . escapeshellarg($sZip)
+        . ' --output=' . escapeshellarg($sBuildTarget) . ' 2>&1', $aOutput, $iCode);
+    unlink($sZip);
+    $aBuilt = [$iCode, file_get_contents($sBuildTarget), glob($sBuildTarget . '.*')];
+    unlink($sBuildTarget);
+    return $aBuilt;
+};
+[$iCode, $sTarget, $aLeft] = $BuildFrom(['stop_times.txt' => $aBuildGtfs['stop_times.txt'] . "T1,08:20:00,08:20:00,S1,3,sobra\n"] + $aBuildGtfs);
+$Expect('construcción que se para a medias: la base de antes sigue y no queda nada al lado', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
+[$iCode, $sTarget, $aLeft] = $BuildFrom($aBuildGtfs);
+$Expect('construcción que acaba bien: sustituye a la de antes y no queda nada al lado', $iCode === 0 && str_starts_with($sTarget, 'SQLite format 3') && $aLeft === [], "salida $iCode");
+// Un GTFS válido pero vacío, o sin servicio en los próximos días, falla: en la noche, una opcional va con la de ayer.
+$aEmptyGtfs = array_map(fn(string $sBody) => explode("\n", $sBody)[0] . "\n", $aBuildGtfs);
+$aEmptyGtfs['agency.txt'] = $aBuildGtfs['agency.txt'];
+[$iCode, $sTarget, $aLeft] = $BuildFrom($aEmptyGtfs);
+$Expect('GTFS válido pero vacío: falla y la base de antes sigue', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
+$sCancelled = "service_id,date,exception_type\n";
+for ($i = 0; $i < Calendars::COMING_DAYS; $i++) {
+    $sCancelled .= 'C1,' . date('Ymd', strtotime("+$i days")) . ",2\n";
+}
+[$iCode, $sTarget, $aLeft] = $BuildFrom(['calendar_dates.txt' => $sCancelled] + $aBuildGtfs);
+$Expect('GTFS sin ningún viaje en los próximos ' . Calendars::COMING_DAYS . ' días: falla y la base de antes sigue', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
 
 if (!empty($aFailures)) {
     echo "\nRESULTADO construcción: FALLA -> " . implode('; ', $aFailures) . "\n";

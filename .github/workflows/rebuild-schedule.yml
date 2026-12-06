@@ -84,6 +84,10 @@ jobs:
       # Los que tocan el recuadro de Bizkaia, para el mapa base del mapa del viaje (.github/scripts/mapa-base.sh).
       MAPAS_FONDO: spain/euskadi spain/cantabria spain/castilla_y_leon/burgos
       MAR_ORIGEN: https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
+      # El destino de Vercel para www (infra/serverplusa/EMERGENCIAS.md, bin/cambio.sh). Las comprobaciones de después
+      # de desplegar piden www con su nombre, para que Vercel sirva el dominio de producción, pero conectan aquí: miran
+      # el despliegue nuevo aunque www apunte a casa.
+      VERCEL_DESTINO: f1b49ffefd2929f8.vercel-dns-017.com
     steps:
       - uses: actions/checkout@v4
         with:
@@ -171,9 +175,9 @@ jobs:
           # Lo que el constructor descarta del origen (paradas que faltan) va a los avisos del dueño.
           grep -h "quitados de sus viajes" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- bus: /' >> "$RUNNER_TEMP/avisos.md" || true
 
-      # Cada base se genera aparte y solo sustituye a la de ayer si termina bien y no está vacía. Si falla una
-      # obligatoria (gtfs.required), el flujo se para y producción sigue como estaba; si falla una opcional, va la
-      # de ayer.
+      # Cada base se genera aparte y solo sustituye a la de ayer si termina bien y no está vacía (build-database.php
+      # también falla si no hay ningún viaje en los próximos 14 días). Si falla una obligatoria (gtfs.required), el
+      # flujo se para y producción sigue como estaba; si falla una opcional, va la de ayer.
       - name: Rebuild the other networks
         if: steps.modo.outputs.redes != ''
         run: |
@@ -505,18 +509,36 @@ jobs:
           rm -f .vercelignore bideplus/.vercelignore
           vercel deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
 
-      # Si lo recién desplegado no responde, el flujo falla aquí y no llega a la limpieza del final: el anterior sigue
+      # Lo recién desplegado, en Vercel (VERCEL_DESTINO) y no en casa, que aún sirve la versión anterior: tiene que
+      # responder y traer x-vercel-id. Si solo responde su cortafuegos (403 con x-vercel-mitigated), aviso y sigue, para
+      # que casa reciba su paquete. Si no responde, el flujo falla aquí y no llega a la limpieza del final: el anterior sigue
       # en Vercel y «Rollback production» puede volver a él. Con el flujo en verde, la limpieza ya los ha borrado.
       - name: Comprobar producción
         run: |
           SITIO=$(php -r 'echo (require "bideplus/api/Config/site.php")["url"];')
+          # Para curl --connect-to, aquí y en los pasos siguientes.
+          CONECTAR_VERCEL="$(php -r 'echo parse_url((require "bideplus/api/Config/site.php")["url"], PHP_URL_HOST);'):443:$VERCEL_DESTINO:443"
+          echo "CONECTAR_VERCEL=$CONECTAR_VERCEL" >> "$GITHUB_ENV"
           for i in $(seq 1 6); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$SITIO/api/lines")
-            echo "producción /api/lines -> $CODE"
-            [ "$CODE" = "200" ] && exit 0
+            CABECERAS=$(curl -sS -o /dev/null -D - --connect-to "$CONECTAR_VERCEL" "$SITIO/api/lines" | tr -d '\r' || true)
+            CODE=$(awk '/^HTTP\// { sCode = $2 } END { print sCode }' <<<"$CABECERAS")
+            echo "Vercel /api/lines -> ${CODE:-sin respuesta}"
+            if [ "$CODE" = "200" ] && grep -qi '^x-vercel-id:' <<<"$CABECERAS"; then
+              exit 0
+            elif [ "$CODE" = "200" ]; then
+              echo "::error::Responde sin x-vercel-id: no es Vercel. ¿Ha cambiado su destino para www (VERCEL_DESTINO)?"
+              exit 1
+            fi
+            # Un 403 con x-vercel-mitigated es el cortafuegos de Vercel (ráfagas, anti-bots): Vercel está, pero no deja ver.
+            CORTAFUEGOS=$(grep -i '^x-vercel-mitigated:' <<<"$CABECERAS" || true)
             sleep 10
           done
-          echo "::error::Producción no responde con el despliegue nuevo"
+          if [ -n "$CORTAFUEGOS" ]; then
+            echo "::warning::Vercel responde con su cortafuegos ($CORTAFUEGOS): el despliegue nuevo queda sin comprobar"
+            echo "- Vercel responde con su cortafuegos ($CORTAFUEGOS): el despliegue nuevo queda sin comprobar" >> "$RUNNER_TEMP/avisos.md"
+            exit 0
+          fi
+          echo "::error::Vercel no responde con el despliegue nuevo"
           exit 1
 
       - name: Comprobar el planificador en producción
@@ -524,11 +546,11 @@ jobs:
         run: |
           SITIO=$(php -r 'echo (require "bideplus/api/Config/site.php")["url"];')
           for RUTA in /planificador/pantallas/engine.js /planificador/build/data/manifest.json /planificador/dist/bideplan.wasm; do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$SITIO$RUTA")
-            echo "producción $RUTA -> $CODE"
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --connect-to "$CONECTAR_VERCEL" "$SITIO$RUTA")
+            echo "Vercel $RUTA -> $CODE"
             if [ "$CODE" != "200" ]; then
-              echo "::warning::El planificador no responde en producción: $RUTA da $CODE"
-              echo "- El planificador no responde en producción: $RUTA da $CODE" >> "$RUNNER_TEMP/avisos.md"
+              echo "::warning::El planificador no responde en Vercel: $RUTA da $CODE"
+              echo "- El planificador no responde en Vercel: $RUTA da $CODE" >> "$RUNNER_TEMP/avisos.md"
             fi
           done
 
@@ -536,10 +558,10 @@ jobs:
       - name: Comprobar que no se publica nada privado
         run: |
           SITIO=$(php -r 'echo (require "bideplus/api/Config/site.php")["url"];')
-          if ! EXPUESTAS=$(bash .github/scripts/comprobar-privado.sh "$SITIO"); then
+          if ! EXPUESTAS=$(bash .github/scripts/comprobar-privado.sh "$SITIO" "$CONECTAR_VERCEL"); then
             for RUTA in $EXPUESTAS; do
-              echo "::error::Producción sirve $RUTA, que no debería ser público"
-              echo "- Producción sirve $RUTA, que no debería ser público" >> "$RUNNER_TEMP/avisos.md"
+              echo "::error::Vercel sirve $RUTA, que no debería ser público"
+              echo "- Vercel sirve $RUTA, que no debería ser público" >> "$RUNNER_TEMP/avisos.md"
             done
           fi
 
@@ -708,6 +730,27 @@ jobs:
             >> "$GITHUB_STEP_SUMMARY" || true
           CONSERVADAS="$(paste -sd, "$RUNNER_TEMP/conservadas.txt" 2>/dev/null || true)"
           php bideplus/scripts/published-schedule.php --kept="$CONSERVADAS" --summary="$GITHUB_STEP_SUMMARY"
+
+      # Con www en casa, el reto HTTP con que Vercel renueva su certificado de www le llega por casa: si deja de
+      # renovarse, caduca y pasar www a Vercel deja de funcionar. Al final y aunque algo haya fallado, para no frenar
+      # nada: sale en rojo si le quedan menos de 25 días (Vercel lo renueva 30 días antes).
+      - name: Certificado de Vercel para www
+        if: ${{ !cancelled() }}
+        run: |
+          HOST=$(php -r 'echo parse_url((require "bideplus/api/Config/site.php")["url"], PHP_URL_HOST);')
+          FIN=$(openssl s_client -connect "$VERCEL_DESTINO:443" -servername "$HOST" </dev/null 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2 || true)
+          if [ -z "$FIN" ]; then
+            echo "::error::No se ha podido leer el certificado de Vercel para $HOST ($VERCEL_DESTINO)"
+            exit 1
+          fi
+          DIAS=$(( ($(date -d "$FIN" +%s) - $(date +%s)) / 86400 ))
+          echo "### Certificado de Vercel para www: caduca el $(date -u -d "$FIN" +%F), quedan $DIAS días" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DIAS" -lt 25 ]; then
+            echo "::error::El certificado de Vercel para www caduca en $DIAS días y no se renueva: mira docs/CASA.md, sección del certificado de Vercel"
+            echo "- El certificado de Vercel para www caduca en $DIAS días y no se renueva: mira docs/CASA.md, sección del certificado de Vercel" >> "$RUNNER_TEMP/avisos.md"
+            exit 1
+          fi
+          echo "Certificado de Vercel para www: quedan $DIAS días (caduca el $FIN)"
 
       # GitHub no avisa de los ::warning::: los avisos del día van a una incidencia abierta (un comentario cada vez).
       - name: Avisar al dueño

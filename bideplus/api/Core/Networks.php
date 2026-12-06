@@ -63,9 +63,14 @@ class Networks
         return $sSlug !== null && isset(self::all()[$sSlug]);
     }
 
+    // La ficha de una red que existe; si no, error, nunca otra red en su lugar. Lo que llega de fuera (?red=) pasa antes
+    // por fromQuery(), que sí cae en la red por defecto.
     public static function get(string $sSlug): array
     {
-        return self::all()[$sSlug] ?? self::all()[self::defaultSlug()];
+        if (!self::exists($sSlug)) {
+            throw new \InvalidArgumentException("Red desconocida: «{$sSlug}»");
+        }
+        return self::all()[$sSlug];
     }
 
     // ?red=... válido, o la red por defecto.
