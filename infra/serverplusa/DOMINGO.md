@@ -12,10 +12,13 @@ si no sale bien, no sigas. Hasta el bloque 7 los usuarios siguen en Vercel y no 
 |---|---|
 | **Esta noche**, si puedes (10 min) | 1. La zona `bideplus.eus` en Cloudflare: es lo único que tarda horas en propagarse |
 | Domingo por la mañana (unas 2 h, con 46 min de espera) | 2. R2 · 3. Túnel · 4. Servidor · 5. Pruebas · 6. Caché, tokens y vigilancia |
-| Domingo a las 17:00 | 7. El cambio de `www` a casa, el vigía y una hora mirando |
-| Domingo a las 18:30 | 8. Redis en casa en vez de Upstash |
-| Domingo a las 21:00 | 9. El repaso de la noche |
+| Domingo, en cuanto acaben los bloqueos del fútbol (hacia las 00:15) | 7. El cambio de `www` a casa y el vigía |
+| Justo después del cambio | 9. El repaso |
 | Lunes a las 7:00 | 10. Mirar la primera hora fuerte |
+| Un día entre semana sin partidos, con el cambio ya estable | 8. Redis en casa en vez de Upstash |
+
+El cambio iba a las 17:00 y el Redis a las 18:30. Se movieron el domingo a las 16:30: ya había bloqueos del fútbol y,
+desde Euskaltel, el vigía no veía los de los demás operadores (bloque 7).
 
 ## 1. Cloudflare: la zona bideplus.eus (esta noche: 10 min + lo que tarde el cambio de servidores DNS)
 
@@ -209,16 +212,18 @@ Comprobación: `sudo ./bin/check-env.sh https://www.bideplus.eus` sigue en «RES
 `CF_PURGE_TOKEN` y `CF_CAMBIO_TOKEN` puestos, y `sudo ./bin/smoke.sh https://casa.bideplus.eus` dice «Cloudflare
 guarda la API».
 
-## 7. El cambio (domingo, 17:00)
+## 7. El cambio (cuando acaben los bloqueos del fútbol)
 
-A una hora tranquila y con una hora por delante para mirar.
+A una hora tranquila, fuera de una franja de bloqueos y con tiempo por delante para mirar.
 
-**Ojo con el fútbol.** Los días de LaLiga los operadores españoles (Movistar, Orange, Vodafone, MásMóvil, DIGI)
-bloquean IPs de Cloudflare por orden judicial, desde el primer partido hasta el último. El sábado 5 bloquearon de
-18:50 a 00:14 las de R2, y el 10 de octubre las de gasolineraplus.app. Si cae la IP de `bideplus.eus`, nadie en
-España llega a casa por Cloudflare. Antes del cambio mira [hayahora.futbol](https://hayahora.futbol/): con una IP de
-la zona bloqueada, `cambio.sh casa` no cambia nada (casa no le responde por Cloudflare). Para los partidos de después
-está el vigía (paso 4).
+**Ojo con el fútbol.** Los días de partido los operadores españoles (Movistar, Orange, Vodafone, MásMóvil, DIGI)
+bloquean IPs de Cloudflare por orden judicial (LaLiga), desde el primer partido hasta el último: en el último mes, los
+sábados de 18:10 a 00:20, los domingos desde las 13:40 o las 15:50 hasta las 00:15, y algún miércoles. El sábado 5
+bloquearon las de R2, y el 10 de octubre las de gasolineraplus.app. Si cae la IP de `bideplus.eus`, quien use ese
+operador no llega a casa por Cloudflare. **No todos bloquean la misma lista**: el domingo 6 a las 16:25, DIGI y
+Vodafone tenían 55 IPs de Cloudflare bloqueadas, Orange 47, Movistar 28 y MásMóvil ninguna, y el servidor va por
+Euskaltel (grupo MásMóvil). Haz el cambio cuando [hayahora.futbol](https://hayahora.futbol/) no tenga ninguna IP
+bloqueada: en plena franja, el vigía (paso 4) devolvería `www` a Vercel en su siguiente pasada.
 
 1. Antes, todo bien:
 
@@ -248,10 +253,14 @@ está el vigía (paso 4).
      `https://www.bideplus.eus/api/live/record` (con www).
    - `sudo docker stats --no-stream`: CPU y memoria del portátil.
    - La app en el móvil (con los datos, no el Wi-Fi de casa) y un aviso de llegada de prueba.
-4. **El vigía**, en cuanto el cambio esté bien. Cada 2 minutos prueba casa por Cloudflare desde el portátil, como la
-   gente. Si falla dos veces seguidas (un bloqueo del fútbol, una caída de Cloudflare o del túnel), devuelve `www` a
-   Vercel. Cuando casa responde 30 minutos seguidos, la trae de vuelta (con Redis en casa, antes suma lo que llegó a
-   Upstash). Solo deshace lo que hizo él: si `www` está en Vercel porque lo pusiste tú, no la toca.
+4. **El vigía**, en cuanto el cambio esté bien. Cada 2 minutos mira dos cosas: si casa responde por Cloudflare desde
+   el portátil (una caída de Cloudflare o del túnel, o un bloqueo de Euskaltel) y los bloqueos de los cinco operadores
+   grandes según hayahora.futbol. Con `VIGIA_FUTBOL=franja` en `.env` (lo que hace si no pones nada), `www` va a Vercel
+   mientras haya un bloqueo en marcha en cualquier operador, bloqueen o no la nuestra; con `ip`, solo si las IPs de
+   `bideplus.eus` salen bloqueadas (menos horas en Vercel, pero hayahora solo mide las IPs que ya conoce y puede tardar
+   horas en ver una nueva). Si casa falla dos veces seguidas, también a Vercel. Cuando todo está bien 30 minutos
+   seguidos, la trae de vuelta (con Redis en casa, antes suma lo que llegó a Upstash). Solo deshace lo que hizo él: si
+   `www` está en Vercel porque lo pusiste tú, no la toca.
 
    ```bash
    sudo cp systemd/bideplus-vigia.* /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bideplus-vigia.timer
@@ -261,9 +270,9 @@ está el vigía (paso 4).
    sudo ./bin/vigia.sh estado
    ```
 
-   Tiene que decir «va a CASA» y «casa responde por Cloudflare desde aquí». Para que te avise al salir y al volver,
-   otro check en healthchecks.io (periodo 2 minutos, margen 10) con su URL en `.env` como `VIGIA_PING_URL`. Solo ve
-   los bloqueos de tu operador; los cinco grandes bloquean la misma lista a la vez.
+   Tiene que decir «va a CASA», «casa responde por Cloudflare desde aquí» y, en la línea del fútbol, «nada que nos
+   afecte». Para que te avise al salir y al volver, otro check en healthchecks.io (periodo 2 minutos, margen 10) con
+   su URL en `.env` como `VIGIA_PING_URL`.
 5. Si algo va mal:
 
    ```bash
@@ -276,7 +285,7 @@ Los flujos de GitHub que comprueban producción («Comprobar producción», «Vi
 comprobar casa y sirven también de vigilancia. Si empiezan a fallar con 403 justo después del cambio, es Cloudflare
 frenándolos: mira Security › Events.
 
-## 8. Redis en casa en vez de Upstash (domingo, 18:30, con el cambio ya estable)
+## 8. Redis en casa en vez de Upstash (un día entre semana sin partidos, con el cambio ya estable)
 
 Ver README.md, «Fase 2». El orden importa: primero copiar, luego cambiar la app y luego copiar otra vez lo escrito
 entre medias.
@@ -325,7 +334,9 @@ entre medias.
 Para volver a Upstash (sin tocar el DNS): `sudo docker compose run --rm almacen reserva` (lo nuevo de casa a Upstash),
 `STORE_URL` y `STORE_TOKEN` otra vez con los de Upstash en `.env`, y `sudo docker compose up -d app`.
 
-## 9. El repaso de la noche (domingo, 21:00)
+## 9. El repaso (después del cambio)
+
+Sin el bloque 8 todavía, sáltate la copia de Upstash: son tres temporizadores (despliegue, copia y vigía).
 
 ```bash
 cd /srv/infra/bideplus && sudo docker compose run --rm almacen copiar
@@ -383,9 +394,10 @@ Vuelve a la anterior y el temporizador no vuelve a poner la mala. Con la siguien
 
 ## Lo que cambia sin que lo vean los usuarios
 
-- **Los bloqueos del fútbol.** En Vercel BidePlus no los sufre; por Cloudflare puede caer en uno. El vigía lo devuelve
-  a Vercel en unos 4 minutos (más lo que tarden en caducar las respuestas DNS, 5 como mucho), así que como mucho se
-  nota un rato corto.
+- **Los bloqueos del fútbol.** En Vercel BidePlus no los sufre; por Cloudflare puede caer en uno. Con el vigía en
+  `franja`, durante cada franja de partidos (el sábado por la tarde, el domingo por la tarde y la noche, algún
+  miércoles) `www` está en Vercel, y vuelve a casa 30 minutos después de que acabe. No se nota: las dos sirven lo
+  mismo. Lo que sí cuenta es el uso de Vercel de esas horas; con `ip` serían menos, con algo más de riesgo.
 
 - **Las estadísticas de Vercel** (Vercel Web Analytics) dejan de contar desde el cambio: su script solo existe en
   Vercel. La alternativa gratis y sin cookies es Cloudflare Web Analytics; necesita un cambio pequeño en la app (su
