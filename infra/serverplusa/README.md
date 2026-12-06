@@ -13,13 +13,15 @@ visitante ──> Cloudflare (DNS, HTTPS, caché) ──túnel──> cloudflare
 
 GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega en Vercel (reserva)
                                                              └──> paquete al bucket privado de R2 ──> casa lo pone
+                                                                  (y cifrado a la release «casa»: si R2 no responde)
 ```
 
 - **Nada se construye en casa.** La reconstrucción sigue en GitHub (gratis, repo público, con sus claves). El
   despliegue de la noche, una vez comprobado en Vercel, empaqueta exactamente lo mismo
   (`.github/scripts/paquete-casa.sh`) y lo sube a un bucket **privado** de R2: lleva el motor (privado) y Villavesas,
-  así que nunca va a una release pública. Cada 5 minutos `bin/deploy.sh` mira si hay versión nueva, la baja, comprueba
-  su huella, la pone y pasa las pruebas de humo; si no las pasa, vuelve sola a la anterior.
+  así que a una release pública solo va cifrado con age para la clave del servidor (la release «casa», la segunda vía
+  para cuando los bloqueos del fútbol tiran R2). Cada 5 minutos `bin/deploy.sh` mira si hay versión nueva, la baja,
+  comprueba su huella, la pone y pasa las pruebas de humo; si no las pasa, vuelve sola a la anterior.
 - **Las rutas salen de `vercel.json`.** `bideplus/scripts/build-nginx-conf.php` traduce sus rutas y cabeceras a nginx
   con cada versión, así que casa y Vercel sirven lo mismo (probado: las 33 rutas de `smoke.sh paridad` dan el mismo
   código que producción). Si un día `vercel.json` trae algo que no sabe traducir, falla en las pruebas del PR
@@ -45,7 +47,7 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 | `bideplus/.env.example` | los nombres de las claves, sin valores; el `.env` de verdad solo vive en el servidor |
 | `bideplus/nginx/` | lo propio del servidor (IP real, gzip, bloqueos); las rutas vienen con cada versión |
 | `bideplus/php/` | PHP 8.3 (el de las pruebas) con OPcache y los procesos ajustados a feeds lentos |
-| `bideplus/bin/deploy.sh` | poner versiones, `estado`, `atras` (vuelve a la anterior y la retiene), `reanudar` |
+| `bideplus/bin/deploy.sh` | poner versiones (de R2 o, si no responde, de la copia cifrada de GitHub), `estado`, `atras` (vuelve a la anterior y la retiene), `reanudar` |
 | `bideplus/bin/smoke.sh` | pruebas de humo, y `paridad` para comparar casa con Vercel (pedido directamente) ruta a ruta y ver su certificado |
 | `bideplus/bin/cambio.sh` | el cambio de `www` entre Vercel y casa, de ida y de vuelta, sin borrar el registro (sin hueco) |
 | `bideplus/bin/vigia.sh` | cada 2 minutos (`bideplus-vigia.timer`): si casa no responde por Cloudflare (caídas) o hay bloqueos del fútbol en algún operador (según hayahora.futbol), `www` a Vercel, y de vuelta cuando pasan |

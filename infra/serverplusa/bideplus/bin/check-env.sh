@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Comprueba la configuración de casa sin enseñar ningún valor secreto: qué variables de .env están puestas y si la app
 # usa las mismas claves que Vercel. Uso: check-env.sh [dirección de Vercel]. Por defecto, www pedido directamente a
-# Vercel (el destino CNAME de cambio.sh), aunque su DNS vaya a casa.
+# Vercel (el destino CNAME de cambio.sh), aunque su DNS vaya a casa. También mira la clave de age de la segunda vía del
+# despliegue (si está y con permisos 600; nunca su contenido).
 #
 # Lo importante es la clave VAPID: si casa usara otra, todas las suscripciones a avisos dejarían de funcionar.
 set -uo pipefail
@@ -39,6 +40,7 @@ linea VAPID_PUBLIC_KEY no 'notificaciones push: la MISMA que en Vercel (vacía s
 linea VAPID_PRIVATE_KEY no 'notificaciones push: la MISMA que en Vercel (vacía si allí no está: va en el almacén)'
 linea BIDE_CRON_SECRET si 'el cron de cada minuto (/api/live/record): la MISMA que en Vercel'
 linea R2_REMOTO si 'remoto de rclone y bucket de las versiones (p. ej. r2casa:bideplus-casa)'
+linea CASA_AGE_IDENTITY no 'clave de age de la segunda vía (vacía: casa-age.key junto a .env)'
 linea CF_ZONE_ID no 'para vaciar la caché de Cloudflare al desplegar'
 linea CF_PURGE_TOKEN no 'ídem (permiso «Cache Purge» de la zona bideplus.eus)'
 linea CF_CAMBIO_TOKEN no 'el cambio de www (bin/cambio.sh): «DNS › Edit» de la zona y «Cloudflare Tunnel › Edit»'
@@ -54,6 +56,24 @@ linea UPSTASH_URL no 'fase 2: Upstash, solo para la copia de reserva'
 linea UPSTASH_TOKEN no 'fase 2: su token'
 linea REDIS_REST_TOKEN no 'fase 2: token de SRH (y STORE_TOKEN igual)'
 linea RESERVA_PING_URL no 'fase 2: healthchecks.io de la reserva a Upstash (bin/reserva.sh)'
+
+# La segunda vía del despliegue (la copia cifrada de GitHub, si R2 no responde): la clave privada de age del servidor,
+# donde la busca deploy.sh. Solo si está y sus permisos.
+IDENTIDAD=${CASA_AGE_IDENTITY:-$(sed -n 's/^CASA_AGE_IDENTITY=//p' "$INFRA/.env" | tail -n 1 | tr -d '"'"'")}
+IDENTIDAD=${IDENTIDAD:-$INFRA/casa-age.key}
+echo
+echo "La segunda vía del despliegue (GitHub, si R2 no responde):"
+if [ ! -f "$IDENTIDAD" ]; then
+  echo "  (sin) no está la clave de age $IDENTIDAD: si R2 no responde, no llegan versiones (CASA.md, sección 4)"
+elif [ "$(stat -c %a "$IDENTIDAD")" != 600 ]; then
+  echo "  MAL   la clave $IDENTIDAD tiene permisos $(stat -c %a "$IDENTIDAD") y tienen que ser 600 (chmod 600 $IDENTIDAD)"
+  FALLOS=1
+elif ! command -v age >/dev/null; then
+  echo "  MAL   la clave $IDENTIDAD está, pero falta age (apt install -y age)"
+  FALLOS=1
+else
+  echo "  bien  la clave $IDENTIDAD está, con permisos 600"
+fi
 
 # www pedido a la máquina de Vercel, salvo que se dé otra dirección.
 DIRECTO=()

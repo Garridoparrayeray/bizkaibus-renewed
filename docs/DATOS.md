@@ -33,7 +33,7 @@ aprende del directo vive en releases de GitHub y en el repositorio privado del m
 | Recalibrado | Ritmos, tramos y desfases aprendidos | `engine/*/data/*.json` del repositorio privado del motor | «Ritmo de los buses (k)», a las 04:00 UTC | En el repo privado |
 | Capturas en bruto | El directo grabado por horas | Releases `capturas-*` del repositorio del motor | «Ritmo de los buses (k)» | No |
 | Almacén | Suscripciones, alertas, límites, registro del cron | Redis en casa (por SRH); Upstash para Vercel | La app | No |
-| Paquete de casa | La versión entera para el servidor de casa | Bucket privado de Cloudflare R2 | `.github/scripts/paquete-casa.sh` | No |
+| Paquete de casa | La versión entera para el servidor de casa | Bucket privado de Cloudflare R2; cifrado con age, release `casa` | `.github/scripts/paquete-casa.sh`, `.github/scripts/paquete-casa-github.sh` | No |
 | Historial de casa | Capturas, avisos, GTFS y acumulados | `/srv/data/bideplus-historial` en el servidor | Trabajos de casa (apagados) | No |
 
 Qué no va a git lo dice `bideplus/.gitignore`:
@@ -753,7 +753,9 @@ pendientes, los límites de peticiones y el registro del cron.
 bucket es privado) como `<fecha>-<sha7>.tar.zst` y `latest.json`. Lo sube a `releases/` del bucket y guarda 4
 (`GUARDAR_EN_R2=4`). Secretos: `R2_CASA_ENDPOINT`, `R2_CASA_ACCESS_KEY_ID`, `R2_CASA_SECRET_ACCESS_KEY` y
 `R2_CASA_BUCKET`. El nombre que usa el repo en los ejemplos es `bideplus-casa` (`infra/serverplusa/DOMINGO.md`,
-`infra/serverplusa/bideplus/.env.example`). Cómo lo recoge casa, en [CASA.md](CASA.md).
+`infra/serverplusa/bideplus/.env.example`). Justo después, `.github/scripts/paquete-casa-github.sh` cifra el mismo
+paquete con age para la clave del servidor y lo deja en la release pública `casa`, con `casa.json`: la segunda vía de
+casa cuando no llega a R2 ([FLUJOS.md](FLUJOS.md), sección 4.6). Cómo lo recoge casa, en [CASA.md](CASA.md).
 
 ## 9. Mapa base y geocaché
 
