@@ -575,7 +575,9 @@ pública de notificaciones de casa con la de otra dirección.
 4. Compara `/api/push/key` de casa (`http://127.0.0.1:8090`) con el de Vercel: sin argumento, `www` pedido
    directamente a la máquina de Vercel, como la paridad (sección 5); con una dirección, esa. «bien  la misma clave…»
    o «MAL» (casa no da clave, no se pudo leer la de Vercel, o son distintas). Enseña las 12 primeras letras de la
-   clave, que es pública.
+   clave, que es pública. Si Vercel contesta con su cortafuegos (403 con `x-vercel-mitigated`), lo dice: frena la IP
+   de casa tras una ráfaga (una paridad, varias pruebas seguidas) y suele soltarla en un rato. Espera sin lanzar nada
+   contra Vercel y repite solo `check-env.sh`; si sigue, en el panel de Vercel, Firewall, mira qué regla lo para.
 5. Enseña el código de `/api/status` en casa. Acaba en `RESULTADO: bien` (0) o `RESULTADO: FALLA` (1).
 
 La clave tiene que ser la de Vercel: con otra, todas las suscripciones a avisos dejan de funcionar. Cada variable y
@@ -1702,6 +1704,7 @@ demás).
 | el vigía deja `www` en Vercel sin fútbol | casa no responde por Cloudflare desde el servidor o el split DNS no está | sección 22, «El DNS del servidor» |
 | `smoke.sh`: «aviso Cloudflare no guarda la API» | falta la regla de caché, o las dos peticiones cayeron en máquinas distintas de Cloudflare | desde fuera, dos veces `curl -sI https://www.bideplus.eus/api/lines \| grep -i cf-cache-status`: si la segunda es `HIT`, está bien; si no, Cloudflare › Caching › Cache Rules (DOMINGO.md, bloque 6) |
 | `smoke.sh`: «MAL» en cabeceras o caché | la configuración de nginx de la versión o `nginx/` | `cat /srv/apps/bideplus/current/casa/nginx-server.conf`; sección 13 |
+| `check-env.sh` o `smoke.sh paridad`: «Vercel responde 403 con su cortafuegos» | el cortafuegos de Vercel frena la IP de casa (ráfagas de peticiones, anti-bots); no es casa | espera un rato sin lanzar nada contra Vercel y repite solo `check-env.sh`; si sigue, en Vercel › Firewall mira qué regla lo para. Las comprobaciones de GitHub siguen aunque pase |
 | `check-env.sh`: «MAL la clave de notificaciones…» o «casa no da clave» | VAPID distinta o almacén inaccesible | no sigas con ningún cambio; `curl -s http://127.0.0.1:8090/api/push/key`; revisa `VAPID_*` y `STORE_*` |
 | no aparece `/api/live/record` en el registro de `web` | el cron externo llama a otra dirección | tiene que llamar a `https://www.bideplus.eus/api/live/record` ([VIGILANCIA.md](VIGILANCIA.md), «El cron externo») |
 | va lento; `app` cerca del 400 % de CPU o de 3 GiB | tráfico | `docker stats --no-stream`; `./bin/cambio.sh vercel` y se ajusta con calma |
