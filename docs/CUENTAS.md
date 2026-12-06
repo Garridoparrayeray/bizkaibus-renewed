@@ -641,8 +641,11 @@ Bide+ mide visitas con **Vercel Web Analytics**, sin cookies: el script `/_verce
   404 en cada visita. **Mientras `www` está en casa, Vercel Web Analytics deja de contar**; solo cuenta las horas en
   que sirve Vercel (fútbol, emergencias).
 - **Cloudflare › Analytics** (de la zona): el tráfico de lo que pasa por el proxy. Está disponible ya, sin cambios.
-- **Cloudflare Web Analytics** (gratis y sin cookies) necesita un cambio pequeño en la app: su script, la CSP (en
-  `bideplus/vercel.json`, de donde sale también la de nginx) y el aviso legal. Va aparte (`DOMINGO.md`).
+- **Cloudflare Web Analytics** (gratis y sin cookies), con la inyección automática: Cloudflare mete su script en las
+  páginas HTML que pasan por su proxy, así que cuenta todas las páginas (no solo las apps) mientras `www` está en casa,
+  y nada con `www` en Vercel (DNS only). La CSP de `bideplus/vercel.json` (de donde sale también la de nginx) permite
+  su script (`static.cloudflareinsights.com`) y su envío (`cloudflareinsights.com`), y el aviso legal lo nombra. Se
+  activa en el panel de Cloudflare (Analytics & Logs › Web Analytics).
 - **Google Search Console** e **IndexNow** dan datos de búsqueda, no de visitas (sección 1).
 
 ## 14. Aviso legal, privacidad y licencias

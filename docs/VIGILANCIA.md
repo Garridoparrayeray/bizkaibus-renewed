@@ -139,13 +139,12 @@ peticiones, datos servidos, países y códigos de respuesta de todo lo que pasa 
 «visitante único» es una IP y entran también los robots. Sirve para la tendencia y para ver los picos.
 
 **Lo bueno: Cloudflare Web Analytics** (Cloudflare › Analytics & Logs › Web Analytics). Es gratis y sin cookies, y da
-páginas vistas, páginas, de dónde viene la gente, navegadores y dispositivos, como Vercel. Necesita un cambio pequeño
-en la app, que está pendiente:
-
-1. cambiar el script de Vercel por el de Cloudflare (o dejar los dos);
-2. permitir en la CSP de `bideplus/vercel.json` su script (`static.cloudflareinsights.com`) y su envío
-   (`cloudflareinsights.com`); casa saca sus cabeceras de ese mismo archivo;
-3. decirlo en el aviso legal.
+páginas vistas, páginas, de dónde viene la gente, navegadores y dispositivos, como Vercel. Va con la inyección
+automática que se activa en ese panel: Cloudflare mete su script en las páginas HTML que pasan por su proxy, así que
+cuenta todas las páginas (no solo las apps) mientras `www` está en casa, y nada cuando está en Vercel (DNS only). La
+app ya está lista: la CSP de `bideplus/vercel.json` (de la que saca casa la suya) permite su script
+(`static.cloudflareinsights.com`) y su envío (`cloudflareinsights.com`), y el aviso legal lo nombra. El script de
+Vercel se queda para las horas en que sirve Vercel.
 
 Cloudflare tiene además una API de estadísticas (GraphQL Analytics). Con ella se pueden sacar las cifras para una
 página pública, como el futuro portal de transparencia.
