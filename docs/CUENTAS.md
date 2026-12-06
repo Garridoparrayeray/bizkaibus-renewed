@@ -687,7 +687,7 @@ políticas de seguridad y accesibilidad.
 
 | Dato | Dónde | Cuánto tiempo | Fuente |
 |---|---|---|---|
-| IP del visitante | Cloudflare (proxy) y el registro de nginx en casa, con la petición completa (también la consulta), el agente y el `CF-Ray` | Registros de Docker: 3 ficheros de 10 MB por contenedor | `nginx/nginx.conf`, `docker-compose.yml` |
+| IP del visitante | Cloudflare (proxy) y el registro de nginx en casa, con la ruta pedida sin la consulta (`?…`), la respuesta, el agente y el `CF-Ray`; PHP-FPM apunta solo `/api/index.php`, con la IP interna de nginx | Registros de Docker: 3 ficheros de 10 MB por contenedor | `nginx/nginx.conf`, `docker-compose.yml` |
 | IP del visitante en Vercel | Registros y analíticas de Vercel | No consta | – |
 | Resumen de la IP (sha256, 32 caracteres) | Almacén, `bide:push:rate:` | 1 hora | `api/Services/Push.php` |
 | Suscripción push (dirección y claves del navegador) | Almacén | Mientras haya avisos activos | `api/Services/Push.php` |
@@ -695,7 +695,7 @@ políticas de seguridad y accesibilidad.
 | Avisos de incidencias y de versión nueva | Almacén | 90 días sin renovar | `IncidentAlerts.php`, `UpdateAlerts.php` |
 | A quién se mandó cada versión o aviso general (resumen de la suscripción) | Almacén | 30 días | `api/Services/Broadcast.php` |
 | Copia de las suscripciones de versiones, avisos generales e incidencias | Upstash, para Vercel | Las mismas caducidades; se copia cada 10 minutos | `infra/serverplusa/bideplus/bin/almacen.php` |
-| Ubicación de «Cerca de mí» | Va en la URL de `/api/nearby`: queda en el registro de nginx en casa; en el dispositivo, `sessionStorage` `bide-last-position` | Lo que dure el registro; la pestaña | `js/location-pref.js` |
+| Ubicación de «Cerca de mí» | Va en la URL de `/api/nearby`, pero el registro de nginx en casa guarda la ruta sin la consulta, así que no queda; en el dispositivo, `sessionStorage` `bide-last-position` | La pestaña | `js/location-pref.js` |
 | Favoritos, idioma, tema, avisos, ajustes sin conexión | `localStorage`, `IndexedDB` y la caché del *service worker*, en el dispositivo | En el dispositivo | `js/*.js`, `sw.js` |
 | Mensajes del formulario de Info | No pasan por el servidor: abre el correo del usuario (`mailto:`) | – | `js/bide-info.js` |
 | Copias de casa | `.env` y, en fase 2, el Redis (con las suscripciones), cifrados con age en Google Drive | 30 días | `bin/backup.sh` |
