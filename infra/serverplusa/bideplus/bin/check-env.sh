@@ -43,6 +43,7 @@ linea CF_PURGE_TOKEN no 'ídem (permiso «Cache Purge» de la zona bideplus.eus)
 linea CF_CAMBIO_TOKEN no 'el cambio de www (bin/cambio.sh): «DNS › Edit» de la zona y «Cloudflare Tunnel › Edit»'
 linea DEPLOY_PING_URL no 'healthchecks.io del despliegue'
 linea VIGIA_PING_URL no 'healthchecks.io del vigía (bin/vigia.sh)'
+linea VIGIA_FUTBOL no 'el vigía y el fútbol: franja (si está vacía), ip o no'
 linea BACKUP_AGE_RECIPIENT no 'copias cifradas (la misma clave pública que Plusa)'
 linea BACKUP_REMOTO no 'remoto de rclone para las copias (como Plusa)'
 linea UPSTASH_URL no 'fase 2: Upstash, solo para la copia de reserva'
