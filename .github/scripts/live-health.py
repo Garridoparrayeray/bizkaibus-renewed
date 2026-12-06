@@ -40,6 +40,9 @@ MAX_OFF_OPERATOR_SHARE = 0.15
 RETRY_SECONDS = 60
 MAX_EMPTY_HOURS = 24
 MAX_CRON_SILENCE_SECONDS = 10 * 60
+# Con www en casa, detrás de Cloudflare, la comprobación de integridad del navegador corta con un 403 (error 1010) el
+# agente por defecto de urllib («Python-urllib/3.x»): va con uno propio.
+USER_AGENT = 'BidePlus-vigilancia/1 (+https://www.bideplus.eus)'
 
 
 def today():
@@ -54,7 +57,9 @@ def night():
 
 def status(base, network, attempt=1):
     try:
-        with urllib.request.urlopen(f'{base}/api/status?red={network}&intento={attempt}', timeout=60) as response:
+        request = urllib.request.Request(f'{base}/api/status?red={network}&intento={attempt}',
+                                         headers={'User-Agent': USER_AGENT})
+        with urllib.request.urlopen(request, timeout=60) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         if error.code == 404:
