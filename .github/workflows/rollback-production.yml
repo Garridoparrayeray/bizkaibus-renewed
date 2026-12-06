@@ -39,10 +39,17 @@ jobs:
           SITIO=$(php -r 'echo (require "bideplus/api/Config/site.php")["url"];')
           CONECTAR_VERCEL="$(php -r 'echo parse_url((require "bideplus/api/Config/site.php")["url"], PHP_URL_HOST);'):443:$VERCEL_DESTINO:443"
           for i in $(seq 1 12); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' --connect-to "$CONECTAR_VERCEL" "$SITIO/api/lines")
-            echo "Vercel /api/lines -> $CODE"
+            CABECERAS=$(curl -sS -o /dev/null -D - --connect-to "$CONECTAR_VERCEL" "$SITIO/api/lines" | tr -d '\r' || true)
+            CODE=$(awk '/^HTTP\// { sCode = $2 } END { print sCode }' <<<"$CABECERAS")
+            echo "Vercel /api/lines -> ${CODE:-sin respuesta}"
             [ "$CODE" = "200" ] && exit 0
+            # Un 403 con x-vercel-mitigated es el cortafuegos de Vercel: está, pero no deja ver.
+            CORTAFUEGOS=$(grep -i '^x-vercel-mitigated:' <<<"$CABECERAS" || true)
             sleep 10
           done
+          if [ -n "$CORTAFUEGOS" ]; then
+            echo "::warning::Vercel responde con su cortafuegos ($CORTAFUEGOS): el rollback queda sin comprobar; mira la web a mano"
+            exit 0
+          fi
           echo "::error::Vercel sigue sin responder tras el rollback"
           exit 1
