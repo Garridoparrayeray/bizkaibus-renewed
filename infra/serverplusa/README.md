@@ -51,7 +51,9 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 | `bideplus/bin/check-env.sh` | qué claves faltan (sin enseñarlas) y si la clave de los avisos es la de Vercel |
 | `bideplus/bin/backup.sh` | `.env` y Redis, cifrados con age y a Google Drive, como Plusa (30 días) |
 | `bideplus/bin/almacen.php` | fase 2: copias entre el Redis de casa y Upstash |
-| `bideplus/systemd/` | temporizadores: despliegue (5 min), copia (03:45) y reserva en Upstash (fase 2, 10 min) |
+| `bideplus/docker-compose.trabajos.yml`, `bideplus/trabajos/` | desde el lunes: la captura continua de todas las redes y el recalibrado de cada noche, aparte de la web (ver abajo) |
+| `bideplus/bin/trabajos.sh` | `preparar`, `estado`, `recalibrar`, `comparar` con GitHub y `devolver` a GitHub |
+| `bideplus/systemd/` | temporizadores: despliegue (5 min), copia (03:45), reserva en Upstash (fase 2, 10 min), captura (siempre) y recalibrado (04:20) |
 | `host/cake@.service` | cola CAKE en la subida: con mucha gente bajando, la latencia no se dispara |
 
 ## Fase 2: Redis en casa en vez de Upstash
@@ -76,6 +78,136 @@ Probado aquí con un Upstash falso: la copia inicial suma sin pisar lo que casa 
 clave de los avisos sigue siendo la misma; la reserva manda 11 comandos la primera vez, 0 si no cambia nada y 2 al dar
 de baja a un suscrito. Los pasos están en DOMINGO.md, bloque 8: el mismo domingo, hora y media después del cambio de
 DNS y con él ya estable, para que si algo falla se sepa cuál de los dos cambios fue.
+
+## Captura y recalibrado en casa (desde el lunes)
+
+Hasta ahora lo hace el workflow «Ritmo de los buses» de GitHub: trabajos de 5 h y media encadenados (con huecos
+cuando GitHub retrasa o se salta uno), que bajan y suben los acumulados a la release `pace-data` cada hora (unos
+390 MB/h), y solo para Bizkaibus y tres redes GTFS-Realtime. En casa lo mismo va sin parar y sin subir nada cada hora,
+para **todas** las redes:
+
+- **Redes con motor** (Bizkaibus; Bilbobus y Lurraldebus cuando su feed traiga vehículos): cada 20 s, en bloques de
+  una hora, con las mismas muestras y la misma medida de precisión que en GitHub.
+- **Redes con GTFS-Realtime** (Metro, Euskotren y tranvías, Renfe, Renfe LD, Dbus, Tuvisa, Álavabus, Txiktxak, SNCF…):
+  Renfe y Renfe LD cada 10 s (cambian cada 20 s; GitHub las lee cada 20), las demás cada 30 s; solo se guarda lo que
+  cambia, recortado a los viajes de cada red.
+- **Incidencias** de todas las redes cada minuto y **horarios (GTFS)** una vez al día, solo cuando cambian.
+- Todo queda en `/srv/data/bideplus-historial` (un `.tar.xz` por red y hora). Los acumulados para recalibrar se podan
+  como en GitHub (120 días; las vueltas del bus, 28), y a la vez se guarda una copia **completa sin podar** por meses,
+  comprimida al acabar cada mes.
+- **Recalibrado** cada noche a las 04:20 con esos acumulados y las bases de la versión que se sirve; lo que sale se
+  sube al motor como hacía GitHub.
+
+Las redes salen del registro (`api/Networks`): una red nueva entra sola (tras el recalibrado de esa noche se reinicia
+la captura). Va en su propio compose (`docker-compose.trabajos.yml`, proyecto `bideplus-trabajos`): pararlo o
+reconstruirlo no toca la web. Memoria: la captura tiene un tope de 4 GB (al cerrar cada hora el bloque de Bizkaibus,
+unos 2,2 GB durante unos segundos) y el recalibrado de 8 GB (medido: 3 GB con los 62 días de hoy, que serán unos
+6 con 120; minuto y medio). Disco: el archivo de GitHub de
+noviembre ocupa 180 MB con cuatro redes; con todas, contando horarios y la copia completa, del orden de 1–2 GB al mes:
+el disco de 500 GB da para décadas. Se avisa al pasar del 80 %.
+
+### Encenderlo
+
+1. **El token** (lo creas tú; no lo pegues en ningún chat): en GitHub, *Settings › Developer settings › Personal
+   access tokens › Fine-grained tokens › Generate new token*. Nombre `serverplusa-trabajos`, caducidad 1 año (apúntate
+   renovarlo), *Repository access › Only select repositories ›* `Garridoparrayeray/bideplus-engine`, y en
+   *Permissions › Repository permissions › Contents › Read and write*. Nada más.
+2. Trae los ficheros nuevos y añade sus claves a `.env`:
+
+   ```bash
+   cd /srv/infra/bideplus-src && sudo git pull
+   ```
+
+   ```bash
+   cd /srv/infra/bideplus && sudo sh -c 'cat .env.trabajos.example >> .env' && sudo nano .env
+   ```
+
+   Pon el token en `GITHUB_TRABAJOS_TOKEN` y deja `TRABAJOS_PUBLICAR=0`. Opcional: en healthchecks.io, dos
+   comprobaciones nuevas, «captura» (periodo 1 hora, gracia 30 min) y «recalibrado» (periodo 1 día, gracia 2 horas),
+   con sus direcciones en `CAPTURA_PING_URL` y `RECALIBRADO_PING_URL`.
+3. Prepara (la copia de la app y el motor en `/srv/apps/bideplus-trabajos`, la imagen y los acumulados de GitHub para
+   no empezar de cero; unos 2 minutos y 400 MB). Hazlo justo antes del paso 4, para que los acumulados sean los últimos:
+
+   ```bash
+   sudo ./bin/trabajos.sh preparar
+   ```
+
+4. Enciende la captura y el recalibrado:
+
+   ```bash
+   sudo cp systemd/bideplus-captura.service systemd/bideplus-recalibrado.* /etc/systemd/system/ && sudo systemctl daemon-reload
+   ```
+
+   ```bash
+   sudo systemctl enable --now bideplus-captura.service bideplus-recalibrado.timer
+   ```
+
+Comprobación: pasada la siguiente hora en punto, `sudo ./bin/trabajos.sh estado` enseña un bloque reciente de
+`motor-bus` y de las redes de tren; el registro va en
+`sudo docker compose -f docker-compose.trabajos.yml logs --tail 50 captura`.
+
+### Dos días comparando con GitHub
+
+Mientras `TRABAJOS_PUBLICAR=0`, GitHub sigue capturando, recalibrando y subiendo como siempre, y casa hace lo mismo
+**sin subir nada**: lo que sacaría cada noche queda en `/srv/data/bideplus-historial/recalibrado/AAAAMMDD/`. Con dos
+días enteros (por ejemplo, si enciendes el lunes, el martes y el miércoles):
+
+```bash
+sudo ./bin/trabajos.sh comparar 2026-12-08
+```
+
+```bash
+sudo ./bin/trabajos.sh comparar 2026-12-09
+```
+
+Lo que tiene que salir:
+
+- **Capturas** (bloques y capturas de ese día): en las redes que captura GitHub, casa igual o más (GitHub pierde
+  minutos entre un trabajo y el siguiente); Renfe y Renfe LD, bastantes más (cada 10 s). Las que tienen «—» en GitHub
+  solo las captura casa.
+- **Muestras con fecha de ese día** en los acumulados: casa igual o algo más que GitHub.
+- **Recalibrado** de esa noche: casa recalibra a las 04:20 y GitHub hacia las 05:00 (una hora más de datos), así que
+  no salen idénticos, pero casi todos los valores deben ser iguales o casi, y nada «solo en GitHub».
+
+Si algo no cuadra (o hay «Fallos de casa esa noche»), no apagues GitHub y mírame la salida.
+
+### Apagar la captura de GitHub
+
+Cuando la comparación salga bien. Nunca deben subir al motor los dos a la vez: recalibrarían los mismos ficheros.
+
+1. En GitHub, repositorio `bizkaibus-renewed` › *Actions* › «Ritmo de los buses (k)» › botón «…» › *Disable
+   workflow*. Si queda alguna captura en marcha, puedes cancelarla o dejarla acabar: casa ya no usa `pace-data`.
+2. En `.env`, `TRABAJOS_PUBLICAR=1`, y reinicia la captura (con esto sube también el archivo de cada hora a las releases
+   `capturas-*` del motor, como hacía GitHub):
+
+   ```bash
+   sudo systemctl restart bideplus-captura.service
+   ```
+
+3. A la mañana siguiente, en el motor (`bideplus-engine`, rama `main`) tiene que estar el commit «… en serverplusa», y
+   `sudo ./bin/trabajos.sh estado` sin fallos.
+
+### Volver a GitHub si casa falla
+
+```bash
+sudo systemctl disable --now bideplus-captura.service bideplus-recalibrado.timer
+```
+
+Para que GitHub siga con lo que capturó casa y no con su `pace-data` del día en que se apagó (opcional): un token
+como el de arriba pero de `Garridoparrayeray/bizkaibus-renewed` con *Contents › Read and write*, en
+`GITHUB_DEVOLVER_TOKEN` de `.env`, y `sudo ./bin/trabajos.sh devolver`; después borra el token, de `.env` y de GitHub.
+Por último, en *Actions* › «Ritmo de los buses (k)», *Enable workflow*: el cron horario arranca la captura y el de las
+04:00 UTC recalibra.
+
+### Día a día
+
+- `sudo ./bin/trabajos.sh estado`: contenedor, disco, último bloque bueno de cada flujo y último recalibrado.
+- El recalibrado de anoche: `sudo journalctl -u bideplus-recalibrado -n 100` y su resumen en
+  `/srv/data/bideplus-historial/recalibrado/AAAAMMDD/resumen.md`; a mano, `sudo ./bin/trabajos.sh recalibrar`.
+- Tras un `git pull` en `/srv/infra/bideplus-src` que cambie `trabajos/`, `sudo systemctl restart bideplus-captura`
+  (reconstruye la imagen si hace falta). Un reinicio no pierde nada: lo que quedó a medias se procesa al arrancar.
+- Leer el archivo: `tar -tJf /srv/data/bideplus-historial/capturas/bus/2026-12/vm-20261208-0900.tar.xz` (las capturas
+  en bruto y las muestras que salieron de ellas, como en las releases de GitHub).
 
 ## Cuánto cuesta
 

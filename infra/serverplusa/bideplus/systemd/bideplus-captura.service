@@ -1,0 +1,17 @@
+[Unit]
+Description=BidePlus: captura continua del directo de todas las redes (docker-compose.trabajos.yml, trabajos/captura.sh)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+# El contenedor se reinicia solo si se cae (restart: unless-stopped); esto lo enciende y lo apaga con systemctl.
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/infra/bideplus
+ExecStart=/usr/bin/docker compose -f docker-compose.trabajos.yml up -d --build captura
+ExecStop=/usr/bin/docker compose -f docker-compose.trabajos.yml stop captura
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target
