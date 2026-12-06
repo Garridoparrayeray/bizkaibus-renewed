@@ -56,13 +56,17 @@ if [ -n "${1:-}" ] || [ -z "${R2_CASA_ENDPOINT:-}" ]; then
   exit 0
 fi
 
-export AWS_ACCESS_KEY_ID="$R2_CASA_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_CASA_SECRET_ACCESS_KEY"
+# Del endpoint, solo el origen: el panel de R2 lo da también con el bucket detrás (…/bideplus-casa). Y sin espacios ni
+# saltos de línea de más, que se cuelan al pegar los secretos.
+ENDPOINT=$(printf '%s' "$R2_CASA_ENDPOINT" | tr -d '[:space:]' | sed -E 's#^(https://[^/]+).*#\1#')
+BUCKET=$(printf '%s' "$R2_CASA_BUCKET" | tr -d '[:space:]')
+export AWS_ACCESS_KEY_ID="${R2_CASA_ACCESS_KEY_ID//[[:space:]]/}" AWS_SECRET_ACCESS_KEY="${R2_CASA_SECRET_ACCESS_KEY//[[:space:]]/}"
 export AWS_DEFAULT_REGION=auto AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
-s3() { aws s3 --endpoint-url "$R2_CASA_ENDPOINT" --only-show-errors "$@"; }
+s3() { aws s3 --endpoint-url "$ENDPOINT" --only-show-errors "$@"; }
 # Primero el paquete y después latest.json: el servidor nunca ve una versión a medio subir.
-s3 cp "$TRABAJO/$VERSION.tar.zst" "s3://$R2_CASA_BUCKET/releases/$VERSION.tar.zst"
-s3 cp "$TRABAJO/latest.json" "s3://$R2_CASA_BUCKET/latest.json" --content-type application/json
-s3 ls "s3://$R2_CASA_BUCKET/releases/" | awk '{print $4}' | grep -E '\.tar\.zst$' | sort | head -n "-$GUARDAR_EN_R2" \
-  | while read -r VIEJO; do s3 rm "s3://$R2_CASA_BUCKET/releases/$VIEJO"; done
+s3 cp "$TRABAJO/$VERSION.tar.zst" "s3://$BUCKET/releases/$VERSION.tar.zst"
+s3 cp "$TRABAJO/latest.json" "s3://$BUCKET/latest.json" --content-type application/json
+s3 ls "s3://$BUCKET/releases/" | awk '{print $4}' | grep -E '\.tar\.zst$' | sort | head -n "-$GUARDAR_EN_R2" \
+  | while read -r VIEJO; do s3 rm "s3://$BUCKET/releases/$VIEJO"; done
 echo "### Paquete de casa subido: $VERSION ($((BYTES / 1048576)) MB)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 rm -rf "$TRABAJO"

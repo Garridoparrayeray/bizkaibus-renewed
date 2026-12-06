@@ -56,8 +56,10 @@ Comprobación: `https://www.bideplus.eus` sigue funcionando igual (sigue siendo 
    - `R2_CASA_ACCESS_KEY_ID` y `R2_CASA_SECRET_ACCESS_KEY`: los del token de escritura
    - `R2_CASA_BUCKET`: `bideplus-casa`
 4. Me das el OK y mezclo la rama `servidor-casa` en master. Sin estos secretos, el paso nuevo del despliegue no hace
-   nada, así que es inofensivo. Luego lanza **Actions › Rebuild schedule data › Run workflow** (unos 46 minutos).
-   Mientras tanto, sigue con los bloques 3 y 4.
+   nada, así que es inofensivo. Al mezclar, GitHub lanza solo **Rebuild schedule data** completa (unos 46 minutos):
+   no la lances a mano, que se pondría otra en cola. Mientras tanto, sigue con los bloques 3 y 4.
+
+En el bucket no se sube nada a mano: lo llena el flujo en cada despliegue.
 
 Comprobación: en el resumen del flujo sale «Paquete de casa subido: …» y en el bucket hay `latest.json` y
 `releases/<versión>.tar.zst`.
@@ -75,6 +77,9 @@ Por SSH (Tailscale), como superadmin:
 ```bash
 sudo apt install -y zstd jq git
 ```
+
+`rclone` y `age` ya están (los usa la copia de Plusa). Compruébalo con `rclone version && age --version`; si falta
+alguno, `sudo apt install -y rclone age`.
 
 ```bash
 sudo git clone --filter=blob:none --sparse https://github.com/Garridoparrayeray/bizkaibus-renewed /srv/infra/bideplus-src
@@ -162,8 +167,8 @@ sudo ./bin/smoke.sh https://casa.bideplus.eus
 sudo ./bin/smoke.sh paridad https://casa.bideplus.eus https://www.bideplus.eus
 ```
 
-Las dos tienen que acabar sin ningún «MAL». Abre `https://casa.bideplus.eus` en el móvil: una red, una parada, el
-planificador y el mapa.
+Las dos tienen que acabar sin ningún «MAL» (el «aviso» de que Cloudflare no guarda la API es normal hasta el bloque
+6). Abre `https://casa.bideplus.eus` en el móvil: una red, una parada, el planificador y el mapa.
 
 ## 6. La caché de Cloudflare, los tokens y la vigilancia (15 min)
 
@@ -201,7 +206,8 @@ planificador y el mapa.
   ```
 
 Comprobación: `sudo ./bin/check-env.sh https://www.bideplus.eus` sigue en «RESULTADO: bien», ahora con `CF_ZONE_ID`,
-`CF_PURGE_TOKEN` y `CF_CAMBIO_TOKEN` puestos.
+`CF_PURGE_TOKEN` y `CF_CAMBIO_TOKEN` puestos, y `sudo ./bin/smoke.sh https://casa.bideplus.eus` dice «Cloudflare
+guarda la API».
 
 ## 7. El cambio (domingo, 17:00)
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Comprueba la configuración de casa sin enseñar ningún valor secreto: qué variables de .env están puestas y si la app
-# usa las mismas claves que Vercel. Uso: check-env.sh [dirección de Vercel]   (por defecto https://bideplus.eus)
+# usa las mismas claves que Vercel. Uso: check-env.sh [dirección de Vercel]   (por defecto https://www.bideplus.eus)
 #
 # Lo importante es la clave VAPID: si casa usara otra, todas las suscripciones a avisos dejarían de funcionar.
 set -uo pipefail
 
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
-VERCEL=${1:-https://bideplus.eus}
+VERCEL=${1:-https://www.bideplus.eus}
 CASA=http://127.0.0.1:8090
 FALLOS=0
 
@@ -34,8 +34,8 @@ echo "Variables de $INFRA/.env (solo si están, nunca su valor):"
 linea TUNNEL_TOKEN si 'el túnel de Cloudflare de BidePlus'
 linea STORE_URL si 'el almacén de la app (fase 1: la URL REST de Upstash; fase 2: http://srh:80)'
 linea STORE_TOKEN si 'su token'
-linea VAPID_PUBLIC_KEY si 'notificaciones push: la MISMA que en Vercel'
-linea VAPID_PRIVATE_KEY si 'notificaciones push: la MISMA que en Vercel'
+linea VAPID_PUBLIC_KEY no 'notificaciones push: la MISMA que en Vercel (vacía si allí no está: va en el almacén)'
+linea VAPID_PRIVATE_KEY no 'notificaciones push: la MISMA que en Vercel (vacía si allí no está: va en el almacén)'
 linea BIDE_CRON_SECRET si 'el cron de cada minuto (/api/live/record): la MISMA que en Vercel'
 linea R2_REMOTO si 'remoto de rclone y bucket de las versiones (p. ej. r2casa:bideplus-casa)'
 linea CF_ZONE_ID no 'para vaciar la caché de Cloudflare al desplegar'
@@ -52,9 +52,14 @@ linea REDIS_REST_TOKEN no 'fase 2: token de SRH (y STORE_TOKEN igual)'
 echo
 echo "La app de casa frente a $VERCEL:"
 CLAVE_CASA=$(curl -s -m 20 "$CASA/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
-CLAVE_VERCEL=$(curl -s -m 20 "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
+# Con el agente de curl, el cortafuegos de Vercel a veces contesta con su prueba anti-bots (403) en vez de la clave.
+NAVEGADOR='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+CLAVE_VERCEL=$(curl -sL -m 20 -A "$NAVEGADOR" "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
 if [ -z "$CLAVE_CASA" ]; then
   echo "  MAL   casa no da clave de notificaciones (/api/push/key): ¿VAPID o almacén?"
+  FALLOS=1
+elif [ -z "$CLAVE_VERCEL" ]; then
+  echo "  MAL   no se ha podido leer la clave de Vercel ($VERCEL/api/push/key): repite en unos minutos"
   FALLOS=1
 elif [ "$CLAVE_CASA" != "$CLAVE_VERCEL" ]; then
   echo "  MAL   la clave de notificaciones de casa (${CLAVE_CASA:0:12}…) no es la de Vercel (${CLAVE_VERCEL:0:12}…)"

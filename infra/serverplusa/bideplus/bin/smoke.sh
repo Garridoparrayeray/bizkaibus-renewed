@@ -9,8 +9,11 @@ set -uo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 FALLOS=0
+# Con el agente de curl, el cortafuegos de Vercel a veces contesta con su prueba anti-bots (403) en vez de la página.
+NAVEGADOR='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
 
-codigo() { curl -s -o /dev/null -m 30 -w '%{http_code}' "$1"; }
+codigo() { curl -s -o /dev/null -m 30 -A "$NAVEGADOR" -w '%{http_code}' "$1"; }
+cabeceras() { curl -s -o /dev/null -D - -m 30 -A "$NAVEGADOR" "$1" | tr -d '\r'; }
 
 esperar() {
   local NOMBRE=$1 OBTENIDO=$2 ESPERADO=$3
@@ -37,7 +40,14 @@ if [ "${1:-}" = paridad ]; then
   VERCEL=${3:?uso: smoke.sh paridad <casa> <vercel>}
   echo "Paridad: $CASA frente a $VERCEL"
   for RUTA in "${RUTAS[@]}"; do
-    esperar "$RUTA" "$(codigo "$CASA$RUTA")" "$(codigo "$VERCEL$RUTA")"
+    DE_VERCEL=$(codigo "$VERCEL$RUTA")
+    if [ "$DE_VERCEL" = 403 ] && [ "$(codigo "$CASA$RUTA")" != 403 ]; then
+      echo "  MAL   $RUTA: Vercel responde 403 (su cortafuegos anti-bots, no casa): repite la paridad en unos minutos"
+      FALLOS=1
+      sleep 1
+      continue
+    fi
+    esperar "$RUTA" "$(codigo "$CASA$RUTA")" "$DE_VERCEL"
     # Despacio con Vercel: su cortafuegos corta las ráfagas.
     sleep 1
   done
@@ -50,21 +60,37 @@ echo "Pruebas de humo en $SITIO"
 
 esperar 'nginx vivo' "$(codigo "$SITIO/nginx-salud")" 200
 for RUTA in / /mapa /estado '/?red=metro' /api/lines /api/status /api/app/version \
-            /css/style-bide.css /js/networks.js /manifest-bide.json /sw.js /sitemap.xml /lib/leaflet/leaflet.js; do
+            /css/style-bide.css /js/networks.js /manifest-bide.json /sw.js /sitemap.xml /lib/leaflet/leaflet.js \
+            /_vercel/insights/script.js; do
   esperar "$RUTA" "$(codigo "$SITIO$RUTA")" 200
 done
 esperar '/planificador lleva al inicio (308, de la app)' "$(codigo "$SITIO/planificador")" 308
 esperar '/no-existe-esta-pagina (404 de la app)' "$(codigo "$SITIO/no-existe-esta-pagina")" 404
 esperar '/api/no-existe' "$(codigo "$SITIO/api/no-existe")" 404
 
-CABECERAS=$(curl -s -o /dev/null -D - -m 30 "$SITIO/")
+CABECERAS=$(cabeceras "$SITIO/")
 for CABECERA in Content-Security-Policy Strict-Transport-Security X-Frame-Options X-Content-Type-Options; do
   esperar "cabecera $CABECERA" "$(grep -ci "^$CABECERA:" <<<"$CABECERAS")" 1
 done
-esperar 'caché de la portada (s-maxage)' "$(grep -ci '^cache-control:.*s-maxage' <<<"$CABECERAS")" 1
+# La caché de la app, como en Vercel: el navegador, «public, max-age=0»; la CDN, s-maxage (en casa va en
+# Cloudflare-CDN-Cache-Control, que Cloudflare no pasa al navegador).
+esperar 'caché de la portada para el navegador (como Vercel)' "$(grep -i '^cache-control:' <<<"$CABECERAS" | cut -d' ' -f2-)" 'public, max-age=0'
+if grep -qi '^cf-ray:' <<<"$CABECERAS"; then
+  # Por Cloudflare: la segunda petición a la API ya sale de su caché si está la regla de caché (DOMINGO.md, bloque 6).
+  cabeceras "$SITIO/api/lines" >/dev/null
+  if cabeceras "$SITIO/api/lines" | grep -qiE '^cf-cache-status: (HIT|STALE|REVALIDATED|UPDATING)'; then
+    echo "  bien  Cloudflare guarda la API (como la CDN de Vercel)"
+  else
+    echo "  aviso Cloudflare no guarda la API: falta la regla de caché (DOMINGO.md, bloque 6)"
+  fi
+else
+  esperar 'caché de la portada para la CDN (s-maxage)' "$(grep -ci '^cloudflare-cdn-cache-control:.*s-maxage' <<<"$CABECERAS")" 1
+fi
 esperar 'caché de los estilos (un día en la CDN)' \
-  "$(curl -s -o /dev/null -D - -m 30 "$SITIO/css/style-bide.css" | grep -ci '^cache-control: public, max-age=0, s-maxage=86400')" 1
-REDIRECCION=$(curl -s -o /dev/null -D - -m 30 "$SITIO/planificador/pantallas/")
+  "$(cabeceras "$SITIO/css/style-bide.css" | grep -ci '^cache-control: public, max-age=0, s-maxage=86400$')" 1
+esperar 'caché de un fichero sin regla (la de Vercel)' \
+  "$(cabeceras "$SITIO/robots.txt" | grep -ci '^cache-control: public, max-age=0, must-revalidate$')" 1
+REDIRECCION=$(cabeceras "$SITIO/planificador/pantallas/")
 esperar '/planificador/pantallas/ lleva a / (308)' "$(grep -c '^HTTP/[0-9.]* 308' <<<"$REDIRECCION")$(grep -ci '^location: /\s*$' <<<"$REDIRECCION")" 11
 
 if [ -n "$COMMIT" ]; then

@@ -31,7 +31,10 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 - **La caché de Cloudflare hace casi todo el trabajo.** La app ya marca cada respuesta (salidas 10 s, estado 30 s,
   páginas y líneas 1 h, ficheros 1 día). Con la regla de caché del guion, Cloudflare las sirve y al portátil llega una
   petición por dirección y periodo, no una por visitante. Tras cada versión, `deploy.sh` vacía la caché de Cloudflare,
-  como hace Vercel al desplegar (la app cuenta con eso para `/api/app/version` y las páginas).
+  como hace Vercel al desplegar (la app cuenta con eso para `/api/app/version` y las páginas). Al navegador le llega
+  lo mismo que de Vercel: «public, max-age=0» en lo de la app (s-maxage va a Cloudflare en
+  Cloudflare-CDN-Cache-Control, que no pasa al navegador) y «public, max-age=0, must-revalidate» en los ficheros sin
+  regla.
 
 ## Qué hay aquí
 

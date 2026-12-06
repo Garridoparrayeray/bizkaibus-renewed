@@ -7,6 +7,9 @@
 const FUNCTIONS = ['/api/index.php', '/api/shell.php'];
 const ROUTE_KEYS = ['src', 'dest', 'headers', 'continue', 'status', 'has', 'handle'];
 const HEADER_MAP_PREFIX = '$bide_h_';
+// Lo que pone Vercel a un fichero sin regla de Cache-Control. Las funciones traen la suya, que nginx.conf de casa
+// reparte entre el navegador y Cloudflare.
+const STATIC_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
 
 // Una regla de vercel.json va anclada a toda la ruta (sin el «?» y lo que sigue): aquí, con ^ y $ explícitos.
 function anchored(string $sSource): string
@@ -50,11 +53,20 @@ function headerDirectives(array $aHeaderRules): array
             $aByName[$sName][] = [$sRegex, (string)$sValue];
         }
     }
+    // Cache-Control, siempre: sin reglas de vercel.json también lleva la de Vercel por defecto.
+    if (!in_array('cache-control', array_map('strtolower', array_keys($aByName)), true)) {
+        $aByName['Cache-Control'] = [];
+    }
     $aMaps = [];
     $aServer = [];
     foreach ($aByName as $sName => $aRules) {
         $sDefault = null;
         $aEntries = [];
+        if (strcasecmp($sName, 'Cache-Control') === 0) {
+            $sDefault = STATIC_CACHE_CONTROL;
+            $sFunctions = implode('|', array_map(fn($sFunction) => preg_quote($sFunction, '#'), FUNCTIONS));
+            $aEntries[] = '    ' . quoted('~^(' . $sFunctions . ')$') . ' "";';
+        }
         foreach (array_reverse($aRules) as [$sRegex, $sValue]) {
             if (matchesEverything($sRegex)) {
                 $sDefault = $sValue;
