@@ -77,6 +77,11 @@ foreach (\Core\Networks::all() as $sSlug => $aNet) {
     if (!in_array($aNet['gtfs']['stops'] ?? null, ['bus', 'metro', 'euskotren', 'renfe', 'generic'], true)) {
         $aProblems[] = 'gtfs.stops desconocido';
     }
+    foreach ($aNet['gtfs']['holidays']['fallback']['networks'] ?? [] as $sFallback) {
+        if (!\Core\Networks::exists($sFallback)) {
+            $aProblems[] = 'gtfs.holidays.fallback.networks con una red que no existe: ' . $sFallback;
+        }
+    }
     $Expect("red $sSlug: configuración completa", $aProblems === [], implode('; ', $aProblems));
 }
 $aWithoutFeed = array_keys(array_filter(\Core\Networks::all(), fn($aNet) => in_array('trip-updates', $aNet['live'], true) && (empty($aNet['gtfs_rt']['trip_updates_url']) || !isset($aNet['gtfs_rt']['max_age_seconds']) || (($aNet['gtfs_rt']['matching'] ?? 'stops') === 'stops' && !isset($aNet['gtfs_rt']['match_tolerance_seconds'])))));
@@ -90,6 +95,14 @@ $aBadAccessibility = array_keys(array_filter(\Core\Networks::all(), fn($aNet) =>
 $Expect('cada red dice su accesibilidad (flota, paradas, qué hacer con el GTFS, fuente y nota)', $aBadAccessibility === [],
     implode(', ', $aBadAccessibility));
 $Expect('?red= desconocida cae en la red por defecto', \Core\Networks::fromQuery('no-existe') === 'bus' && \Core\Networks::fromQuery(null) === 'bus' && \Core\Networks::fromQuery('renfe') === 'renfe');
+// Dentro (una ficha que nombra otra red, un aviso guardado), una red que no existe es un error, no la red por defecto.
+$sUnknownError = '';
+try {
+    \Core\Networks::get('no-existe');
+} catch (InvalidArgumentException $Ex) {
+    $sUnknownError = $Ex->getMessage();
+}
+$Expect('Networks::get() con una red que no existe falla, no da la red por defecto', str_contains($sUnknownError, 'no-existe'));
 
 /* ------------------------------------------------------------------ */
 $Section('GTFS-Realtime: lectura del feed de Metro Bilbao (CTB)');
