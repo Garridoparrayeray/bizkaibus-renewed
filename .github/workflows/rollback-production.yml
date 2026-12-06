@@ -23,6 +23,9 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_BIDEPLUS }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          # El destino de Vercel para www (como en rebuild-schedule.yml): la comprobación pide www con su nombre pero a
+          # Vercel, aunque www apunte a casa.
+          VERCEL_DESTINO: f1b49ffefd2929f8.vercel-dns-017.com
         run: |
           TEAM=""
           case "$VERCEL_ORG_ID" in team_*) TEAM="&teamId=$VERCEL_ORG_ID";; esac
@@ -34,11 +37,12 @@ jobs:
           echo "Volviendo a https://$PREVIOUS"
           vercel rollback "https://$PREVIOUS" --token="$VERCEL_TOKEN" --timeout 5m
           SITIO=$(php -r 'echo (require "bideplus/api/Config/site.php")["url"];')
+          CONECTAR_VERCEL="$(php -r 'echo parse_url((require "bideplus/api/Config/site.php")["url"], PHP_URL_HOST);'):443:$VERCEL_DESTINO:443"
           for i in $(seq 1 12); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$SITIO/api/lines")
-            echo "producción /api/lines -> $CODE"
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' --connect-to "$CONECTAR_VERCEL" "$SITIO/api/lines")
+            echo "Vercel /api/lines -> $CODE"
             [ "$CODE" = "200" ] && exit 0
             sleep 10
           done
-          echo "::error::Producción sigue sin responder tras el rollback"
+          echo "::error::Vercel sigue sin responder tras el rollback"
           exit 1
