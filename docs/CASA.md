@@ -45,7 +45,8 @@ visitante ─> Cloudflare (DNS, HTTPS, caché) ─túnel─> cloudflared (tunnel
 
 `casa.bideplus.eus` es la dirección de pruebas: entra por el mismo túnel hasta `http://web:80` y tiene las mismas IPs
 de Cloudflare que `www`. `cambio.sh` y `vigia.sh` la usan para probar casa; no se borra. Nada se construye en casa:
-GitHub reconstruye cada noche, despliega en Vercel y sube un paquete a un bucket privado de R2; casa lo baja.
+GitHub reconstruye cada noche, despliega en Vercel y sube un paquete a un bucket privado de R2; casa lo baja. El
+mismo paquete, cifrado, va a la release «casa» de GitHub: la segunda vía, para cuando casa no llega a R2 (sección 4).
 
 ### Carpetas y ficheros en el servidor
 
@@ -54,9 +55,12 @@ GitHub reconstruye cada noche, despliega en Vercel y sube un paquete a un bucket
 | `/srv/infra/bideplus-src` | clon parcial (sparse) de este repositorio, con `infra/serverplusa` y `.github/scripts` |
 | `/srv/infra/bideplus` | enlace a `/srv/infra/bideplus-src/infra/serverplusa/bideplus`: compose, guiones y configuración |
 | `/srv/infra/bideplus/.env` | claves y ajustes (dueño root, permisos 600). Nunca en git. Nombres en `.env.example` |
-| `/srv/apps/bideplus/releases/<versión>/` | cada versión: `app/` (la web) y `casa/` (`nginx-http.conf`, `nginx-server.conf`, `version.json`) |
+| `/srv/infra/bideplus/casa-age.key` | clave privada de age de la segunda vía del despliegue (dueño root, permisos 600). Nunca en git ni en la copia: se rehace (sección 4) |
+| `/srv/apps/bideplus/releases/<versión>/` | cada versión: `app/` (la web), `casa/` (`nginx-http.conf`, `nginx-server.conf`, `version.json`) y `bajada` (de dónde se bajó: R2 o GitHub) |
 | `/srv/apps/bideplus/current` | enlace relativo a `releases/<versión>`: la versión servida |
 | `/srv/apps/bideplus/retenida` | si existe, la versión que el despliegue no debe volver a poner |
+| `/srv/apps/bideplus/ultima-pasada` | lo que hizo la última pasada del temporizador y por qué vía (lo enseña `deploy.sh estado`) |
+| `/srv/apps/bideplus/.r2-sin-respuesta` | si existe, R2 no responde desde la hora del fichero |
 | `/srv/apps/bideplus/.deploy.lock` | cerrojo de `deploy.sh` |
 | `/var/lib/bideplus-vigia/` | estado del vigía (sección 7) |
 | `/root/.config/rclone/rclone.conf` | remotos de rclone: `r2casa` (R2, token de solo lectura) y el de las copias |
@@ -196,7 +200,7 @@ systemd).
 
 | Guion | Qué hace | Quién lo lanza | Variables de `.env` | Sale con |
 |---|---|---|---|---|
-| `deploy.sh` | baja y pone versiones de R2; `estado`, `atras`, `poner`, `reanudar` | `bideplus-deploy.timer` (5 min) y a mano | `R2_REMOTO`, `CF_ZONE_ID`, `CF_PURGE_TOKEN`, `DEPLOY_PING_URL` | 0 bien, 1 error, 2 orden desconocida |
+| `deploy.sh` | baja y pone versiones de R2 (si R2 no responde, de la copia cifrada de GitHub); `estado`, `atras`, `poner`, `reanudar` | `bideplus-deploy.timer` (5 min) y a mano | `R2_REMOTO`, `CASA_AGE_IDENTITY`, `CF_ZONE_ID`, `CF_PURGE_TOKEN`, `DEPLOY_PING_URL` | 0 bien, 1 error, 2 orden desconocida |
 | `smoke.sh` | pruebas de humo; `paridad` casa frente a Vercel (directo) y su certificado | `deploy.sh`, `cambio.sh casa` y a mano | `VERCEL_CNAME` (paridad) | 0 bien, 1 algo falla |
 | `cambio.sh` | `www` entre casa y Vercel; `estado`, `casa`, `vercel` | `vigia.sh` y a mano | `CF_ZONE_ID`, `CF_CAMBIO_TOKEN`, `TUNNEL_TOKEN`, `CF_PURGE_TOKEN`, `VERCEL_CNAME` | 0 bien, 1 error |
 | `vigia.sh` | `www` a Vercel si casa no responde o por el fútbol, y de vuelta | `bideplus-vigia.timer` (2 min) y a mano | `VIGIA_FUTBOL`, `VIGIA_PING_URL`, `COMPOSE_PROFILES` | 0 normal, 1 error al volver u orden desconocida |
@@ -212,8 +216,9 @@ Cada uno tiene su sección: 4 (`deploy.sh`), 5 (`smoke.sh`), 6 (`cambio.sh`), 7 
 
 ## 4. `deploy.sh`: poner versiones nuevas
 
-`bin/deploy.sh` pone en `serverplusa` las versiones de BidePlus que GitHub sube cada noche a R2. Lo lanza
-`bideplus-deploy.timer` cada 5 minutos; también se usa a mano para ver el estado o volver atrás.
+`bin/deploy.sh` pone en `serverplusa` las versiones de BidePlus que GitHub sube cada noche a R2 y, cifradas, a la
+release «casa» de GitHub (la segunda vía, para cuando R2 no responde). Lo lanza `bideplus-deploy.timer` cada 5
+minutos; también se usa a mano para ver el estado o volver atrás.
 
 ### De dónde salen las versiones
 
@@ -224,15 +229,90 @@ fichero, `sha256` y tamaño). En R2 se guardan los 4 últimos paquetes. Casa lee
 dice `R2_REMOTO` (por defecto `r2casa:bideplus-casa`, con el token de solo lectura en
 `/root/.config/rclone/rclone.conf`). El lado de GitHub está en [FLUJOS.md](FLUJOS.md).
 
+Justo después, `.github/scripts/paquete-casa-github.sh` cifra ese mismo paquete con age para la clave pública del
+servidor (la variable del repositorio `CASA_AGE_RECIPIENT`) y lo sube a la release `casa` de este repositorio como
+`<versión>.tar.zst.age`, con su ficha `casa.json`: versión, commit, fichero, `sha256_age` y `bytes_age` del cifrado, y
+`sha256` y `bytes` del paquete (los mismos que en R2). Quedan los 2 últimos. La release es pública, pero el paquete
+solo lo abre la clave privada del servidor.
+
+### La segunda vía: la copia cifrada de GitHub
+
+Los días de partido, los bloqueos de LaLiga tiran las IPs de Cloudflare, también en Euskaltel, y R2 es Cloudflare
+(sección 22). Sin segunda vía, una versión nueva esperaba al final del bloqueo. Ahora, si `deploy.sh` no puede leer
+`latest.json` de R2 (un error o un minuto sin respuesta, con los tiempos de siempre):
+
+1. Mira que la segunda vía esté lista: `age` instalado y la clave privada (`CASA_AGE_IDENTITY` o, sin ella,
+   `/srv/infra/bideplus/casa-age.key`) con permisos 600. Si no, escribe «sin segunda vía por GitHub: <motivo>» y
+   falla como siempre («no se puede leer latest.json …»).
+2. Baja `casa.json` de `https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/casa/`, la dirección
+   pública de descarga, sin token (si no está, `casa.json.nuevo`: lo que hay a mitad de una subida). Si tampoco
+   llega, falla como siempre, con «… ni casa.json de la copia de GitHub».
+3. Comprueba la ficha: la versión con su formato, el fichero `<versión>.tar.zst.age` (nada de rutas) y las dos huellas.
+4. Decide igual que con R2: si es la servida, nada; si está retenida (ella o su commit), no la pone. Y una más: por
+   GitHub nunca pone una versión más vieja que la servida (si un día la copia no se subió, va por detrás de R2).
+5. Baja el cifrado (con los mismos tiempos que R2), comprueba su `sha256_age`, lo abre con la clave y comprueba el
+   `sha256` del paquete, el mismo que en R2.
+6. Desde ahí, exactamente lo mismo que con R2 (paso a paso, más abajo): `nginx -t`, el cambio, las pruebas de humo
+   (con la vuelta atrás y la retención si fallan), la caché de Cloudflare, la poda y el ping.
+
+La vía va en el registro («pruebo la segunda vía», «bajando … de GitHub», «vía GitHub (R2 no responde desde …)»), en
+el texto del ping a healthchecks.io y en `deploy.sh estado`; cada versión guarda de dónde vino en
+`releases/<versión>/bajada`. Si R2 lleva más de 24 horas sin responder, no son los bloqueos, que duran horas: la
+versión llega igual por GitHub, pero el ping va como `fail` («R2 lleva más de 24 horas sin responder») para que mires
+rclone y el token de R2.
+
+age cifra, pero no firma. Que el paquete es el bueno lo asegura que solo puede cambiar la release quien escribe en
+este repositorio (el dueño y los flujos de `master`, que también tienen las claves de R2) y que se baja por https; las
+huellas de `casa.json` son contra descargas rotas.
+
+### Poner la segunda vía en marcha (una vez)
+
+En el servidor, como root, la pareja de claves: la privada se queda en el servidor y la pública sale por pantalla.
+
+```bash
+age-keygen -o /srv/infra/bideplus/casa-age.key && chmod 600 /srv/infra/bideplus/casa-age.key
+```
+
+```bash
+age-keygen -y /srv/infra/bideplus/casa-age.key
+```
+
+`age-keygen -o` no pisa una clave que ya exista: si dice que el fichero existe, ya estaba hecha. Copia la línea que
+empieza por `age1` (la pública). En GitHub, en el repositorio: Settings › Secrets and variables › Actions › pestaña
+**Variables** › New repository variable, con nombre `CASA_AGE_RECIPIENT` y esa línea de valor. Va como variable y no
+como secreto porque no es secreta (sale en el registro de cada ejecución). **Nunca** la línea `AGE-SECRET-KEY-…`: es la
+privada y no sale del servidor. Si se pega por error, el flujo para sin subir nada; borra la variable y el registro de
+esa ejecución y haz otra pareja.
+
+Comprobación: `./bin/check-env.sh` dice «bien  la clave … está, con permisos 600» y `./bin/deploy.sh estado`,
+«GitHub: segunda vía lista». Tras el siguiente despliegue de «Rebuild schedule data», su resumen dice «Copia cifrada
+del paquete de casa en la release «casa»: …», y la release `casa` del repositorio tiene `casa.json` y
+`<versión>.tar.zst.age`. Para ver que el servidor la abre, sin tocar nada:
+
+```bash
+cd /tmp && curl -fsSLO https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/casa/casa.json && jq . casa.json
+```
+
+```bash
+curl -fsSL "https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/casa/$(jq -r .file casa.json)" | age -d -i /srv/infra/bideplus/casa-age.key | sha256sum
+```
+
+Tiene que dar el `sha256` de `casa.json`. Después, `rm -f /tmp/casa.json`.
+
+La clave privada no va en la copia de cada noche y no hace falta guardarla fuera: si se pierde, o en otra máquina, se
+hace otra pareja con las mismas órdenes (borrando antes la vieja) y se cambia la variable; el despliegue siguiente ya
+va cifrado para la nueva. Lo que sí: que no salga del servidor, porque abre los paquetes de la release, que es pública
+y llevan el motor. Si se filtrara, otra pareja enseguida.
+
 ### Órdenes
 
 | Orden | Qué hace |
 |---|---|
-| `deploy.sh` | si hay versión nueva en R2, la baja y la pone; sin nada nuevo, solo poda y avisa |
-| `deploy.sh estado` | la versión servida, las retenidas, las que hay en disco y si hay un despliegue en marcha |
+| `deploy.sh` | si hay versión nueva en R2 (o, si R2 no responde, en la copia de GitHub), la baja y la pone; sin nada nuevo, solo poda y avisa |
+| `deploy.sh estado` | la versión servida y de dónde vino, la última pasada y su vía, la segunda vía, las retenidas, las que hay en disco y si hay un despliegue en marcha |
 | `deploy.sh atras` | vuelve a la versión anterior en disco y retiene la actual |
 | `deploy.sh poner <versión>` | pone una versión ya descargada y suelta la retención de su commit |
-| `deploy.sh reanudar` | quita todas las retenciones; la siguiente pasada pone la última de R2 |
+| `deploy.sh reanudar` | quita todas las retenciones; la siguiente pasada pone la última de R2 (o de GitHub) |
 | cualquier otra cosa | enseña la ayuda (líneas 2–16 del guion) y sale con 2 |
 
 ```bash
@@ -242,16 +322,21 @@ dice `R2_REMOTO` (por defecto `r2casa:bideplus-casa`, con el token de solo lectu
 Sale así (las versiones, de la más nueva a la más vieja):
 
 ```
-servida:   AAAAMMDD-HHMMSS-xxxxxxx
+servida:   AAAAMMDD-HHMMSS-xxxxxxx (de R2)
+pasada:    AAAA-MM-DD HH:MM bien: vía R2: servida AAAAMMDD-HHMMSS-xxxxxxx
+GitHub:    segunda vía lista (clave /srv/infra/bideplus/casa-age.key)
 retenidas: ninguna
 en disco:
-  AAAAMMDD-HHMMSS-xxxxxxx
+  AAAAMMDD-HHMMSS-xxxxxxx (de R2)
   …
 ```
 
-Con retenciones, en vez de «retenidas: ninguna» sale una línea por retención: «solo AAAAMMDD-HHMMSS-xxxxxxx» (esa
-versión) o «todas las del commit xxxxxxx» (cualquier versión de ese código). Si hay una pasada en marcha, al final
-sale «en marcha: un despliegue».
+«(de R2)» o «(de GitHub)» dice por dónde se bajó cada versión (las bajadas antes de la segunda vía no lo dicen).
+«pasada» es la última del temporizador, con «bien» o «FALLA» y el texto que mandó a healthchecks.io. Si R2 no
+responde, sale además «R2: sin responder desde …»; si la segunda vía no está lista, «GitHub: SIN segunda vía:
+<motivo>». Con retenciones, en vez de «retenidas: ninguna» sale una línea por retención: «solo
+AAAAMMDD-HHMMSS-xxxxxxx» (esa versión) o «todas las del commit xxxxxxx» (cualquier versión de ese código). Si hay una
+pasada en marcha, al final sale «en marcha: un despliegue».
 
 ### Paso a paso de una pasada (sin argumentos)
 
@@ -259,13 +344,16 @@ sale «en marcha: un despliegue».
    `deploy.sh` lo tiene, escribe «ya hay otro despliegue en marcha» y sale con 0. Vale para todas las órdenes menos
    `estado`, que solo lee y va sin cerrojo.
 2. Lee `R2_REMOTO`; sin él, error.
-3. Baja `latest.json` (3 reintentos) y comprueba que la versión tiene el formato `AAAAMMDD-HHMMSS-xxxxxxx`.
+3. Baja `latest.json` de R2 (3 reintentos, como mucho un minuto sin respuesta). Si no llega, va por la segunda vía
+   (arriba): los pasos siguientes son los mismos, con la ficha y el paquete de GitHub. Comprueba que la versión tiene
+   el formato `AAAAMMDD-HHMMSS-xxxxxxx`.
 4. Si es la servida, no hace nada más que podar y avisar (pasos 7 y 8). Si la cubre una retención de
    `/srv/apps/bideplus/retenida` (esa versión o su commit), escribe «la última (…) es de un commit retenido: no se
-   pone» y tampoco la pone.
-5. Si no está en disco: exige 3000 MB libres en `/srv/apps/bideplus`, baja el paquete (3 reintentos), comprueba su
-   `sha256`, lo descomprime en `releases/.<versión>` (oculta), da permisos de lectura, comprueba que trae
-   `app/api/index.php` y `casa/nginx-server.conf` y la renombra a `releases/<versión>`.
+   pone» y tampoco la pone. Por GitHub, tampoco si es más vieja que la servida.
+5. Si no está en disco: exige 3000 MB libres en `/srv/apps/bideplus`, baja el paquete (de R2, 3 reintentos; de
+   GitHub, el cifrado, que comprueba y abre con la clave), comprueba su `sha256`, lo descomprime en
+   `releases/.<versión>` (oculta), da permisos de lectura, comprueba que trae `app/api/index.php` y
+   `casa/nginx-server.conf`, apunta de dónde vino en `bajada` y la renombra a `releases/<versión>`.
 6. La pone:
    - arranca `web` y `app` si no lo están (`docker compose up -d --wait`, hasta 180 s);
    - prueba con `nginx -t`, dentro de `web`, la configuración apuntando a la versión nueva;
@@ -278,7 +366,10 @@ sale «en marcha: un despliegue».
 7. Poda: borra las carpetas ocultas de `releases/` de más de 60 minutos; guarda la servida y las 2 más nuevas de las
    demás (3 en total, `GUARDAR=3`) y borra el resto; borra en `app` la caché de feeds (`/tmp/bizkaibusplus_*`) que
    lleva más de un día sin tocarse.
-8. Manda un ping a `DEPLOY_PING_URL` (healthchecks.io), si está. Cualquier error manda `…/fail` y sale con 1.
+8. Manda un ping a `DEPLOY_PING_URL` (healthchecks.io), si está, con lo que ha hecho y por dónde: «vía R2: servida
+   …», o «vía GitHub (R2 no responde desde …): servida …», más «la última (…) está retenida» si toca. Lo apunta
+   también en `/srv/apps/bideplus/ultima-pasada`. Cualquier error manda `…/fail` con el mensaje (y la vía) y sale con
+   1. Si R2 lleva más de 24 horas sin responder, el ping va como `fail` aunque la versión haya llegado por GitHub.
 
 ### `atras`, `poner` y `reanudar`: lo que hay que saber
 
@@ -291,11 +382,14 @@ sale «en marcha: un despliegue».
   pasos atrás y retiene las dos. Una versión de un commit nuevo (un arreglo en `master`) se pone sola.
 - `poner <versión>` suelta la retención que cubra esa versión. Si no es la última de R2, la siguiente pasada (en 5
   minutos como mucho) vuelve a poner la última, salvo que esté retenida. Sirve para adelantar una versión ya bajada.
-- `reanudar` borra todas las retenciones: no pone nada. La siguiente pasada pone la última de R2.
+- `reanudar` borra todas las retenciones: no pone nada. La siguiente pasada pone la última de R2 (o de GitHub, si R2
+  no responde).
 - Mientras la última de R2 esté retenida, cada pasada acaba bien y manda su ping: healthchecks.io solo avisa una vez,
   cuando falla la versión nueva. Míralo con `deploy.sh estado`.
-- Los mensajes de error, en `journalctl -u bideplus-deploy`: «no se puede leer latest.json», «la huella … no
-  coincide», «quedan N MB … y hacen falta 3000», «nginx no acepta la configuración», «no pasa las pruebas de humo»,
+- Los mensajes de error, en `journalctl -u bideplus-deploy`: «no se puede leer latest.json» (con «sin segunda vía por
+  GitHub: …» o «ni casa.json de la copia de GitHub» si la segunda vía tampoco vale), «la huella … no coincide» (con
+  «cifrado, de GitHub» si es la del fichero cifrado), «no se puede abrir … con la clave», «casa.json de GitHub no
+  cuadra», «quedan N MB … y hacen falta 3000», «nginx no acepta la configuración», «no pasa las pruebas de humo»,
   «no arrancan nginx y PHP», «no hay versión anterior … en disco».
 
 ```bash
@@ -318,9 +412,13 @@ systemctl start bideplus-deploy.service
 
 ### Variables
 
-- Del entorno: `BIDEPLUS_BASE` (por defecto `/srv/apps/bideplus`).
-- De `.env`: `R2_REMOTO` (necesaria), `CF_ZONE_ID` y `CF_PURGE_TOKEN` (vaciar la caché), `DEPLOY_PING_URL`.
-- Necesita en el servidor `docker`, `rclone`, `jq`, `zstd`, `curl`, `flock` y `sha256sum`.
+- Del entorno: `BIDEPLUS_BASE` (por defecto `/srv/apps/bideplus`) y, solo para probar, `CASA_GITHUB_URL` (por defecto
+  la descarga de la release `casa`).
+- De `.env`: `R2_REMOTO` (necesaria), `CASA_AGE_IDENTITY` (la clave de la segunda vía; vacía,
+  `/srv/infra/bideplus/casa-age.key`; vale también del entorno), `CF_ZONE_ID` y `CF_PURGE_TOKEN` (vaciar la caché),
+  `DEPLOY_PING_URL`.
+- Necesita en el servidor `docker`, `rclone`, `jq`, `zstd`, `curl`, `flock`, `sha256sum` y, para la segunda vía, `age`
+  (ya está: lo usa la copia).
 
 Una versión mala en casa también está mala en Vercel: el arreglo de verdad es revertir en GitHub
 ([EMERGENCIAS.md](../infra/serverplusa/EMERGENCIAS.md), parte E).
@@ -568,17 +666,20 @@ pública de notificaciones de casa con la de otra dirección.
 2. Si `.env` no tiene permisos 600: «AVISO» y cuenta como fallo.
 3. Una línea por variable: `puesta`, `FALTA` (necesaria y vacía: fallo) o `(sin)` (opcional y vacía). Necesarias:
    `TUNNEL_TOKEN`, `STORE_URL`, `STORE_TOKEN`, `BIDE_CRON_SECRET` y `R2_REMOTO`. Opcionales: `VAPID_PUBLIC_KEY`,
-   `VAPID_PRIVATE_KEY` (vacías si en Vercel no están: entonces la clave va en el almacén), `CF_ZONE_ID`,
-   `CF_PURGE_TOKEN`, `CF_CAMBIO_TOKEN`, `DEPLOY_PING_URL`, `VIGIA_PING_URL`, `VIGIA_FUTBOL`, `VERCEL_CNAME`,
-   `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO`, `BACKUP_PING_URL`, `BACKUP_HISTORIAL`, `UPSTASH_URL`, `UPSTASH_TOKEN`,
-   `REDIS_REST_TOKEN` y `RESERVA_PING_URL`. No mira las de los trabajos ni `COMPOSE_PROFILES`.
-4. Compara `/api/push/key` de casa (`http://127.0.0.1:8090`) con el de Vercel: sin argumento, `www` pedido
+   `VAPID_PRIVATE_KEY` (vacías si en Vercel no están: entonces la clave va en el almacén), `CASA_AGE_IDENTITY`,
+   `CF_ZONE_ID`, `CF_PURGE_TOKEN`, `CF_CAMBIO_TOKEN`, `DEPLOY_PING_URL`, `VIGIA_PING_URL`, `VIGIA_FUTBOL`,
+   `VERCEL_CNAME`, `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO`, `BACKUP_PING_URL`, `BACKUP_HISTORIAL`, `UPSTASH_URL`,
+   `UPSTASH_TOKEN`, `REDIS_REST_TOKEN` y `RESERVA_PING_URL`. No mira las de los trabajos ni `COMPOSE_PROFILES`.
+4. La clave de la segunda vía del despliegue (`CASA_AGE_IDENTITY` o `casa-age.key` junto a `.env`): «bien» si está
+   con permisos 600; «MAL» (fallo) con otros permisos o sin `age`; «(sin)» si no está, que no cuenta como fallo (sin
+   ella solo falta la segunda vía). Nunca enseña la clave.
+5. Compara `/api/push/key` de casa (`http://127.0.0.1:8090`) con el de Vercel: sin argumento, `www` pedido
    directamente a la máquina de Vercel, como la paridad (sección 5); con una dirección, esa. «bien  la misma clave…»
    o «MAL» (casa no da clave, no se pudo leer la de Vercel, o son distintas). Enseña las 12 primeras letras de la
    clave, que es pública. Si Vercel contesta con su cortafuegos (403 con `x-vercel-mitigated`), lo dice: frena la IP
    de casa tras una ráfaga (una paridad, varias pruebas seguidas) y suele soltarla en un rato. Espera sin lanzar nada
    contra Vercel y repite solo `check-env.sh`; si sigue, en el panel de Vercel, Firewall, mira qué regla lo para.
-5. Enseña el código de `/api/status` en casa. Acaba en `RESULTADO: bien` (0) o `RESULTADO: FALLA` (1).
+6. Enseña el código de `/api/status` en casa. Acaba en `RESULTADO: bien` (0) o `RESULTADO: FALLA` (1).
 
 La clave tiene que ser la de Vercel: con otra, todas las suscripciones a avisos dejan de funcionar. Cada variable y
 dónde se saca está en [CUENTAS.md](CUENTAS.md).
@@ -872,7 +973,8 @@ En `serverplusa`, la infraestructura de BidePlus (compose, guiones, nginx, PHP, 
 
 ### La app
 
-Automática: GitHub sube el paquete a R2 tras cada despliegue y `bideplus-deploy.timer` lo pone en 5 minutos como
+Automática: GitHub sube el paquete a R2 (y su copia cifrada a la release «casa») tras cada despliegue y
+`bideplus-deploy.timer` lo pone en 5 minutos como
 mucho (sección 4). Para verla: `./bin/deploy.sh estado`. Para adelantarla:
 `systemctl start bideplus-deploy.service`. Para una versión mala: `./bin/deploy.sh atras`.
 
@@ -1073,7 +1175,8 @@ healthchecks.io, GitHub) están en [VIGILANCIA.md](VIGILANCIA.md).
 ./bin/deploy.sh estado
 ```
 
-«servida» tiene que ser la versión de anoche (su commit es el de Vercel) y «retenida», «ninguna».
+«servida» tiene que ser la versión de anoche (su commit es el de Vercel), «retenidas», «ninguna», y la línea de GitHub,
+«segunda vía lista».
 
 ```bash
 ./bin/vigia.sh estado
@@ -1161,7 +1264,7 @@ La copia de BidePlus en `serverplusa` la hace `bin/backup.sh` (sección 9) cada 
 | `.env` (como `bideplus/env`, con las claves de los trabajos) | la app y sus versiones: están en R2 (4 últimas) y en GitHub |
 | `rclone.conf` (como `bideplus/rclone.conf`): los accesos a R2 y a Drive | el estado del vigía y `reserva.json`: se rehacen solos |
 | fase 2: Redis (`bideplus/redis-dump.rdb`, foto con `BGSAVE`) | `historial/trabajo/` y `historial/estado/`: se rehacen |
-| aparte y sin cifrar: el historial de los trabajos, en `<BACKUP_REMOTO>/historial` (sección 9, paso 6) | |
+| aparte y sin cifrar: el historial de los trabajos, en `<BACKUP_REMOTO>/historial` (sección 9, paso 6) | `casa-age.key`, la clave de la segunda vía: se hace otra (sección 4) |
 
 Dónde: el remoto de rclone de `BACKUP_REMOTO` (Google Drive, el mismo que Plusa, carpeta propia), ficheros
 `bideplus-AAAAMMDD-HHMM.tar.gz.age`, cifrados con age para `BACKUP_AGE_RECIPIENT`. Retención: 30 días (`backup.sh`
@@ -1602,10 +1705,11 @@ sufre. El vigía (`bin/vigia.sh`, sección 7) pasa `www` a Vercel cuando toca y 
 - Bloquean Movistar, Orange, Vodafone, MásMóvil y DIGI, desde el primer partido hasta el último: en el último mes, los
   sábados de 18:10 a 00:20, los domingos desde las 13:40 o las 15:50 hasta las 00:15, y algún miércoles.
 - Ya cayeron las IPs de R2 (sábado 5 de diciembre de 2026) y las de `gasolineraplus.app` (10 de octubre). El domingo
-  6, desde las 17:10, las de R2 también en MásMóvil: **desde casa no se llega a R2 mientras dura el bloqueo**, y una
-  versión nueva espera a que acabe. `deploy.sh` lo dice en su registro («i/o timeout») y lo vuelve a intentar cada 5
-  minutos. Con `VIGIA_FUTBOL=ip`, un lanzamiento en plena franja llega a Vercel pero no a casa hasta el final del
-  bloqueo; para ese rato, `cambio.sh vercel` (con la reserva, sección 20).
+  6, desde las 17:10, las de R2 también en MásMóvil: **desde casa no se llega a R2 mientras dura el bloqueo**.
+  `deploy.sh` va entonces por la segunda vía, la copia cifrada de GitHub (sección 4), y la versión nueva llega igual.
+  Sin ella (sin la clave, o si GitHub tampoco responde), espera al final del bloqueo: lo dice en su registro («i/o
+  timeout») y lo vuelve a intentar cada 5 minutos; con `VIGIA_FUTBOL=ip`, un lanzamiento en plena franja llega
+  entonces a Vercel pero no a casa, y para ese rato, `cambio.sh vercel` (con la reserva, sección 20).
 - **Cada operador bloquea su lista.** El domingo 6 a las 16:25: DIGI y Vodafone, 55 IPs de Cloudflare; Orange, 47;
   Movistar, 28; MásMóvil, ninguna. El servidor va por Euskaltel (grupo MásMóvil): desde casa no se ven los bloqueos de
   los demás. Por eso el vigía mira hayahora.futbol, que mide los cinco desde dentro de cada uno.
@@ -1691,7 +1795,10 @@ demás).
 | Síntoma | Causa probable | Órdenes |
 |---|---|---|
 | `deploy.sh estado` enseña una versión vieja; healthchecks del despliegue en rojo | sin acceso a R2, disco, versión retenida o que no pasa las pruebas | `journalctl -u bideplus-deploy -n 30`; `rclone lsf r2casa:bideplus-casa`; `df -h /srv`; `cat /srv/apps/bideplus/retenida` |
-| `deploy.sh`: «no se puede leer latest.json … i/o timeout» un día de partido | el bloqueo de LaLiga a las IPs de R2 (también en Euskaltel) | nada: se reintenta cada 5 minutos y llega al acabar el bloqueo; `./bin/vigia.sh estado`; si la versión urge, la gente a Vercel (EMERGENCIAS.md, parte D) |
+| `deploy.sh`: «no se puede leer latest.json … i/o timeout» un día de partido | el bloqueo de LaLiga a las IPs de R2 (también en Euskaltel) y la segunda vía tampoco: sin clave («sin segunda vía por GitHub») o sin respuesta de GitHub («ni casa.json») | `./bin/deploy.sh estado` (la línea «GitHub») y `./bin/check-env.sh`; si no, se reintenta cada 5 minutos y llega al acabar el bloqueo; si la versión urge, la gente a Vercel (EMERGENCIAS.md, parte D) |
+| `deploy.sh`: «la huella de … (cifrado, de GitHub) no coincide» o «casa.json de GitHub no cuadra» | la copia de GitHub, a medio subir o rota | nada: la pasada siguiente lo vuelve a intentar; si sigue, mira la release `casa` y el paso «Copia cifrada del paquete de casa en GitHub» del flujo |
+| `deploy.sh`: «no se puede abrir … con la clave …» | `CASA_AGE_RECIPIENT` en GitHub no es la pareja de `casa-age.key` | `age-keygen -y /srv/infra/bideplus/casa-age.key` y compárala con la variable; si no es, cámbiala (sección 4) |
+| healthchecks del despliegue: «R2 lleva más de 24 horas sin responder» | el token o el remoto de R2, no el fútbol: las versiones llegan por GitHub | `rclone lsf r2casa:bideplus-casa`; [CUENTAS.md](CUENTAS.md), «Tokens de R2» |
 | «ya hay otro despliegue en marcha» | una pasada del temporizador en curso (`deploy.sh estado` lo dice con «en marcha») | espera un minuto; `systemctl status bideplus-deploy.service` |
 | «la versión … no pasa las pruebas de humo» | versión mala: casa ya volvió sola a la anterior y la retuvo | el detalle en `journalctl -u bideplus-deploy -n 80`; arreglo en GitHub (EMERGENCIAS.md, parte E) |
 | «nginx no acepta la configuración de …» | la configuración generada no vale para este nginx | sigue la anterior; mira la salida de `nginx -t` en el registro y arréglalo en el repo |

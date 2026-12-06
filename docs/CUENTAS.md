@@ -25,7 +25,7 @@ dónde están sus ajustes. El detalle de cada una está en la sección 2 y qué 
 |---|---|---|---|---|
 | Cloudflare | Zona `bideplus.eus` (DNS, proxy, HTTPS, caché), túnel `serverplusa-bideplus`, bucket R2 `bideplus-casa`, token de API del servidor | Sin la zona, `bideplus.eus` no resuelve: cae todo, también Vercel (el DNS está aquí). Sin túnel, casa queda sin entrada; sin R2, no llegan versiones a casa | Panel de Cloudflare (sección 10); en el servidor, `TUNNEL_TOKEN`, `CF_*` y `rclone.conf` | Segundo factor y códigos de recuperación fuera del portátil. La misma cuenta tiene plusa.es, gasolineraplus.app y el R2 de GasolineraPlus |
 | Vercel | Proyecto de producción de BidePlus (reserva caliente) y la copia de prueba `bideplusmiamor.vercel.app` | Sin reserva: si casa cae, no hay adónde ir. El despliegue de la noche falla y casa tampoco recibe versión | Proyecto BidePlus › Settings › Environment Variables; `bideplus/vercel.json` | Plan Pro compartido con GasolineraPlus y el portfolio. Las variables «Sensitive» no se pueden volver a leer: guarda copia |
-| GitHub | Repos `bizkaibus-renewed` (público) y `bideplus-engine` (privado, el motor), Actions, releases, secretos, avisos privados de seguridad | Sin código, sin reconstrucción diaria, sin despliegues, sin datos (`bases`, `planificador`) | Settings › Secrets and variables › Actions; `.github/workflows/` | Cuenta del dueño. Los tokens de grano fino caducan: apunta sus fechas |
+| GitHub | Repos `bizkaibus-renewed` (público) y `bideplus-engine` (privado, el motor), Actions, releases, secretos, la variable `CASA_AGE_RECIPIENT`, avisos privados de seguridad | Sin código, sin reconstrucción diaria, sin despliegues, sin datos (`bases`, `planificador`), sin segunda vía para las versiones de casa (`casa`) | Settings › Secrets and variables › Actions; `.github/workflows/` | Cuenta del dueño. Los tokens de grano fino caducan: apunta sus fechas |
 | Upstash | Almacén Redis por HTTPS: suscripciones a avisos, avisos pendientes, límites, latido del cron y, si no están en variables, las claves VAPID | Sin avisos ni notificaciones; si las claves VAPID solo estaban allí, todas las suscripciones mueren | Variables `UPSTASH_REDIS_REST_*` (o `KV_REST_API_*`) en Vercel; `STORE_*` o `UPSTASH_*` en casa | No consta si la base se creó desde Upstash o desde la integración de Vercel. En fase 2 el Redis de casa tiene copia |
 | Tailscale | SSH al servidor y split DNS de `bideplus.eus` hacia un nameserver de Cloudflare | Sin SSH desde fuera; sin split DNS, el vigía puede ver el aparcamiento de DonDominio | Panel de Tailscale › DNS | En una máquina nueva, el mismo nombre de máquina (`EMERGENCIAS.md`, parte F) |
 | UptimeRobot | Monitores de BidePlus (`https://www.bideplus.eus/api/status`, cada 5 min) y de Plusa, con aviso al móvil | Nadie avisa cuando cae todo | Panel de UptimeRobot | Plan gratis |
@@ -93,8 +93,9 @@ qué hay en cada cuenta, dónde se toca y qué la une al resto.
   `planificador`. Los flujos lo traen con el secreto `ENGINE_REPO_TOKEN`; el servidor de casa, con
   `GITHUB_TRABAJOS_TOKEN`.
 - **Releases del repo público**: `bases` (bases SQLite de producción), `planificador`, `avisos` (`notice.json`, el
-  aviso general que lee la app), `pace-data` y `pace-data-<red>` (acumulados del motor). **Del motor**: `capturas-*`
-  (archivo de capturas por meses).
+  aviso general que lee la app), `pace-data` y `pace-data-<red>` (acumulados del motor) y `casa` (el paquete de casa
+  cifrado con age y su ficha `casa.json`: la segunda vía de `deploy.sh` si R2 no responde; solo lo abre la clave del
+  servidor). **Del motor**: `capturas-*` (archivo de capturas por meses).
 - **Avisos al dueño**: la incidencia abierta «Avisos de la reconstrucción diaria» (un comentario por noche con
   avisos) y los correos de GitHub cuando falla un flujo, por ejemplo «Vigilar el directo».
 - **Seguridad**: los informes llegan por *Security › Report a vulnerability* (`SECURITY.md`).
@@ -149,6 +150,9 @@ qué hay en cada cuenta, dónde se toca y qué la une al resto.
   el historial de los trabajos a `<BACKUP_REMOTO>/historial` (datos públicos de transporte; `BACKUP_HISTORIAL=no`
   para no subirlo).
 - La clave pública y el remoto son los mismos que usa la copia de Plusa.
+- Hay otra pareja de age, aparte: la de la segunda vía del despliegue de casa. Su clave privada es
+  `/srv/infra/bideplus/casa-age.key` (solo en el servidor) y la pública, la variable `CASA_AGE_RECIPIENT` de GitHub.
+  No sirve para las copias ni al revés ([CASA.md](CASA.md), sección 4).
 - Para bajar una copia en una máquina nueva sin `rclone.conf`, desde la web de Google Drive.
 
 ### DonDominio
@@ -202,6 +206,7 @@ varios sitios. El detalle va en las secciones 4 a 7 y cómo cambiarlos, en la 8.
 | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID_BIDEPLUS` | – | sí | – | – | – |
 | `ENGINE_REPO_TOKEN` | – | sí | – | – | – |
 | `R2_CASA_*` | – | sí | – | – | – |
+| `CASA_AGE_RECIPIENT` (variable, no secreto) | – | sí | su pareja privada, `casa-age.key` (no en `.env`) | – | la pareja: la pública en GitHub, la privada en casa |
 | token de `repository_dispatch` | – | – | – | sí | – |
 | `TUNNEL_TOKEN`, `CF_ZONE_ID`, `GITHUB_TRABAJOS_TOKEN`… | – | – | sí | – | – |
 
@@ -231,7 +236,7 @@ Notas:
 ## 5. Secretos de GitHub Actions
 
 Los flujos de `.github/workflows/` usan secretos del repositorio `bizkaibus-renewed` (Settings › Secrets and
-variables › Actions). No hay variables (`vars.*`) en ningún flujo. `github.token` lo pone GitHub en cada ejecución.
+variables › Actions) y una variable, `CASA_AGE_RECIPIENT` (abajo). `github.token` lo pone GitHub en cada ejecución.
 
 | Secreto | Qué hace | Flujos que lo usan | Si falta o está mal |
 |---|---|---|---|
@@ -245,8 +250,16 @@ variables › Actions). No hay variables (`vars.*`) en ningún flujo. `github.to
 | `R2_CASA_ACCESS_KEY_ID`, `R2_CASA_SECRET_ACCESS_KEY` | El token de R2 de escritura `github-bideplus-casa` | `rebuild-schedule.yml` | Aviso en la incidencia «No se ha podido subir el paquete del servidor de casa» |
 | `R2_CASA_BUCKET` | `bideplus-casa` | `rebuild-schedule.yml` | Como arriba |
 
-`github.token` (automático) sube las releases (`bases`, `planificador`, `avisos`, `pace-data*`), comenta la incidencia
-de avisos y hace el commit diario de `geocache.json` y los sitemaps; cada flujo declara sus permisos. No se rota.
+`github.token` (automático) sube las releases (`bases`, `planificador`, `avisos`, `pace-data*`, `casa`), comenta la
+incidencia de avisos y hace el commit diario de `geocache.json` y los sitemaps; cada flujo declara sus permisos. No se
+rota.
+
+Variables del repositorio (misma página, pestaña **Variables**). No son secretas: GitHub no las oculta en el registro
+de las ejecuciones, que en este repositorio es público.
+
+| Variable | Qué hace | Flujos que la usan | Si falta o está mal |
+|---|---|---|---|
+| `CASA_AGE_RECIPIENT` | La clave pública de age (`age1…`) del servidor de casa: con ella se cifra la copia del paquete de casa de la release `casa` (`.github/scripts/paquete-casa-github.sh`) | `rebuild-schedule.yml` | Sin ella, `::notice::` y casa no tiene segunda vía (el paquete solo va a R2). Si no es una clave `age1…`, aviso en la incidencia y no se sube. Si es la privada (`AGE-SECRET-KEY-…`), para sin subir nada: ya ha salido en el registro, así que se borra, se borra el registro y se hace otra pareja. Si no es la pareja de `casa-age.key`, casa no puede abrir la copia («no se puede abrir … con la clave») |
 
 La configuración que no es secreta (`REDES_RESERVADAS`, mapas de OSM, `DOMINIO_PRUEBA`, `KEEP_PREVIOUS`,
 `KEEP_PREVIEWS`, `OTHER_ALIASES`) está escrita en los propios flujos: ver [FLUJOS.md](FLUJOS.md).
@@ -275,6 +288,7 @@ Esa comparación con Vercel solo vale mientras `www` apunta a Vercel: con `www` 
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Claves push | `docker-compose.yml` → `app` | Distintas de Vercel: las suscripciones no funcionan. Vacías si en Vercel no existen | Vercel, exactamente |
 | `BIDE_CRON_SECRET` | Clave del cron | `docker-compose.yml` → `app` | El cron recibe 404 | Vercel y el cron |
 | `R2_REMOTO` | Remoto de rclone y bucket de versiones (`r2casa:bideplus-casa`) | `bin/deploy.sh` | «falta R2_REMOTO»: no llegan versiones nuevas | – |
+| `CASA_AGE_IDENTITY` | Opcional: la ruta de la clave privada de age de la segunda vía (vacía: `/srv/infra/bideplus/casa-age.key`). Vale también del entorno | `bin/deploy.sh`, `bin/check-env.sh` | Sin clave en esa ruta, o sin permisos 600: «sin segunda vía por GitHub», y si R2 no responde no llegan versiones | su pareja pública, `CASA_AGE_RECIPIENT` en GitHub |
 | `CF_ZONE_ID` | ID de la zona `bideplus.eus` | `bin/deploy.sh`, `bin/cambio.sh` | Sin vaciado de caché; `cambio.sh` no funciona | – |
 | `CF_PURGE_TOKEN` | Vaciar la caché de Cloudflare tras cada versión y cada cambio | `bin/deploy.sh`, `bin/cambio.sh` | La caché no se vacía (páginas y `/api/app/version` viejas hasta que caduquen) | `CF_CAMBIO_TOKEN` |
 | `CF_CAMBIO_TOKEN` | Editar el registro `www` y la configuración del túnel | `bin/cambio.sh` (y el vigía, a través de él) | No se puede mover `www`; el vigía no sabe adónde va `www` y no toca nada | `CF_PURGE_TOKEN` |
@@ -297,7 +311,9 @@ Variables solo para pruebas del compose de trabajos: `BLOQUE_MINUTOS`, `TRABAJOS
 `CF_API` son del entorno del proceso, para probar los scripts, no del `.env`.
 
 Fuera del `.env` hay más claves en el servidor: `/root/.config/rclone/rclone.conf` (remoto `r2casa` con el token de
-solo lectura de R2, y el remoto de Google Drive de las copias). Ver la sección 7.
+solo lectura de R2, y el remoto de Google Drive de las copias) y `/srv/infra/bideplus/casa-age.key` (la clave privada
+de age de la segunda vía del despliegue). Ver la sección 7. `CASA_GITHUB_URL` (de dónde baja `deploy.sh` la copia de
+GitHub) es del entorno del proceso y solo para probar.
 
 ## 7. El cron externo y las claves que no son variables
 
@@ -311,6 +327,7 @@ sistema del repo: guárdalas en un gestor de contraseñas.
 | Clave privada de age | Fuera del portátil (gestor de contraseñas, USB) | Abrir las copias de Google Drive | Si solo está en el portátil, perderlo es perder todas las copias |
 | Remotos de rclone | `/root/.config/rclone/rclone.conf` en el servidor | `r2casa` (R2 solo lectura) y Google Drive | Van en la copia de `backup.sh` (`bideplus/rclone.conf`) |
 | Token de R2 de solo lectura | `rclone.conf` del servidor | Bajar versiones | Se puede rehacer en R2 › Manage API tokens |
+| Clave privada de age de la segunda vía | `/srv/infra/bideplus/casa-age.key` en el servidor (permisos 600) | Abrir la copia cifrada del paquete de casa de la release `casa` | No sale del servidor ni va en la copia. Se rehace (sección 8) |
 | Clave de IndexNow | `bideplus/api/Config/site.php` (`indexnow_key`) y `bideplus/<clave>.txt` | Avisar a los buscadores | Es pública a propósito |
 | Meta de Google Search Console | `bideplus/api/Config/site.php` (`gsc_verification`) | Verificar la web | Pública; la quita la copia de prueba |
 | Contacto de Nominatim | Constante `NOMINATIM_CONTACT` en `bideplus/scripts/build-database.php` | Va en el `User-Agent` de la geocodificación | Si cambia el correo del dueño, cambiarlo ahí |
@@ -509,6 +526,15 @@ Cambia el secreto de GitHub y, si está, `NAP_API_KEY` del `.env` de casa; despu
 
 ```bash
 sudo systemctl start bideplus-backup.service && sudo journalctl -u bideplus-backup -n 5
+```
+
+- **La clave de age de la segunda vía** (`casa-age.key` en casa y `CASA_AGE_RECIPIENT` en GitHub): en el servidor,
+  borra la vieja y haz otra; después pon su clave pública en la variable de GitHub. Hasta el despliegue siguiente, la
+  copia de la release sigue cifrada para la vieja y casa no la puede abrir (solo importa si R2 no responde justo
+  entonces). Si la vieja se filtró, hazlo ya: lo subido con ella se podría abrir.
+
+```bash
+sudo rm -f /srv/infra/bideplus/casa-age.key && sudo age-keygen -o /srv/infra/bideplus/casa-age.key && sudo chmod 600 /srv/infra/bideplus/casa-age.key && sudo age-keygen -y /srv/infra/bideplus/casa-age.key
 ```
 
 - **`REDIS_REST_TOKEN`** (fase 2): uno nuevo con `openssl rand -hex 32`, el mismo valor en `REDIS_REST_TOKEN` y en
@@ -782,6 +808,7 @@ Bide+ depende de varias cuentas (sección 1). Qué pasa si pierdes una y qué ha
 | UptimeRobot o healthchecks.io | Nadie avisa de caídas | Volver a crear los monitores (sección 2) |
 | Google Drive | Sin copias nuevas ni viejas | Otro remoto de rclone en `BACKUP_REMOTO` (también en Plusa) |
 | La clave privada de age | Las copias no se pueden abrir | Si queda el portátil, nueva pareja de claves y la pública en `BACKUP_AGE_RECIPIENT` (y en Plusa) |
+| `casa-age.key` (la de la segunda vía) | Si R2 no responde, casa no puede abrir la copia de GitHub | Otra pareja en el servidor y la pública en `CASA_AGE_RECIPIENT` (sección 8) |
 | DonDominio | No puedo renovar ni cambiar los servidores DNS; si caduca, cae todo | Recuperar la cuenta antes de la fecha de caducidad. Renovación automática siempre puesta |
 | El cron externo | Sin avisos ni registro de pasos; la reconstrucción y la vigilancia siguen con los `schedule` de GitHub | Otro servicio de cron con `BIDE_CRON_SECRET` y un token nuevo de `repository_dispatch` (sección 8) |
 | NAP | Villavesas sin reconstruir; Bizkaibus por su respaldo | Nueva clave en el NAP y en `NAP_API_KEY` (GitHub y casa) |
