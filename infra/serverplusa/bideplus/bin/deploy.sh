@@ -17,6 +17,10 @@ INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 GUARDAR=3
 ESPACIO_MINIMO_MB=3000
 FORMATO_VERSION='^[0-9]{8}-[0-9]{6}-[0-9a-f]{7}$'
+# R2 con tiempos cortos (como mucho un minuto sin respuesta). Los días de partido, los bloqueos de LaLiga tiran las
+# IPs de R2 también en Euskaltel; sin tope, rclone esperaba hasta que systemd lo mataba a los 20 minutos.
+R2_TIEMPOS=(--contimeout 15s --timeout 60s --low-level-retries 2 --retries 2)
+R2_BLOQUEO='si es un «i/o timeout» un día de partido, son los bloqueos de LaLiga a las IPs de R2: la web sigue con la versión puesta y se reintenta en la siguiente pasada'
 
 log() { echo "[deploy] $*"; }
 falla() { echo "[deploy] ERROR: $*" >&2; avisar fail; exit 1; }
@@ -33,6 +37,13 @@ avisar() {
   [ -n "$URL" ] || return 0
   if [ "${1:-}" = fail ]; then URL="$URL/fail"; fi
   curl -fsS -m 10 --retry 2 -o /dev/null "$URL" || true
+}
+
+# rclone desde R2; si falla, sus dos últimas líneas al registro.
+r2() {
+  rclone copyto "${R2_TIEMPOS[@]}" "$@" 2>"$TMP/rclone.log" && return 0
+  tail -n 2 "$TMP/rclone.log" >&2
+  return 1
 }
 
 actual() { basename "$(readlink "$BASE/current" 2>/dev/null || echo ninguna)"; }
@@ -110,7 +121,7 @@ bajar_si_hay_nueva() {
   local REMOTO NUEVA FICHERO HUELLA LIBRE
   REMOTO=$(env_valor R2_REMOTO)
   [ -n "$REMOTO" ] || falla "falta R2_REMOTO en .env (el remoto de rclone y el bucket, p. ej. r2casa:bideplus-casa)"
-  rclone copyto --retries 3 "$REMOTO/latest.json" "$TMP/latest.json" || falla "no se puede leer latest.json de $REMOTO"
+  r2 "$REMOTO/latest.json" "$TMP/latest.json" || falla "no se puede leer latest.json de $REMOTO ($R2_BLOQUEO)"
   NUEVA=$(jq -r .version "$TMP/latest.json")
   [[ "$NUEVA" =~ $FORMATO_VERSION ]] || falla "latest.json trae una versión rara: $NUEVA"
   if [ "$NUEVA" = "$(actual)" ]; then
@@ -126,7 +137,7 @@ bajar_si_hay_nueva() {
     FICHERO=$(jq -r .file "$TMP/latest.json")
     HUELLA=$(jq -r .sha256 "$TMP/latest.json")
     log "bajando $NUEVA ($(( $(jq -r .bytes "$TMP/latest.json") / 1048576 )) MB)"
-    rclone copyto --retries 3 "$REMOTO/$FICHERO" "$TMP/paquete.tar.zst" || falla "no se puede bajar $FICHERO"
+    r2 "$REMOTO/$FICHERO" "$TMP/paquete.tar.zst" || falla "no se puede bajar $FICHERO ($R2_BLOQUEO)"
     echo "$HUELLA  $TMP/paquete.tar.zst" | sha256sum -c --quiet - || falla "la huella de $FICHERO no coincide"
     rm -rf "$RELEASES/.$NUEVA"
     mkdir -p "$RELEASES/.$NUEVA"
@@ -142,6 +153,19 @@ bajar_si_hay_nueva() {
 mkdir -p "$RELEASES"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+
+# estado solo lee: va sin el cerrojo, y dice si hay un despliegue en marcha.
+if [ "${1:-}" = estado ]; then
+  echo "servida:   $(actual)"
+  echo "retenida:  $(cat "$BASE/retenida" 2>/dev/null || echo ninguna)"
+  echo "en disco:"
+  versiones | sort -r | sed 's/^/  /'
+  if [ -e "$BASE/.deploy.lock" ] && ! flock -n "$BASE/.deploy.lock" true; then
+    echo "en marcha: un despliegue (systemctl status bideplus-deploy)"
+  fi
+  exit 0
+fi
+
 exec 9>"$BASE/.deploy.lock"
 if ! flock -n 9; then
   log "ya hay otro despliegue en marcha"
@@ -153,12 +177,6 @@ case "${1:-}" in
     bajar_si_hay_nueva
     podar
     avisar
-    ;;
-  estado)
-    echo "servida:   $(actual)"
-    echo "retenida:  $(cat "$BASE/retenida" 2>/dev/null || echo ninguna)"
-    echo "en disco:"
-    versiones | sort -r | sed 's/^/  /'
     ;;
   atras)
     SERVIDA=$(actual)
