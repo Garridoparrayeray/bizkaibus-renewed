@@ -139,7 +139,8 @@ podar() {
   local SERVIDA
   SERVIDA=$(actual)
   find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -name '.*' -mmin +60 -exec rm -rf {} +
-  versiones | grep -vxF "$SERVIDA" | head -n "-$((GUARDAR - 1))" | while read -r VIEJA; do
+  # Con solo la servida en disco (un servidor recién montado), grep no saca nada y sale con 1: no es un error.
+  { versiones | grep -vxF "$SERVIDA" || true; } | head -n "-$((GUARDAR - 1))" | while read -r VIEJA; do
     log "borrando la versión vieja $VIEJA"
     rm -rf "${RELEASES:?}/$VIEJA"
   done
