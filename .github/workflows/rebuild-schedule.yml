@@ -730,7 +730,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           HOST=$(php -r 'echo parse_url((require "bideplus/api/Config/site.php")["url"], PHP_URL_HOST);')
-          FIN=$(openssl s_client -connect "$VERCEL_DESTINO:443" -servername "$HOST" </dev/null 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          FIN=$(openssl s_client -connect "$VERCEL_DESTINO:443" -servername "$HOST" </dev/null 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2 || true)
           if [ -z "$FIN" ]; then
             echo "::error::No se ha podido leer el certificado de Vercel para $HOST ($VERCEL_DESTINO)"
             exit 1
