@@ -382,10 +382,9 @@ sudo /srv/infra/bideplus/bin/cambio.sh vercel
 Si fue el vigía quien la pasó a Vercel y quieres que se quede allí: `sudo /srv/infra/bideplus/bin/vigia.sh olvidar`
 (si no, la trae de vuelta cuando casa responda 30 minutos seguidos).
 
-Con Redis en casa, Vercel usa lo que la reserva copió a Upstash (como mucho 10 minutos de retraso). Para la reserva
-mientras sirve Vercel (`sudo systemctl stop bideplus-reserva.timer`). Para volver a casa:
-`sudo docker compose run --rm almacen copiar` (lo que Vercel escribió en Upstash), `sudo ./bin/cambio.sh casa` y
-`sudo systemctl start bideplus-reserva.timer`.
+Con Redis en casa, Vercel usa lo que la reserva copió a Upstash (como mucho 10 minutos de retraso); mientras sirve
+Vercel, la reserva se para sola. Para volver a casa: `sudo docker compose run --rm almacen copiar` (lo que Vercel
+escribió en Upstash) y `sudo ./bin/cambio.sh casa`.
 
 Para una versión mala en casa (no un fallo de casa):
 

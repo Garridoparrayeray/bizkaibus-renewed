@@ -29,7 +29,7 @@ dónde están sus ajustes. El detalle de cada una está en la sección 2 y qué 
 | Upstash | Almacén Redis por HTTPS: suscripciones a avisos, avisos pendientes, límites, latido del cron y, si no están en variables, las claves VAPID | Sin avisos ni notificaciones; si las claves VAPID solo estaban allí, todas las suscripciones mueren | Variables `UPSTASH_REDIS_REST_*` (o `KV_REST_API_*`) en Vercel; `STORE_*` o `UPSTASH_*` en casa | No consta si la base se creó desde Upstash o desde la integración de Vercel. En fase 2 el Redis de casa tiene copia |
 | Tailscale | SSH al servidor y split DNS de `bideplus.eus` hacia un nameserver de Cloudflare | Sin SSH desde fuera; sin split DNS, el vigía puede ver el aparcamiento de DonDominio | Panel de Tailscale › DNS | En una máquina nueva, el mismo nombre de máquina (`EMERGENCIAS.md`, parte F) |
 | UptimeRobot | Monitores de BidePlus (`https://www.bideplus.eus/api/status`, cada 5 min) y de Plusa, con aviso al móvil | Nadie avisa cuando cae todo | Panel de UptimeRobot | Plan gratis |
-| healthchecks.io | Pings del despliegue, del vigía, de la captura y del recalibrado | Sin aviso si esos trabajos se paran | Panel de healthchecks.io; URLs en el `.env` de casa | Opcional, plan gratis |
+| healthchecks.io | Pings del despliegue, del vigía, de la reserva, de la copia, de la captura y del recalibrado | Sin aviso si esos trabajos se paran | Panel de healthchecks.io; URLs en el `.env` de casa | Opcional, plan gratis |
 | Google Drive | Copias cifradas con age del `.env` de casa (y del Redis en fase 2), 30 días | Sin copias: perder el portátil es perder las claves de casa | Remoto de rclone de `BACKUP_REMOTO` (el mismo que usa Plusa) | La clave **privada** de age tiene que estar fuera del portátil |
 | DonDominio | Registrador de `bideplus.eus`; sus servidores DNS apuntan a Cloudflare | Si caduca el dominio, cae todo y puede perderse el nombre | Panel de DonDominio › el dominio › Servidores DNS | Renovación automática puesta y tarjeta en vigor |
 | cron-job.org (el cron externo) | Llama cada minuto a `https://www.bideplus.eus/api/live/record` y lanza por `repository_dispatch` la reconstrucción y la vigilancia del directo | Sin avisos de llegada, de incidencias ni de versión; sin registro de pasos | Su propio panel, console.cron-job.org (guarda `BIDE_CRON_SECRET` y un token de GitHub) | La tarea se llama «Bide+ registro de pasos» |
@@ -126,25 +126,30 @@ qué hay en cada cuenta, dónde se toca y qué la une al resto.
 
 ### UptimeRobot y healthchecks.io
 
-- **UptimeRobot** (gratis): un monitor HTTPS a `https://www.bideplus.eus/api/status` cada 5 minutos con aviso al
-  móvil, y otro de Plusa.
-- **healthchecks.io** (gratis, opcional), cuatro comprobaciones con su URL de ping en el `.env` de casa:
+- **UptimeRobot** (gratis): dos monitores de tipo Keyword cada 5 minutos con aviso al móvil, uno a
+  `https://www.bideplus.eus/api/status` y otro a `https://casa.bideplus.eus/api/status`, y otro de Plusa
+  ([VIGILANCIA.md](VIGILANCIA.md), sección 2).
+- **healthchecks.io** (gratis, opcional), seis comprobaciones con su URL de ping en el `.env` de casa:
 
 | Comprobación | Variable | Periodo y margen | Quién hace ping |
 |---|---|---|---|
 | despliegue | `DEPLOY_PING_URL` | 5 min, 60 min | `bin/deploy.sh` |
 | vigía | `VIGIA_PING_URL` | 2 min, 10 min | `bin/vigia.sh` («fail» mientras `www` está en Vercel por él) |
+| reserva (fase 2) | `RESERVA_PING_URL` | 10 min, 30 min | `bin/reserva.sh` (también en pausa, con `www` en Vercel; «fail» si la copia a Upstash falla) |
+| copia | `BACKUP_PING_URL` | 1 día, 2 horas | `bin/backup.sh` («fail» si falla) |
 | captura | `CAPTURA_PING_URL` | 1 hora, 30 min | `trabajos/captura.sh` («fail» con el disco por encima del 80 % o sin Bizkaibus) |
 | recalibrado | `RECALIBRADO_PING_URL` | 1 día, 2 horas | `bin/trabajos.sh recalibrar` |
 
 ### Google Drive y age
 
 - `infra/serverplusa/bideplus/bin/backup.sh` (temporizador `bideplus-backup.timer`, cada noche a las 03:45) empaqueta
-  el `.env` y, en fase 2, el volcado de Redis; los cifra con age para la clave pública de `BACKUP_AGE_RECIPIENT` y los
-  sube con rclone al remoto de `BACKUP_REMOTO` como `bideplus-AAAAMMDD-HHMM.tar.gz.age`. Borra los de más de 30 días.
+  el `.env`, `/root/.config/rclone/rclone.conf` (los remotos de R2 y de Drive) y, en fase 2, el volcado de Redis; los
+  cifra con age para la clave pública de `BACKUP_AGE_RECIPIENT` y los sube con rclone al remoto de `BACKUP_REMOTO`
+  como `bideplus-AAAAMMDD-HHMM.tar.gz.age`. Borra los de más de 30 días. Aparte, sin cifrar y sin borrar nada, sube
+  el historial de los trabajos a `<BACKUP_REMOTO>/historial` (datos públicos de transporte; `BACKUP_HISTORIAL=no`
+  para no subirlo).
 - La clave pública y el remoto son los mismos que usa la copia de Plusa.
-- La copia **no** lleva `/root/.config/rclone/rclone.conf` (los remotos de R2 y de Drive): en una máquina nueva hay que
-  volver a crearlos.
+- Para bajar una copia en una máquina nueva sin `rclone.conf`, desde la web de Google Drive.
 
 ### DonDominio
 
@@ -255,8 +260,11 @@ compara la clave de notificaciones con la de Vercel. Los scripts de `bin/` leen 
 pasa por `docker-compose.yml` o `docker-compose.trabajos.yml` necesita recrear el contenedor.
 
 ```bash
-sudo /srv/infra/bideplus/bin/check-env.sh https://www.bideplus.eus
+sudo /srv/infra/bideplus/bin/check-env.sh
 ```
+
+Sin argumento compara con Vercel directamente, aunque `www` vaya a casa (no le pases `https://www.bideplus.eus`: con
+`www` en casa, compararía casa consigo misma).
 
 Esa comparación con Vercel solo vale mientras `www` apunta a Vercel: con `www` en casa compara casa consigo misma.
 
@@ -270,10 +278,11 @@ Esa comparación con Vercel solo vale mientras `www` apunta a Vercel: con `www` 
 | `CF_ZONE_ID` | ID de la zona `bideplus.eus` | `bin/deploy.sh`, `bin/cambio.sh` | Sin vaciado de caché; `cambio.sh` no funciona | – |
 | `CF_PURGE_TOKEN` | Vaciar la caché de Cloudflare tras cada versión y cada cambio | `bin/deploy.sh`, `bin/cambio.sh` | La caché no se vacía (páginas y `/api/app/version` viejas hasta que caduquen) | `CF_CAMBIO_TOKEN` |
 | `CF_CAMBIO_TOKEN` | Editar el registro `www` y la configuración del túnel | `bin/cambio.sh` (y el vigía, a través de él) | No se puede mover `www`; el vigía no sabe adónde va `www` y no toca nada | `CF_PURGE_TOKEN` |
-| `VERCEL_CNAME` | Opcional, no está en `.env.example`: destino de Vercel distinto del de fábrica | `bin/cambio.sh` | Sin ella, `f1b49ffefd2929f8.vercel-dns-017.com` | – |
-| `DEPLOY_PING_URL`, `VIGIA_PING_URL` | healthchecks.io | `bin/deploy.sh`, `bin/vigia.sh` | Sin aviso | – |
+| `VERCEL_CNAME` | Opcional: destino de Vercel distinto del de fábrica | `bin/cambio.sh`, `bin/smoke.sh paridad`, `bin/check-env.sh` | Sin ella, `f1b49ffefd2929f8.vercel-dns-017.com` (si cambia, también en `nginx/nginx.conf`, el reto del certificado) | – |
+| `DEPLOY_PING_URL`, `VIGIA_PING_URL`, `RESERVA_PING_URL`, `BACKUP_PING_URL` | healthchecks.io | `bin/deploy.sh`, `bin/vigia.sh`, `bin/reserva.sh`, `bin/backup.sh` | Sin aviso | – |
 | `VIGIA_FUTBOL` | `franja` (vacía), `ip` o `no` | `bin/vigia.sh` | Un valor raro: aviso y `franja` | – |
 | `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO` | Clave pública de age y remoto de rclone de las copias | `bin/backup.sh` | «faltan BACKUP_AGE_RECIPIENT o BACKUP_REMOTO»: sin copias | Plusa |
+| `BACKUP_HISTORIAL` | `no` para no subir el historial de los trabajos con la copia | `bin/backup.sh` | Vacía: se sube si existe | – |
 | `COMPOSE_PROFILES` | `redis` en fase 2 (Redis, SRH y `almacen`) | Docker Compose, `bin/vigia.sh` | Sin fase 2 | – |
 | `REDIS_REST_TOKEN` | Token de SRH | `docker-compose.yml` (`srh`, `almacen`) | `almacen` y la app no entran en SRH | `STORE_TOKEN` (fase 2) |
 | `UPSTASH_URL`, `UPSTASH_TOKEN` | Upstash, solo para las copias de fase 2 | `bin/almacen.php` | «faltan UPSTASH_URL o UPSTASH_TOKEN»: sin reserva para Vercel | los de Vercel |
@@ -300,7 +309,7 @@ sistema del repo: guárdalas en un gestor de contraseñas.
 | `BIDE_CRON_SECRET` (copia) | cron-job.org (el cron externo) | Llamar a `/api/live/record` cada minuto | Igual que en Vercel y casa |
 | Token de grano fino para `repository_dispatch` | cron-job.org | Lanzar `rebuild-schedule` y `live-health` | *Contents: write* solo en `bizkaibus-renewed` (`CONTRIBUTING.md`) |
 | Clave privada de age | Fuera del portátil (gestor de contraseñas, USB) | Abrir las copias de Google Drive | Si solo está en el portátil, perderlo es perder todas las copias |
-| Remotos de rclone | `/root/.config/rclone/rclone.conf` en el servidor | `r2casa` (R2 solo lectura) y Google Drive | No van en la copia de `backup.sh` |
+| Remotos de rclone | `/root/.config/rclone/rclone.conf` en el servidor | `r2casa` (R2 solo lectura) y Google Drive | Van en la copia de `backup.sh` (`bideplus/rclone.conf`) |
 | Token de R2 de solo lectura | `rclone.conf` del servidor | Bajar versiones | Se puede rehacer en R2 › Manage API tokens |
 | Clave de IndexNow | `bideplus/api/Config/site.php` (`indexnow_key`) y `bideplus/<clave>.txt` | Avisar a los buscadores | Es pública a propósito |
 | Meta de Google Search Console | `bideplus/api/Config/site.php` (`gsc_verification`) | Verificar la web | Pública; la quita la copia de prueba |
