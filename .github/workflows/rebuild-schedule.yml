@@ -171,9 +171,9 @@ jobs:
           # Lo que el constructor descarta del origen (paradas que faltan) va a los avisos del dueño.
           grep -h "quitados de sus viajes" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- bus: /' >> "$RUNNER_TEMP/avisos.md" || true
 
-      # Cada base se genera aparte y solo sustituye a la de ayer si termina bien y no está vacía. Si falla una
-      # obligatoria (gtfs.required), el flujo se para y producción sigue como estaba; si falla una opcional, va la
-      # de ayer.
+      # Cada base se genera aparte y solo sustituye a la de ayer si termina bien y no está vacía (build-database.php
+      # también falla si no hay ningún viaje en los próximos 14 días). Si falla una obligatoria (gtfs.required), el
+      # flujo se para y producción sigue como estaba; si falla una opcional, va la de ayer.
       - name: Rebuild the other networks
         if: steps.modo.outputs.redes != ''
         run: |

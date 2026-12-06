@@ -280,6 +280,7 @@ espera el último y los intermedios salen como cancelados.
    - Decide qué redes reconstruir (sección 4.2) y baja las bases de producción.
    - Reconstruye Bizkaibus (`build-database.php --network=bus`) y las demás. Si falla una obligatoria
      (`gtfs.required`), para y producción sigue como estaba. Si falla una opcional, va la de ayer y queda un aviso.
+     Una red sin ningún viaje en los próximos 14 días (un GTFS vacío pero válido) cuenta como fallida.
    - Comprueba que todas las bases existen y no están vacías.
    - Rehace los sitemaps (`build-sitemap.php --save-state`), el mapa de la red (`build-network-map.php`) y los
      horarios sin conexión (`build-offline-data.php`).
@@ -689,7 +690,9 @@ reintentan.
 
 ### 4.3 Las puertas antes de desplegar
 
-- Una red obligatoria que no se construye para el flujo. Una opcional va con la base de ayer.
+- Una red obligatoria que no se construye para el flujo. Una opcional va con la base de ayer. No se construye
+  tampoco la que sale sin ningún viaje en los próximos 14 días: así un GTFS vacío de una opcional no para todo en
+  `data-integrity.php`.
 - Todas las bases tienen que existir y no estar vacías.
 - `php tests/unit-test.php`, `php tests/data-integrity.php` y `python3 tests/api-contract.py` con las bases nuevas y
   un servidor local. Si fallan, no se despliega y producción sigue con el último despliegue bueno.

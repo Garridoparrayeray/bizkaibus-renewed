@@ -245,7 +245,9 @@ Los pasos, en orden:
 7. Pone los festivos (sección 6).
 8. Arregla horas que van hacia atrás, tramos inflados y paradas sin servicio; sigue los alias de línea; crea índices
    (y `VACUUM` si hay `keep_stops`).
-9. Cierra la base nueva y la pone en el destino de una vez (`rename`). Hasta aquí, la de antes no se toca.
+9. **Para si la base no tiene ningún viaje en los próximos 14 días** (`Calendars::COMING_DAYS`, contados como la
+   app): un GTFS válido pero vacío, o sin servicio esos días, sale con 1 y no sustituye a la de antes.
+10. Cierra la base nueva y la pone en el destino de una vez (`rename`). Hasta aquí, la de antes no se toca.
 
 Paradas desconocidas: si son más del 2 % de las paradas distintas, para (`MAX_UNKNOWN_STOPS_SHARE`); si son menos,
 avisa con «quitados de sus viajes». Filas mal formadas en `stop_times.txt`, `trips.txt`, `calendar.txt` o
@@ -367,7 +369,8 @@ detalle de pasos, despliegue y casa está en [FLUJOS.md](FLUJOS.md); aquí, lo q
    en un fichero temporal que solo sustituye a la de ayer si el script sale con 0 y no está vacío.
 2. Si falla una obligatoria (`bus`, `metro`, `euskotren`), el flujo para y producción sigue como estaba.
 3. Si falla una opcional, se queda la base de ayer (la baja con `--red` si falta), se apunta en `conservadas.txt` y en
-   los avisos del día.
+   los avisos del día. También cuenta como fallida la que sale sin ningún viaje en los próximos 14 días (3.3, paso 9):
+   así un GTFS vacío de una opcional no llega a `data-integrity.php` ni para todo el despliegue.
 4. «Verify databases exist and are non-empty»: todas las redes del registro deben tener base no vacía.
 5. Puerta antes de desplegar: `tests/unit-test.php`, `tests/data-integrity.php` y `tests/api-contract.py`. Si falla,
    no se despliega.
@@ -847,9 +850,10 @@ Los días de horario que le quedan a cada red:
 php scripts/published-schedule.php
 ```
 
-Los días sin servicio en las dos próximas semanas solo los mira `new-network.php` al validar una red. La noche no los
-mira: un GTFS vacío pero válido de una red opcional pasa su construcción y luego para todo el despliegue en
-`data-integrity.php` (viajes > 0).
+Los días sin servicio en las dos próximas semanas: `build-database.php` para si no hay ningún viaje en ninguno de
+ellos (un GTFS vacío pero válido), y en la noche esa red cuenta como fallida (una opcional va con la base de ayer, una
+obligatoria para el flujo); `new-network.php`, al validar una red, avisa además de cada día suelto sin viajes. Los
+cuentan los dos con `Build\Calendars::daysWithoutService()`.
 
 ## 11. Dónde mirar en el código
 

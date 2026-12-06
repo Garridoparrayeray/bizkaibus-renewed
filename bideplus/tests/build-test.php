@@ -700,6 +700,17 @@ $BuildFrom = function (array $aFiles) use ($sBuildNetwork, $sBuildTarget): array
 $Expect('construcción que se para a medias: la base de antes sigue y no queda nada al lado', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
 [$iCode, $sTarget, $aLeft] = $BuildFrom($aBuildGtfs);
 $Expect('construcción que acaba bien: sustituye a la de antes y no queda nada al lado', $iCode === 0 && str_starts_with($sTarget, 'SQLite format 3') && $aLeft === [], "salida $iCode");
+// Un GTFS válido pero vacío, o sin servicio en los próximos días, falla: en la noche, una opcional va con la de ayer.
+$aEmptyGtfs = array_map(fn(string $sBody) => explode("\n", $sBody)[0] . "\n", $aBuildGtfs);
+$aEmptyGtfs['agency.txt'] = $aBuildGtfs['agency.txt'];
+[$iCode, $sTarget, $aLeft] = $BuildFrom($aEmptyGtfs);
+$Expect('GTFS válido pero vacío: falla y la base de antes sigue', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
+$sCancelled = "service_id,date,exception_type\n";
+for ($i = 0; $i < Calendars::COMING_DAYS; $i++) {
+    $sCancelled .= 'C1,' . date('Ymd', strtotime("+$i days")) . ",2\n";
+}
+[$iCode, $sTarget, $aLeft] = $BuildFrom(['calendar_dates.txt' => $sCancelled] + $aBuildGtfs);
+$Expect('GTFS sin ningún viaje en los próximos ' . Calendars::COMING_DAYS . ' días: falla y la base de antes sigue', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
 
 if (!empty($aFailures)) {
     echo "\nRESULTADO construcción: FALLA -> " . implode('; ', $aFailures) . "\n";

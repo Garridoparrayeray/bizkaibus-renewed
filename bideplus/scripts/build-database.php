@@ -227,6 +227,13 @@ function main(array $aArgv): void
     printf("  trip_aliases:     %d\n", $aTotals['tripAliases']);
     printf("  shapes:           %d\n", $aTotals['shapes']);
 
+    // Un GTFS válido pero vacío, o sin servicio en los próximos días, no sustituye a la base de antes: esa red falla (en
+    // la noche, una opcional se queda con la de ayer) en vez de parar después todo el despliegue.
+    if (count(Calendars::daysWithoutService($Pdo, new DateTime())) === Calendars::COMING_DAYS) {
+        fwrite(STDERR, 'ERROR: ningún viaje en los próximos ' . Calendars::COMING_DAYS . " días (GTFS vacío o sin servicio). Build abortado.\n");
+        exit(1);
+    }
+
     // Cerrada antes de moverla (en Windows no se puede mover un fichero abierto).
     unset($InsertLine, $Pdo);
     if (!rename($sBuilding, $sOutput)) {
