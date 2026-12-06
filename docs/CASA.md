@@ -197,16 +197,18 @@ systemd).
 | Guion | Qué hace | Quién lo lanza | Variables de `.env` | Sale con |
 |---|---|---|---|---|
 | `deploy.sh` | baja y pone versiones de R2; `estado`, `atras`, `poner`, `reanudar` | `bideplus-deploy.timer` (5 min) y a mano | `R2_REMOTO`, `CF_ZONE_ID`, `CF_PURGE_TOKEN`, `DEPLOY_PING_URL` | 0 bien, 1 error, 2 orden desconocida |
-| `smoke.sh` | pruebas de humo; `paridad` casa frente a Vercel | `deploy.sh`, `cambio.sh casa` y a mano | ninguna | 0 bien, 1 algo falla |
+| `smoke.sh` | pruebas de humo; `paridad` casa frente a Vercel (directo) y su certificado | `deploy.sh`, `cambio.sh casa` y a mano | `VERCEL_CNAME` (paridad) | 0 bien, 1 algo falla |
 | `cambio.sh` | `www` entre casa y Vercel; `estado`, `casa`, `vercel` | `vigia.sh` y a mano | `CF_ZONE_ID`, `CF_CAMBIO_TOKEN`, `TUNNEL_TOKEN`, `CF_PURGE_TOKEN`, `VERCEL_CNAME` | 0 bien, 1 error |
 | `vigia.sh` | `www` a Vercel si casa no responde o por el fútbol, y de vuelta | `bideplus-vigia.timer` (2 min) y a mano | `VIGIA_FUTBOL`, `VIGIA_PING_URL`, `COMPOSE_PROFILES` | 0 normal, 1 error al volver u orden desconocida |
 | `check-env.sh` | qué variables faltan y si la clave de avisos es la de Vercel | a mano | todas (solo mira si están) | 0 bien, 1 falta algo |
-| `backup.sh` | `.env` y Redis, cifrados, a Google Drive | `bideplus-backup.timer` (03:45) y a mano | `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO` | 0 bien, 1 error |
+| `backup.sh` | `.env`, `rclone.conf` y Redis, cifrados, a Google Drive; el historial aparte | `bideplus-backup.timer` (03:45) y a mano | `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO`, `BACKUP_PING_URL`, `BACKUP_HISTORIAL`, `TRABAJOS_HISTORIAL` | 0 bien, 1 error |
+| `reserva.sh` | fase 2: `almacen reserva`, en pausa con `www` en Vercel | `bideplus-reserva.timer` (10 min) y a mano | `RESERVA_PING_URL` (y las de `cambio.sh estado`) | 0 bien o en pausa, 1 error |
+| `restaurar-redis.sh` | fase 2: Redis desde un `dump.rdb` | a mano | ninguna | 0 bien, 1 error (deja los datos de antes) |
 | `trabajos.sh` | captura y recalibrado: `preparar`, `semilla`, `recalibrar`, `estado`, `comparar`, `devolver` | `bideplus-recalibrado.service` y a mano | `GITHUB_TRABAJOS_TOKEN`, `TRABAJOS_PUBLICAR`, `RECALIBRADO_PING_URL`, `GITHUB_DEVOLVER_TOKEN` | 0 bien, 1 error |
-| `almacen.php` | fase 2: `copiar`, `reserva`, `contar` entre Redis de casa y Upstash | `docker compose run --rm almacen …`, `bideplus-reserva.timer`, `vigia.sh` | las recibe del compose | 0 bien, 1 error |
+| `almacen.php` | fase 2: `copiar`, `reserva`, `contar` entre Redis de casa y Upstash | `docker compose run --rm almacen …`, `reserva.sh`, `vigia.sh` | las recibe del compose | 0 bien, 1 error |
 
 Cada uno tiene su sección: 4 (`deploy.sh`), 5 (`smoke.sh`), 6 (`cambio.sh`), 7 (`vigia.sh`), 8 (`check-env.sh`),
-9 (`backup.sh`), 10 (`trabajos.sh`) y 11 (`almacen.php`).
+9 (`backup.sh`), 10 (`trabajos.sh`), 11 (`almacen.php`), 19 (`restaurar-redis.sh`) y 20 (`reserva.sh`).
 
 ## 4. `deploy.sh`: poner versiones nuevas
 
@@ -227,11 +229,11 @@ dice `R2_REMOTO` (por defecto `r2casa:bideplus-casa`, con el token de solo lectu
 | Orden | Qué hace |
 |---|---|
 | `deploy.sh` | si hay versión nueva en R2, la baja y la pone; sin nada nuevo, solo poda y avisa |
-| `deploy.sh estado` | la versión servida, la retenida y las que hay en disco |
+| `deploy.sh estado` | la versión servida, las retenidas, las que hay en disco y si hay un despliegue en marcha |
 | `deploy.sh atras` | vuelve a la versión anterior en disco y retiene la actual |
-| `deploy.sh poner <versión>` | pone una versión ya descargada y quita la retención |
-| `deploy.sh reanudar` | quita la retención; la siguiente pasada pone la última de R2 |
-| cualquier otra cosa | enseña la ayuda (líneas 2–12 del guion) y sale con 2 |
+| `deploy.sh poner <versión>` | pone una versión ya descargada y suelta la retención de su commit |
+| `deploy.sh reanudar` | quita todas las retenciones; la siguiente pasada pone la última de R2 |
+| cualquier otra cosa | enseña la ayuda (líneas 2–16 del guion) y sale con 2 |
 
 ```bash
 ./bin/deploy.sh estado
@@ -241,21 +243,26 @@ Sale así (las versiones, de la más nueva a la más vieja):
 
 ```
 servida:   AAAAMMDD-HHMMSS-xxxxxxx
-retenida:  ninguna
+retenidas: ninguna
 en disco:
   AAAAMMDD-HHMMSS-xxxxxxx
   …
 ```
 
+Con retenciones, en vez de «retenidas: ninguna» sale una línea por retención: «solo AAAAMMDD-HHMMSS-xxxxxxx» (esa
+versión) o «todas las del commit xxxxxxx» (cualquier versión de ese código). Si hay una pasada en marcha, al final
+sale «en marcha: un despliegue».
+
 ### Paso a paso de una pasada (sin argumentos)
 
 1. Crea `/srv/apps/bideplus/releases` si falta y toma el cerrojo `/srv/apps/bideplus/.deploy.lock`. Si otro
-   `deploy.sh` lo tiene, escribe «ya hay otro despliegue en marcha» y sale con 0. Vale para todas las órdenes, también
-   `estado`: si coincide con una pasada del temporizador, repítelo en un minuto.
+   `deploy.sh` lo tiene, escribe «ya hay otro despliegue en marcha» y sale con 0. Vale para todas las órdenes menos
+   `estado`, que solo lee y va sin cerrojo.
 2. Lee `R2_REMOTO`; sin él, error.
 3. Baja `latest.json` (3 reintentos) y comprueba que la versión tiene el formato `AAAAMMDD-HHMMSS-xxxxxxx`.
-4. Si es la servida, no hace nada más que podar y avisar (pasos 7 y 8). Si es la de `/srv/apps/bideplus/retenida`,
-   escribe «la última (…) está retenida: no se pone» y tampoco la pone.
+4. Si es la servida, no hace nada más que podar y avisar (pasos 7 y 8). Si la cubre una retención de
+   `/srv/apps/bideplus/retenida` (esa versión o su commit), escribe «la última (…) es de un commit retenido: no se
+   pone» y tampoco la pone.
 5. Si no está en disco: exige 3000 MB libres en `/srv/apps/bideplus`, baja el paquete (3 reintentos), comprueba su
    `sha256`, lo descomprime en `releases/.<versión>` (oculta), da permisos de lectura, comprueba que trae
    `app/api/index.php` y `casa/nginx-server.conf` y la renombra a `releases/<versión>`.
@@ -265,7 +272,7 @@ en disco:
    - cambia `current` de golpe (enlace nuevo y `mv -T`), recarga nginx y manda `USR2` a PHP-FPM (recarga los procesos
      sin cortar peticiones, con OPcache vacía) y espera 3 s;
    - pasa `smoke.sh http://127.0.0.1:8090 <commit>` (el commit sale de `casa/version.json`). Si falla, vuelve a la
-     anterior, escribe la nueva en `retenida` y acaba con error;
+     anterior, retiene la nueva (su commit o, si es del mismo commit que la anterior, solo ella) y acaba con error;
    - vacía la caché de Cloudflare entera (si hay `CF_ZONE_ID` y `CF_PURGE_TOKEN`), como Vercel al desplegar;
    - escribe «servida: <versión>».
 7. Poda: borra las carpetas ocultas de `releases/` de más de 60 minutos; guarda la servida y las 2 más nuevas de las
@@ -275,15 +282,18 @@ en disco:
 
 ### `atras`, `poner` y `reanudar`: lo que hay que saber
 
-- `atras` pone la versión que en disco va justo antes de la servida (por orden de nombre, que es por fecha) y escribe
-  la servida en `retenida`. Si no hay anterior en disco, error. Pasa las mismas pruebas que una versión nueva.
-- `atras` retiene una sola versión. Si lo repites, la retenida pasa a ser la que quitas ahora, y la última de R2
-  (la mala) vuelve a ponerse en la siguiente pasada. Para quedarte más de un paso atrás, para antes el temporizador
-  (`systemctl stop bideplus-deploy.timer`) y usa `poner`.
-- `poner <versión>` quita la retención. Si la versión no es la última de R2, la siguiente pasada (en 5 minutos como
-  mucho) vuelve a poner la última. Sirve para adelantar una versión ya bajada, o con el temporizador parado.
-- `reanudar` solo borra `retenida`: no pone nada. La siguiente pasada pone la última de R2. Una versión nueva distinta
-  de la retenida se pone sola aunque no se haga `reanudar`.
+- `atras` pone la versión que en disco va justo antes de la servida (por orden de nombre, que es por fecha) y retiene
+  la servida. Si no hay anterior en disco, error. Pasa las mismas pruebas que una versión nueva.
+- Se retiene por commit (lo último del nombre): la reconstrucción de la noche hace cada día otra versión del mismo
+  código, y tampoco se pone. Si la anterior es del mismo commit que la servida (dos noches del mismo código), lo malo
+  son los datos y se retiene solo esa versión: la de la noche siguiente sí se pondrá.
+- Las retenciones se suman, una por línea en `/srv/apps/bideplus/retenida`: `atras` dos veces seguidas te deja dos
+  pasos atrás y retiene las dos. Una versión de un commit nuevo (un arreglo en `master`) se pone sola.
+- `poner <versión>` suelta la retención que cubra esa versión. Si no es la última de R2, la siguiente pasada (en 5
+  minutos como mucho) vuelve a poner la última, salvo que esté retenida. Sirve para adelantar una versión ya bajada.
+- `reanudar` borra todas las retenciones: no pone nada. La siguiente pasada pone la última de R2.
+- Mientras la última de R2 esté retenida, cada pasada acaba bien y manda su ping: healthchecks.io solo avisa una vez,
+  cuando falla la versión nueva. Míralo con `deploy.sh estado`.
 - Los mensajes de error, en `journalctl -u bideplus-deploy`: «no se puede leer latest.json», «la huella … no
   coincide», «quedan N MB … y hacen falta 3000», «nginx no acepta la configuración», «no pasa las pruebas de humo»,
   «no arrancan nginx y PHP», «no hay versión anterior … en disco».
@@ -319,12 +329,12 @@ Una versión mala en casa también está mala en Vercel: el arreglo de verdad es
 
 `bin/smoke.sh` comprueba que BidePlus responde como en Vercel: páginas, API, ficheros, cabeceras, caché,
 redirecciones y que no se sirve nada privado. Lo usan `deploy.sh` (tras cada versión, contra `127.0.0.1:8090`) y
-`cambio.sh casa` (contra `https://casa.bideplus.eus`). No lee `.env`.
+`cambio.sh casa` (contra `https://casa.bideplus.eus`). De `.env` solo lee `VERCEL_CNAME`, para la paridad.
 
 | Uso | Qué hace |
 |---|---|
 | `smoke.sh [dirección] [commit]` | pruebas contra la dirección (por defecto `http://127.0.0.1:8090`, el nginx de casa sin Cloudflare) |
-| `smoke.sh paridad <casa> <vercel>` | el mismo código de respuesta en casa y en Vercel para 33 rutas |
+| `smoke.sh paridad [casa] [vercel]` | el mismo código de respuesta en casa y en Vercel para 33 rutas, y los días que le quedan al certificado de Vercel |
 
 ```bash
 ./bin/smoke.sh
@@ -369,10 +379,21 @@ con 1). Las peticiones usan un agente de navegador y 30 s de tiempo máximo.
 
 ### `paridad`
 
-Pide 33 rutas (páginas, API, ficheros, reescrituras y bloqueos de `vercel.json`) a casa y a Vercel, con un segundo
-entre ruta y ruta, y compara los códigos. Si Vercel da 403 y casa no, es el cortafuegos anti-bots de Vercel: sale
-«MAL … repite la paridad en unos minutos». Desde que `www` va a casa, `https://www.bideplus.eus` ya no es Vercel, y
-una dirección directa de Vercel no consta en el repo: la paridad solo tenía sentido antes del cambio.
+```bash
+./bin/smoke.sh paridad
+```
+
+Sin direcciones compara `https://casa.bideplus.eus` con `www` pedido directamente a la máquina de Vercel: el mismo
+nombre y el mismo certificado, con `curl --connect-to www.bideplus.eus:443:<destino de Vercel>:443`, aunque el DNS de
+`www` vaya a casa. El destino es `VERCEL_CNAME` de `.env` o, sin ella, el de `cambio.sh`. Con una tercera dirección,
+la pide tal cual.
+
+1. Comprueba que quien responde es Vercel (cabecera `x-vercel-id`).
+2. Los días que le quedan al certificado que Vercel sirve para `www`: «bien» con 25 o más; si no, «MAL … caduca en N
+   días y no se renueva» (sección 13, «El certificado de Vercel»).
+3. Pide 33 rutas (páginas, API, ficheros, reescrituras y bloqueos de `vercel.json`) a casa y a Vercel, con un
+   segundo entre ruta y ruta, y compara los códigos. Si Vercel da 403 y casa no, es el cortafuegos anti-bots de
+   Vercel: sale «MAL … repite la paridad en unos minutos».
 
 ## 6. `cambio.sh`: `www` entre casa y Vercel
 
@@ -420,8 +441,9 @@ En unos 5 minutos llega todo el mundo a casa.
 ### `cambio.sh vercel`
 
 Edita el registro `www` al CNAME de Vercel (`VERCEL_CNAME` de `.env` o, si no está, el de `VERCEL_POR_DEFECTO` en el
-guion), en DNS only. No prueba Vercel, no vacía la caché y deja la ruta del túnel (no molesta). Recuerda que, con la
-fase 2, hay que parar la reserva y hacer `almacen copiar` antes de volver a casa (sección 20).
+guion), en DNS only. No prueba Vercel, no vacía la caché y deja la ruta del túnel (no molesta). Con la fase 2, la
+reserva se para sola mientras `www` vaya a Vercel, pero antes de volver a casa hay que hacer `almacen copiar`
+(sección 20).
 
 ```bash
 ./bin/cambio.sh vercel
@@ -471,12 +493,12 @@ se pisan los contadores. Para forzar una pasada, `systemctl start bideplus-vigia
 7. Con `www` en otro sitio o sin saberlo: «no se toca». No manda ping: si dura, healthchecks avisa (si
    `VIGIA_PING_URL` está puesto).
 
-**Salir** (`www` a Vercel): con la fase 2, antes manda a Upstash lo último (`almacen reserva`) y para
-`bideplus-reserva.timer`; luego `cambio.sh vercel`, escribe `fuera` con la hora y el motivo, borra los contadores y
+**Salir** (`www` a Vercel): con la fase 2, antes manda a Upstash lo último (`almacen reserva`; la de cada 10
+minutos se para sola al ver `www` en Vercel); luego `cambio.sh vercel`, escribe `fuera` con la hora y el motivo, borra los contadores y
 manda ping `fail`. **Volver**: con la fase 2, antes suma a casa lo que llegó a Upstash (`almacen copiar`; si falla,
 `www` sigue en Vercel y sale con 1); luego `cambio.sh casa` (si falla, `aciertos` a 0, ping `fail` y sale con 1:
-vuelve a contar desde cero); borra `fuera` y los contadores; con la fase 2, arranca la reserva y deja `sumar` en 5
-(5 pasadas más de `almacen copiar` para lo que aún llegue a Vercel). Ping bueno.
+vuelve a contar desde cero); borra `fuera` y los contadores; con la fase 2, deja `sumar` en 5 (5 pasadas más de
+`almacen copiar` para lo que aún llegue a Vercel). Ping bueno.
 
 ### El fútbol en cada pasada
 
@@ -547,31 +569,41 @@ pública de notificaciones de casa con la de otra dirección.
 3. Una línea por variable: `puesta`, `FALTA` (necesaria y vacía: fallo) o `(sin)` (opcional y vacía). Necesarias:
    `TUNNEL_TOKEN`, `STORE_URL`, `STORE_TOKEN`, `BIDE_CRON_SECRET` y `R2_REMOTO`. Opcionales: `VAPID_PUBLIC_KEY`,
    `VAPID_PRIVATE_KEY` (vacías si en Vercel no están: entonces la clave va en el almacén), `CF_ZONE_ID`,
-   `CF_PURGE_TOKEN`, `CF_CAMBIO_TOKEN`, `DEPLOY_PING_URL`, `VIGIA_PING_URL`, `VIGIA_FUTBOL`, `BACKUP_AGE_RECIPIENT`,
-   `BACKUP_REMOTO`, `UPSTASH_URL`, `UPSTASH_TOKEN` y `REDIS_REST_TOKEN`. No mira las de los trabajos, `VERCEL_CNAME`
-   ni `COMPOSE_PROFILES`.
-4. Compara `/api/push/key` de casa (`http://127.0.0.1:8090`) con el de la dirección dada (por defecto
-   `https://www.bideplus.eus`). «bien  la misma clave…» o «MAL» (casa no da clave, no se pudo leer la otra, o son
-   distintas). Enseña las 12 primeras letras de la clave, que es pública.
+   `CF_PURGE_TOKEN`, `CF_CAMBIO_TOKEN`, `DEPLOY_PING_URL`, `VIGIA_PING_URL`, `VIGIA_FUTBOL`, `VERCEL_CNAME`,
+   `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO`, `BACKUP_PING_URL`, `BACKUP_HISTORIAL`, `UPSTASH_URL`, `UPSTASH_TOKEN`,
+   `REDIS_REST_TOKEN` y `RESERVA_PING_URL`. No mira las de los trabajos ni `COMPOSE_PROFILES`.
+4. Compara `/api/push/key` de casa (`http://127.0.0.1:8090`) con el de Vercel: sin argumento, `www` pedido
+   directamente a la máquina de Vercel, como la paridad (sección 5); con una dirección, esa. «bien  la misma clave…»
+   o «MAL» (casa no da clave, no se pudo leer la de Vercel, o son distintas). Enseña las 12 primeras letras de la
+   clave, que es pública.
 5. Enseña el código de `/api/status` en casa. Acaba en `RESULTADO: bien` (0) o `RESULTADO: FALLA` (1).
 
-Desde que `www` va a casa, la comparación por defecto es casa consigo misma: solo sirve para ver que casa da clave.
 La clave tiene que ser la de Vercel: con otra, todas las suscripciones a avisos dejan de funcionar. Cada variable y
 dónde se saca está en [CUENTAS.md](CUENTAS.md).
 
 ## 9. `backup.sh`: la copia de cada noche
 
-`bin/backup.sh` guarda lo que no se puede rehacer de BidePlus en casa: `.env` y, en la fase 2, los datos de Redis.
-La app no se copia: cada versión está en R2 y en GitHub. Lo lanza `bideplus-backup.timer` a las 03:45.
+`bin/backup.sh` guarda lo que no se puede rehacer de BidePlus en casa: `.env` (también las claves de los trabajos),
+la configuración de rclone (los accesos a R2 y a Drive) y, en la fase 2, los datos de Redis; y aparte, el historial de
+los trabajos. La app no se copia: cada versión está en R2 y en GitHub. Lo lanza `bideplus-backup.timer` a las 03:45.
 
 1. Lee `BACKUP_AGE_RECIPIENT` (la clave pública de age, la misma que Plusa) y `BACKUP_REMOTO` (remoto de rclone,
-   el mismo sitio que Plusa, con su carpeta). Sin alguno: «faltan … en .env» y sale con 1.
-2. Copia `.env` como `bideplus/env` en una carpeta temporal.
-3. Si el contenedor `redis` está en marcha (fase 2): `redis-cli BGSAVE`, espera 5 s y copia
-   `/srv/data/bideplus-redis/dump.rdb` como `bideplus/redis-dump.rdb`.
+   el mismo sitio que Plusa, con su carpeta). Sin alguno: «faltan … en .env», `fail` a `BACKUP_PING_URL` y sale con 1.
+2. Copia `.env` como `bideplus/env` y `/root/.config/rclone/rclone.conf` (el que diga `rclone config file`) como
+   `bideplus/rclone.conf` en una carpeta temporal.
+3. Si el contenedor `redis` está en marcha (fase 2): `redis-cli BGSAVE` y espera, hasta 2 minutos, a que `LASTSAVE`
+   cambie y `rdb_last_bgsave_status` sea `ok`; si no, error. Copia `/srv/data/bideplus-redis/dump.rdb` como
+   `bideplus/redis-dump.rdb` y escribe «[backup] Redis: N claves».
 4. Lo empaqueta y cifra: `bideplus-AAAAMMDD-HHMM.tar.gz.age`.
-5. Lo sube a `BACKUP_REMOTO` (3 reintentos) y borra allí los `bideplus-*.tar.gz.age` de más de 30 días.
-6. Escribe «[backup] subida <fichero> a <remoto>». Cualquier fallo para el guion con error.
+5. Lo sube a `BACKUP_REMOTO` (3 reintentos), borra allí los `bideplus-*.tar.gz.age` de más de 30 días y escribe
+   «[backup] subida <fichero> a <remoto>: env rclone.conf redis-dump.rdb».
+6. El historial de los trabajos (`TRABAJOS_HISTORIAL`, por defecto `/srv/data/bideplus-historial`), si existe y no
+   está vacío y `BACKUP_HISTORIAL` no es `no`: `rclone copy` a `<BACKUP_REMOTO>/historial`, sin `trabajo/` ni
+   `estado/`. Solo sube lo nuevo o cambiado y nunca borra nada allí. Va sin cifrar: son datos públicos de transporte
+   (posiciones de los vehículos, avisos y horarios de los operadores, y lo calculado con ellos). Escribe cuánto ocupa
+   en casa. Mira el espacio de Drive de vez en cuando: crece con cada hora capturada.
+7. Manda un ping a `BACKUP_PING_URL` (healthchecks.io), si está, con el nombre de la copia. Cualquier fallo manda
+   `…/fail` con la línea que ha fallado y para el guion con error.
 
 ```bash
 systemctl start bideplus-backup.service
@@ -661,7 +693,7 @@ Las unidades de BidePlus están en `infra/serverplusa/bideplus/systemd/` y se co
 | `bideplus-deploy.timer` → `.service` | `bin/deploy.sh` | 2 min tras arrancar y cada 5 min (con hasta 30 s más al azar); tope 20 min | sí |
 | `bideplus-backup.timer` → `.service` | `bin/backup.sh` | cada día a las 03:45 (hasta 5 min más tarde), tras la copia de Plusa de las 03:15; recupera la pasada perdida si estaba apagado; tope 30 min | sí |
 | `bideplus-vigia.timer` → `.service` | `bin/vigia.sh` | 3 min tras arrancar y cada 2 min; tope 10 min | sí |
-| `bideplus-reserva.timer` → `.service` | `docker compose run --rm -T almacen reserva` | 5 min tras arrancar y cada 10 min; tope 10 min | sí (desde la fase 2) |
+| `bideplus-reserva.timer` → `.service` | `bin/reserva.sh` (`almacen reserva`; en pausa mientras `www` va a Vercel) | 5 min tras arrancar y cada 10 min; tope 10 min | sí (desde la fase 2) |
 | `bideplus-captura.service` | `docker compose -f docker-compose.trabajos.yml up -d --build captura` (y `stop` al pararla) | al arrancar el sistema, si está activada | no |
 | `bideplus-recalibrado.timer` → `.service` | `bin/trabajos.sh recalibrar` | cada día a las 04:20 hora de Madrid; recupera la pasada perdida; tope 3 h | no |
 | `cake@<interfaz>.service` (`infra/serverplusa/host/`) | `tc qdisc replace dev <interfaz> root cake bandwidth 170mbit besteffort` | al arrancar, si está activada | no consta |
@@ -751,13 +783,31 @@ El nginx de BidePlus (`web`) sirve los ficheros de la versión en `/srv/apps/bid
   petición no mezcla dos versiones. Tiempo máximo de PHP: 300 s.
 - **Rutas fijas**: `/nginx-salud` (200 «ok», sin registro); `/_vercel/insights/script.js` (un script vacío con
   `Cache-Control: public, max-age=86400`: el de Vercel Web Analytics solo existe en Vercel y sin él cada visita
-  pediría un 404 a PHP).
+  pediría un 404 a PHP); `/.well-known/acme-challenge/` va a Vercel (abajo, «El certificado de Vercel»).
 - **Siempre 404, aunque el fichero exista**: ficheros y carpetas ocultos (salvo `.well-known`), lo que acaba en
   `.php`, `.md`, `.py`, `.sh`, `.sqlite`, `.sqlite3`, `.db`, `.lock`, `.log` o `.bak`, y `/vercel.json`. Lo comprueba
   `smoke.sh` (sección 5).
 - `absolute_redirect off` (detrás de Cloudflare las redirecciones van como `Location: /`) y
   `error_page 404 /404.html`.
-- Registro de accesos a la salida del contenedor, con `cf-ray`.
+- **Registro** a la salida del contenedor (`docker compose logs web`; Docker guarda 3 ficheros de 10 MB): IP del
+  visitante, hora, método, ruta **sin la consulta** (lo que va tras `?`: paradas, búsquedas y coordenadas no se
+  guardan), código, bytes, tiempo, navegador y `cf-ray`. `log_not_found off`: el registro de errores, que copia la
+  petición entera, no apunta los «no encontrado»; sí los fallos al hablar con PHP.
+
+### El certificado de Vercel
+
+Vercel renueva el certificado de `www.bideplus.eus` (Let's Encrypt, 90 días) con un reto HTTP a
+`http://www.bideplus.eus/.well-known/acme-challenge/<ficha>`. Con `www` en casa ese reto llega aquí, y sin él Vercel
+se quedaría sin certificado al cabo de unos dos meses: el día que el vigía le pasara `www`, los navegadores darían
+error de certificado. `nginx.conf` pasa esa ruta a la máquina de Vercel (el destino CNAME de siempre, con el nombre
+`www.bideplus.eus`); el nombre se resuelve en cada petición con el DNS de Docker, así que nginx arranca aunque no haya
+red. Probado el 6-12-2026: una ficha inventada vuelve con el 404 de Vercel (2890 bytes), no con el de nginx.
+
+Lo vigilan `smoke.sh paridad` (sección 5) y el flujo de cada noche: si al certificado de Vercel le quedan menos de 25
+días, sale «MAL» o el flujo en rojo. Entonces el reenvío no basta y hay que dejar que Vercel lo renueve con `www`
+apuntando a él: `./bin/cambio.sh vercel`, esperar a que Vercel enseñe el certificado nuevo (Settings › Domains del
+proyecto, o la paridad), y `docker compose run --rm almacen copiar && ./bin/cambio.sh casa`. Si cambia el destino de
+Vercel (`VERCEL_CNAME`), cámbialo también en `nginx.conf`.
 
 ### Lo de cada versión (`casa/nginx-http.conf` y `casa/nginx-server.conf`)
 
@@ -960,18 +1010,12 @@ antes el paso «Antes de reiniciar». Cómo se instaló Docker en el servidor no
    ./bin/cambio.sh vercel
    ```
 
-2. Con la fase 2: una última reserva y la reserva parada (como hace el vigía al salir):
+2. Con la fase 2: una última reserva (como hace el vigía al salir). Después, la de cada 10 minutos se para sola
+   mientras `www` vaya a Vercel, también tras el arranque:
 
    ```bash
    docker compose run --rm almacen reserva
    ```
-
-   ```bash
-   systemctl stop bideplus-reserva.timer
-   ```
-
-   Ojo: `bideplus-reserva.timer` está activado y vuelve a arrancar solo 5 minutos después del arranque. Si `www` va a
-   seguir en Vercel un rato, páralo otra vez nada más entrar.
 
 3. No hagas `docker compose stop` antes: con `restart: unless-stopped`, un contenedor parado a mano no vuelve solo
    tras el arranque (si lo hiciste, después `docker compose up -d`).
@@ -1011,11 +1055,7 @@ Fuera de una franja de bloqueos del fútbol, `www` a casa:
 ./bin/cambio.sh casa
 ```
 
-Con la fase 2, la reserva otra vez:
-
-```bash
-systemctl start bideplus-reserva.timer
-```
+La reserva vuelve sola en su siguiente pasada, al ver `www` en casa.
 
 Si el portátil no vuelve, o se ha caído todo: [EMERGENCIAS.md](../infra/serverplusa/EMERGENCIAS.md), partes A y F.
 Para que vuelva solo tras un corte de luz, la BIOS tiene que encender al volver la corriente (parte A).
@@ -1116,10 +1156,10 @@ La copia de BidePlus en `serverplusa` la hace `bin/backup.sh` (sección 9) cada 
 
 | Se guarda | No se guarda |
 |---|---|
-| `.env` (como `bideplus/env`) | la app y sus versiones: están en R2 (4 últimas) y en GitHub |
-| fase 2: Redis (`bideplus/redis-dump.rdb`, foto con `BGSAVE`) | `/root/.config/rclone/rclone.conf`: se rehace (DOMINGO.md, bloque 4) |
-| | el estado del vigía y `reserva.json`: se rehacen solos |
-| | `/srv/data/bideplus-historial` (trabajos): no consta ninguna copia; con `TRABAJOS_PUBLICAR=1` el archivo de cada hora sube a las releases `capturas-*` del motor |
+| `.env` (como `bideplus/env`, con las claves de los trabajos) | la app y sus versiones: están en R2 (4 últimas) y en GitHub |
+| `rclone.conf` (como `bideplus/rclone.conf`): los accesos a R2 y a Drive | el estado del vigía y `reserva.json`: se rehacen solos |
+| fase 2: Redis (`bideplus/redis-dump.rdb`, foto con `BGSAVE`) | `historial/trabajo/` y `historial/estado/`: se rehacen |
+| aparte y sin cifrar: el historial de los trabajos, en `<BACKUP_REMOTO>/historial` (sección 9, paso 6) | |
 
 Dónde: el remoto de rclone de `BACKUP_REMOTO` (Google Drive, el mismo que Plusa, carpeta propia), ficheros
 `bideplus-AAAAMMDD-HHMM.tar.gz.age`, cifrados con age para `BACKUP_AGE_RECIPIENT`. Retención: 30 días (`backup.sh`
@@ -1148,7 +1188,8 @@ rclone copyto <remoto>/bideplus-AAAAMMDD-HHMM.tar.gz.age /tmp/copia-bideplus.age
 age -d -i /ruta/a/clave-privada.txt /tmp/copia-bideplus.age | tar -tzv
 ```
 
-Tiene que listar `bideplus/env` (y `bideplus/redis-dump.rdb` en la fase 2). Después, bórrala:
+Tiene que listar `bideplus/env`, `bideplus/rclone.conf` y, en la fase 2, `bideplus/redis-dump.rdb`. Después,
+bórrala:
 
 ```bash
 rm -f /tmp/copia-bideplus.age
@@ -1185,9 +1226,43 @@ atrás). Con Redis vacío y `srh` en marcha:
 docker compose run --rm almacen copiar
 ```
 
-Con el `redis-dump.rdb` de la copia: EMERGENCIAS.md, parte F, dice ponerlo en `/srv/data/bideplus-redis/dump.rdb`
-antes de arrancar Redis. Ojo: `redis/redis.conf` tiene `appendonly yes`, y con AOF activo Redis arranca desde su AOF
-(carpeta `appendonlydir`) y no lee `dump.rdb`. Pruébalo antes de necesitarlo, y compara después con `almacen contar`.
+Con el `redis-dump.rdb` de la copia (más completo: también los avisos de llegada pendientes, los límites y el
+directo), con `bin/restaurar-redis.sh`. **No basta con dejar `dump.rdb` en `/srv/data/bideplus-redis`**: con
+`appendonly yes` (`redis/redis.conf`), Redis arranca desde su AOF (`appendonlydir`); si no lo hay, arranca vacío,
+crea uno vacío y al rato machaca `dump.rdb`. Probado el 6-12-2026 con Redis 7: 0 claves.
+
+El guion para `srh` y `redis`, aparta los datos de ahora en `/srv/data/bideplus-redis.antes-<fecha>`, arranca Redis
+una vez con `--appendonly no` (sí carga `dump.rdb`), enciende el AOF en caliente (lo reescribe desde lo cargado), lo
+apaga guardando y lo arranca normal. Si algo falla, vuelve a poner los datos de antes. Tarda menos de un minuto, en el
+que la app va sin almacén. Probado el 6-12-2026 con `redis:7.4-alpine`: 62 de 62 claves, con sus caducidades; con una
+copia rota, deshace y deja lo de antes.
+
+```bash
+cd /tmp && age -d -i /ruta/a/clave-privada.txt /tmp/copia-bideplus.age | tar -xz
+```
+
+```bash
+cd /srv/infra/bideplus && ./bin/restaurar-redis.sh /tmp/bideplus/redis-dump.rdb
+```
+
+```bash
+docker compose run --rm almacen contar
+```
+
+Si lo das por bueno, borra lo apartado (`rm -rf /srv/data/bideplus-redis.antes-<fecha>`) y lo sacado de la copia
+(`rm -rf /tmp/bideplus /tmp/copia-bideplus.age`).
+
+### Restaurar `rclone.conf`
+
+Sin él, casa no baja versiones de R2 ni sube copias. Con la copia sacada en `/tmp/bideplus` (como arriba):
+
+```bash
+install -D -m 600 /tmp/bideplus/rclone.conf /root/.config/rclone/rclone.conf
+```
+
+```bash
+rclone lsf "$(sed -n 's/^R2_REMOTO=//p' /srv/infra/bideplus/.env)" | head -n 3
+```
 
 ### Todo el portátil
 
@@ -1208,9 +1283,9 @@ DOMINGO.md, bloque 8. Esta sección es el guion tal como se hizo, por si hay que
 | — | `UPSTASH_URL`/`UPSTASH_TOKEN`: los de Upstash, para `almacen` |
 | sin perfiles | `COMPOSE_PROFILES=redis`: `redis`, `srh` y `almacen` existen |
 | la copia solo lleva `.env` | también `redis-dump.rdb` |
-| — | `bideplus-reserva.timer`: lo cambiado, a Upstash cada 10 minutos |
-| el vigía solo cambia el DNS | al salir, `almacen reserva` y para la reserva; al volver, `almacen copiar`, reserva y 5 pasadas de `copiar` |
-| `cambio.sh vercel` y listo | parar la reserva en Vercel y `almacen copiar` antes de `cambio.sh casa` |
+| — | `bideplus-reserva.timer` (`bin/reserva.sh`): lo cambiado, a Upstash cada 10 minutos; en pausa mientras `www` va a Vercel |
+| el vigía solo cambia el DNS | al salir, una última `almacen reserva`; al volver, `almacen copiar` y 5 pasadas más de `copiar` |
+| `cambio.sh vercel` y listo | `almacen copiar` antes de `cambio.sh casa` |
 | el cron podía llamar a Vercel o a casa | **el cron tiene que llegar a casa**: si llama a Vercel, el latido va a Upstash y casa no lo ve |
 
 La app sigue hablando la API de Upstash: SRH la traduce a Redis.
@@ -1375,6 +1450,9 @@ Upstash lo que caduca en casa.
 systemctl disable --now bideplus-reserva.timer
 ```
 
+Con `RESERVA_PING_URL`, pausa esa comprobación en healthchecks.io (o quítala de `.env` y bórrala allí): si no, avisa
+a los 10 minutos de que la reserva ya no corre.
+
 ```bash
 docker compose run --rm almacen reserva
 ```
@@ -1406,10 +1484,13 @@ Si todo se tuerce, el `.env` de antes está en `/root/env-antes-fase2` (`install
 
 ### Día a día con la fase 2
 
-- Pasar `www` a Vercel a mano: `docker compose run --rm almacen reserva`, `systemctl stop bideplus-reserva.timer` y
-  `./bin/cambio.sh vercel`. Volver: `docker compose run --rm almacen copiar`, `./bin/cambio.sh casa` y
-  `systemctl start bideplus-reserva.timer`. Con el vigía no hace falta: lo hace él.
-- Tras un reinicio con `www` en Vercel, la reserva arranca sola a los 5 minutos (sección 17).
+- Pasar `www` a Vercel a mano: `docker compose run --rm almacen reserva` y `./bin/cambio.sh vercel`. Volver:
+  `docker compose run --rm almacen copiar` y `./bin/cambio.sh casa`. Con el vigía no hace falta: lo hace él.
+- La reserva de cada 10 minutos (`bin/reserva.sh`) pregunta antes a `cambio.sh estado` a dónde va `www`: con `www` en
+  Vercel (por el vigía, por ti o desde el panel de Cloudflare) no copia nada y escribe «www va a Vercel: no se copia
+  nada»; si no se sabe (sin `CF_CAMBIO_TOKEN` o sin respuesta de Cloudflare), copia como siempre. No hace falta
+  pararla, ni tras un reinicio. Con `RESERVA_PING_URL` manda un ping en cada pasada, también en pausa (con el texto
+  «en pausa: www va a Vercel»), y `…/fail` con la última línea de `almacen` si la copia falla.
 - `docker compose up -d` sin nombres arranca también `almacen`, que sin orden acaba al momento con «uso: …»: es
   inofensivo.
 - `copiar` suma y nunca borra en casa: las bajas que se dieron en Vercel mientras servía él no llegan a casa.
@@ -1639,7 +1720,6 @@ estado del 6 de diciembre de 2026:
 - Qué comprobaciones de healthchecks.io y UptimeRobot existen de verdad (las variables `*_PING_URL` son opcionales);
   ver [VIGILANCIA.md](VIGILANCIA.md).
 - Si la cola CAKE está activada y en qué interfaz; si el portátil va por cable o por Wi-Fi.
-- Una dirección directa de Vercel para `smoke.sh paridad` y `check-env.sh` ahora que `www` va a casa.
 - La zona horaria del sistema (de ella depende la hora real de la copia de las 03:45).
 - Cómo se instaló Docker, y si `/srv` y `/var` son particiones aparte.
 - Qué servicio lanza el cron externo de cada minuto.

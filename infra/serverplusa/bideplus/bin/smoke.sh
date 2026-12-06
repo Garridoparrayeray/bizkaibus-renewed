@@ -2,18 +2,23 @@
 # Pruebas de humo de BidePlus: páginas, API, ficheros, cabeceras, redirecciones y que no se sirve nada privado.
 #
 #   smoke.sh [dirección] [commit]          por defecto http://127.0.0.1:8090 (el nginx de casa, sin pasar por Cloudflare)
-#   smoke.sh paridad <casa> <vercel>       el mismo código de respuesta en casa y en Vercel para cada ruta
+#   smoke.sh paridad [casa] [vercel]       el mismo código de respuesta en casa y en Vercel para cada ruta, y los días
+#                                          que le quedan al certificado de Vercel. Por defecto https://casa.bideplus.eus
+#                                          frente a www pedido directamente a Vercel, aunque su DNS vaya a casa
 #
 # Con commit, comprueba también que la página lleva esa versión. Sale con 1 si algo falla.
 set -uo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
+INFRA="$(cd "$DIR/.." && pwd)"
 FALLOS=0
 # Con el agente de curl, el cortafuegos de Vercel a veces contesta con su prueba anti-bots (403) en vez de la página.
 NAVEGADOR='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
 
-codigo() { curl -s -o /dev/null -m 30 -A "$NAVEGADOR" -w '%{http_code}' "$1"; }
-cabeceras() { curl -s -o /dev/null -D - -m 30 -A "$NAVEGADOR" "$1" | tr -d '\r'; }
+# codigo|cabeceras <dirección> [opciones de curl]
+codigo() { local URL=$1; shift; curl -s -o /dev/null -m 30 -A "$NAVEGADOR" -w '%{http_code}' "$@" "$URL"; }
+cabeceras() { local URL=$1; shift; curl -s -o /dev/null -D - -m 30 -A "$NAVEGADOR" "$@" "$URL" | tr -d '\r'; }
+env_valor() { { sed -n "s/^$1=//p" "$INFRA/.env" 2>/dev/null || true; } | tail -n 1 | tr -d '"'"'"; }
 
 esperar() {
   local NOMBRE=$1 OBTENIDO=$2 ESPERADO=$3
@@ -36,11 +41,35 @@ RUTAS=(
 )
 
 if [ "${1:-}" = paridad ]; then
-  CASA=${2:?uso: smoke.sh paridad <casa> <vercel>}
-  VERCEL=${3:?uso: smoke.sh paridad <casa> <vercel>}
-  echo "Paridad: $CASA frente a $VERCEL"
+  CASA=${2:-https://casa.bideplus.eus}
+  VERCEL=${3:-https://www.bideplus.eus}
+  # Sin tercera dirección, www pedido a la máquina de Vercel (el destino CNAME de cambio.sh): el mismo nombre y el
+  # mismo certificado que verá la gente si el vigía le pasa www.
+  DIRECTO=()
+  if [ -z "${3:-}" ]; then
+    DESTINO=$(env_valor VERCEL_CNAME)
+    DIRECTO=(--connect-to "www.bideplus.eus:443:${DESTINO:-f1b49ffefd2929f8.vercel-dns-017.com}:443")
+  fi
+  echo "Paridad: $CASA frente a $VERCEL${DIRECTO:+ (directo a Vercel)}"
+  RESPUESTA=$(curl -sv -o /dev/null -m 30 -A "$NAVEGADOR" "${DIRECTO[@]}" "$VERCEL/api/status" 2>&1 | tr -d '\r')
+  esperar 'quien responde es Vercel (x-vercel-id)' "$(grep -ci '^< x-vercel-id:' <<<"$RESPUESTA")" 1
+  # Vercel renueva su certificado de www con un reto que ahora llega a casa (nginx.conf se lo pasa); a 30 días de
+  # caducar ya lo habría renovado.
+  CADUCA=$(sed -n 's/^\*  *expire date: //p' <<<"$RESPUESTA" | head -n 1)
+  if [ -n "$CADUCA" ]; then
+    DIAS=$(( ($(date -d "$CADUCA" +%s) - $(date +%s)) / 86400 ))
+    if [ "$DIAS" -ge 25 ]; then
+      echo "  bien  certificado de Vercel para www: le quedan $DIAS días"
+    else
+      echo "  MAL   el certificado de Vercel para www caduca en $DIAS días y no se renueva (CASA.md, sección 13)"
+      FALLOS=1
+    fi
+  else
+    echo "  MAL   no se ha podido leer el certificado de Vercel"
+    FALLOS=1
+  fi
   for RUTA in "${RUTAS[@]}"; do
-    DE_VERCEL=$(codigo "$VERCEL$RUTA")
+    DE_VERCEL=$(codigo "$VERCEL$RUTA" "${DIRECTO[@]}")
     if [ "$DE_VERCEL" = 403 ] && [ "$(codigo "$CASA$RUTA")" != 403 ]; then
       echo "  MAL   $RUTA: Vercel responde 403 (su cortafuegos anti-bots, no casa): repite la paridad en unos minutos"
       FALLOS=1

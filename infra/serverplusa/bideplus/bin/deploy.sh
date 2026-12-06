@@ -3,12 +3,15 @@
 # un bucket privado de R2; esto las baja, las comprueba y las pone. Lo lanza bideplus-deploy.timer cada 5 minutos.
 #
 #   deploy.sh              si hay versión nueva en R2, la baja y la pone (sin nada nuevo, no hace nada)
-#   deploy.sh estado       la versión que se sirve, las que hay y si hay alguna retenida
+#   deploy.sh estado       la versión que se sirve, las que hay y las retenidas
 #   deploy.sh atras        vuelve a la versión anterior y retiene la actual (el temporizador no la vuelve a poner)
-#   deploy.sh poner <v>    pone una versión ya descargada (y la retenida deja de estarlo)
-#   deploy.sh reanudar     quita la retención: la próxima pasada pone la última de R2
+#   deploy.sh poner <v>    pone una versión ya descargada (y su commit deja de estar retenido)
+#   deploy.sh reanudar     quita todas las retenciones: la próxima pasada pone la última de R2
 #
-# Si la versión nueva no pasa las pruebas de humo (smoke.sh), vuelve sola a la anterior y sale con error.
+# Si la versión nueva no pasa las pruebas de humo (smoke.sh), vuelve sola a la anterior, la retiene y sale con error.
+# Retener es por commit (lo último del nombre): la reconstrucción de la noche hace otra versión del mismo código y
+# tampoco se pone hasta que llegue un commit nuevo o se reanude. Si la que se deja y la que queda son del mismo commit,
+# el fallo está en los datos y se retiene solo esa versión.
 set -euo pipefail
 
 BASE=${BIDEPLUS_BASE:-/srv/apps/bideplus}
@@ -47,6 +50,33 @@ r2() {
 }
 
 actual() { basename "$(readlink "$BASE/current" 2>/dev/null || echo ninguna)"; }
+
+# Las retenidas, una por línea en $BASE/retenida: una versión (solo esa) o «*-<commit>» (todas las de ese commit).
+RETENIDAS=$BASE/retenida
+cubre() { [ "$1" = "$2" ] || [ "$1" = "*-${2##*-}" ]; }
+retenida() {
+  local LINEA
+  [ -f "$RETENIDAS" ] || return 1
+  while read -r LINEA; do
+    cubre "$LINEA" "$1" && return 0
+  done < "$RETENIDAS"
+  return 1
+}
+# retener <la que falla> <la que se queda>
+retener() {
+  local LINEA="*-${1##*-}"
+  if [ "${1##*-}" = "${2##*-}" ]; then LINEA=$1; fi
+  retenida "$1" || echo "$LINEA" >> "$RETENIDAS"
+}
+soltar() {
+  local LINEA
+  [ -f "$RETENIDAS" ] || return 0
+  while read -r LINEA; do
+    cubre "$LINEA" "$1" || echo "$LINEA"
+  done < "$RETENIDAS" > "$RETENIDAS.nueva"
+  mv -f "$RETENIDAS.nueva" "$RETENIDAS"
+  [ -s "$RETENIDAS" ] || rm -f "$RETENIDAS"
+}
 
 # Las versiones descargadas, de la más vieja a la más nueva (el nombre empieza por la fecha).
 versiones() { find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | grep -E "$FORMATO_VERSION" | sort; }
@@ -97,7 +127,7 @@ poner() {
     if [ -d "$RELEASES/$ANTERIOR" ]; then
       log "la versión $NUEVA no pasa las pruebas: vuelvo a $ANTERIOR"
       cambiar_a "$ANTERIOR"
-      echo "$NUEVA" > "$BASE/retenida"
+      retener "$NUEVA" "$ANTERIOR"
     fi
     falla "la versión $NUEVA no pasa las pruebas de humo"
   fi
@@ -127,8 +157,8 @@ bajar_si_hay_nueva() {
   if [ "$NUEVA" = "$(actual)" ]; then
     return 0
   fi
-  if [ "$NUEVA" = "$(cat "$BASE/retenida" 2>/dev/null)" ]; then
-    log "la última ($NUEVA) está retenida: no se pone (deploy.sh reanudar para quitarlo)"
+  if retenida "$NUEVA"; then
+    log "la última ($NUEVA) es de un commit retenido: no se pone (deploy.sh reanudar para quitarlo)"
     return 0
   fi
   if [ ! -d "$RELEASES/$NUEVA" ]; then
@@ -157,7 +187,12 @@ trap 'rm -rf "$TMP"' EXIT
 # estado solo lee: va sin el cerrojo, y dice si hay un despliegue en marcha.
 if [ "${1:-}" = estado ]; then
   echo "servida:   $(actual)"
-  echo "retenida:  $(cat "$BASE/retenida" 2>/dev/null || echo ninguna)"
+  if [ -s "$RETENIDAS" ]; then
+    echo "retenidas:"
+    sed -E 's/^\*-(.*)$/  todas las del commit \1/; t; s/^/  solo /' "$RETENIDAS"
+  else
+    echo "retenidas: ninguna"
+  fi
   echo "en disco:"
   versiones | sort -r | sed 's/^/  /'
   if [ -e "$BASE/.deploy.lock" ] && ! flock -n "$BASE/.deploy.lock" true; then
@@ -182,20 +217,21 @@ case "${1:-}" in
     SERVIDA=$(actual)
     ANTERIOR=$(versiones | grep -B1 -xF "$SERVIDA" | head -n 1)
     [ -n "$ANTERIOR" ] && [ "$ANTERIOR" != "$SERVIDA" ] || falla "no hay versión anterior a $SERVIDA en disco"
-    echo "$SERVIDA" > "$BASE/retenida"
+    retener "$SERVIDA" "$ANTERIOR"
+    soltar "$ANTERIOR"
     poner "$ANTERIOR"
     ;;
   poner)
     [[ "${2:-}" =~ $FORMATO_VERSION ]] || falla "uso: deploy.sh poner <versión> (deploy.sh estado las lista)"
-    rm -f "$BASE/retenida"
+    soltar "$2"
     poner "$2"
     ;;
   reanudar)
-    rm -f "$BASE/retenida"
-    log "sin retención: la próxima pasada pone la última de R2"
+    rm -f "$RETENIDAS"
+    log "sin retenciones: la próxima pasada pone la última de R2"
     ;;
   *)
-    sed -n '2,12p' "$0"
+    sed -n '2,16p' "$0"
     exit 2
     ;;
 esac

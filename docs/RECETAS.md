@@ -66,23 +66,27 @@ En casa, qué versión hay puesta, cuáles hay descargadas y si hay alguna reten
 
 ## 4. Una versión nueva rompe algo
 
-1. **En casa, vuelve a la anterior y retén la mala** (el temporizador no la vuelve a poner):
+1. **En casa, vuelve a la anterior y retén la mala** (el temporizador no la vuelve a poner, ni tampoco la versión
+   de la noche siguiente con el mismo código; si la anterior es del mismo código, solo retiene esa versión):
 
    ```bash
    ./bin/deploy.sh atras
    ```
 
+   Si la anterior también está mal, repítelo: las retenciones se suman. `./bin/deploy.sh estado` las enseña.
+
 2. **En GitHub, revierte el cambio** (en el PR fusionado, «Revert», y fusiona ese PR). El flujo despliega la versión
    arreglada en los dos sitios. Vercel tiene también el flujo «Rollback production»
    (`.github/workflows/rollback-production.yml`) para volver a un despliegue anterior sin esperar ([FLUJOS.md](FLUJOS.md)).
-3. **Cuando haya una versión buena**, suelta la retención en casa:
+3. Una versión de un commit nuevo (el revert) se pone sola, sin tocar nada. Si en cambio el arreglo fue en los
+   datos (la noche siguiente, el mismo código), suelta las retenciones:
 
    ```bash
    ./bin/deploy.sh reanudar
    ```
 
-Si la versión nueva no pasa las pruebas de humo al ponerla, `deploy.sh` ya vuelve solo a la anterior y sale con
-error: no hace falta el paso 1.
+Si la versión nueva no pasa las pruebas de humo al ponerla, `deploy.sh` ya vuelve solo a la anterior, la retiene y
+sale con error: no hace falta el paso 1.
 
 ## 5. Publicar una novedad y el aviso «Bide+ se ha actualizado»
 
@@ -139,11 +143,12 @@ red») y en [DATOS.md](DATOS.md).
 
 ## 9. Pasar `www` a Vercel y traerla de vuelta
 
-Con Redis en casa (fase 2), Vercel usa Upstash: antes de mandarle la gente, una última copia de casa a Upstash, y
-la reserva parada mientras sirve él. A Vercel (el vigía no la traerá de vuelta, porque la has puesto tú):
+Con Redis en casa (fase 2), Vercel usa Upstash: antes de mandarle la gente, una última copia de casa a Upstash.
+Mientras sirve él, la reserva de cada 10 minutos se para sola. A Vercel (el vigía no la traerá de vuelta, porque la
+has puesto tú):
 
 ```bash
-docker compose run --rm almacen reserva && systemctl stop bideplus-reserva.timer
+docker compose run --rm almacen reserva
 ```
 
 ```bash
@@ -163,7 +168,7 @@ docker compose run --rm almacen copiar
 ```
 
 ```bash
-./bin/cambio.sh casa && systemctl start bideplus-reserva.timer
+./bin/cambio.sh casa
 ```
 
 Unos minutos después de volver aún llega gente a Vercel (lo que tardan en caducar las respuestas DNS): repite
@@ -182,10 +187,10 @@ ruta del túnel bien puesta.
 
 ## 10. Reiniciar el portátil (o actualizar Debian) sin que se note
 
-1. Manda la gente a Vercel, con una última reserva y la reserva parada (receta 9):
+1. Manda la gente a Vercel, con una última reserva (receta 9):
 
    ```bash
-   docker compose run --rm almacen reserva && systemctl stop bideplus-reserva.timer
+   docker compose run --rm almacen reserva
    ```
 
    ```bash
@@ -208,8 +213,8 @@ ruta del túnel bien puesta.
    cd /srv/infra/bideplus && docker compose ps && systemctl list-timers 'bideplus-*'
    ```
 
-   Tienen que estar `web`, `app`, `tunnel`, `redis` y `srh`. La reserva arranca sola a los 5 minutos del arranque,
-   aunque la pararas: con `www` en Vercel, párala otra vez (`systemctl stop bideplus-reserva.timer`).
+   Tienen que estar `web`, `app`, `tunnel`, `redis` y `srh`. La reserva arranca a los 5 minutos, pero no copia nada
+   mientras `www` vaya a Vercel.
 
 4. Las pruebas por Cloudflare y, si salen bien, lo de Upstash a casa y de vuelta:
 
@@ -222,7 +227,7 @@ ruta del túnel bien puesta.
    ```
 
    ```bash
-   ./bin/cambio.sh casa && systemctl start bideplus-reserva.timer
+   ./bin/cambio.sh casa
    ```
 
 Plusa vive en el mismo portátil: un reinicio también lo para unos minutos.
@@ -288,15 +293,18 @@ docker compose logs --since 5m web | grep 'live/record'
 
 ## 14. Comprobar las copias
 
-La copia corre cada noche a las 03:45 y guarda 30 días en Google Drive, cifrada con age: el `.env` y, desde la fase 2,
-el volcado de Redis (`redis-dump.rdb`, con las suscripciones). Para lanzarla a mano:
+La copia corre cada noche a las 03:45 y guarda 30 días en Google Drive, cifrada con age: el `.env`, `rclone.conf` y,
+desde la fase 2, el volcado de Redis (`redis-dump.rdb`, con las suscripciones). Aparte sube, sin cifrar y solo lo
+nuevo, el historial de los trabajos si lo hay. Con `BACKUP_PING_URL`, healthchecks.io avisa si falla o no corre.
+Para lanzarla a mano:
 
 ```bash
 systemctl start bideplus-backup.service && journalctl -u bideplus-backup -n 20
 ```
 
-Probar que se puede abrir (con la clave privada de age, que no vive en el servidor) y restaurar: [CASA.md](CASA.md) y
-la parte F de EMERGENCIAS.md.
+Probar que se puede abrir (con la clave privada de age, que no vive en el servidor) y restaurar: [CASA.md](CASA.md),
+sección 19, y la parte F de EMERGENCIAS.md. Redis se restaura con `./bin/restaurar-redis.sh <redis-dump.rdb>`: dejar
+el fichero en su carpeta no vale (con el AOF puesto, Redis lo ignora).
 
 ## 15. Mirar cuánta gente entra
 
@@ -312,8 +320,9 @@ Cloudflare.
 ## 17. El almacén: Redis en casa y la reserva en Upstash
 
 Desde la fase 2 (6-12-2026), la app de casa guarda las suscripciones, los avisos pendientes y el latido del cron en
-el Redis de casa (servicios `redis` y `srh`), y cada 10 minutos `bideplus-reserva.timer` copia a Upstash lo que
-Vercel necesitaría. Todo explicado en [CASA.md](CASA.md), secciones 11 y 20.
+el Redis de casa (servicios `redis` y `srh`), y cada 10 minutos `bideplus-reserva.timer` (`bin/reserva.sh`) copia a
+Upstash lo que Vercel necesitaría; mientras `www` va a Vercel, no copia nada. Con `RESERVA_PING_URL`, healthchecks.io
+avisa si falla o deja de correr. Todo explicado en [CASA.md](CASA.md), secciones 11 y 20.
 
 Qué almacén usa la app (una palabra, ningún secreto):
 
@@ -344,6 +353,10 @@ Sumar a casa lo de Upstash (tras una temporada en Vercel; no pisa ni borra nada)
 ```bash
 docker compose run --rm almacen copiar
 ```
+
+Redis perdido o estropeado: lo más rápido es `almacen copiar` desde Upstash (lo que necesita Vercel, como mucho 10
+minutos atrás); lo más completo, el `redis-dump.rdb` de la copia de anoche con `./bin/restaurar-redis.sh`
+([CASA.md](CASA.md), sección 19).
 
 Volver a Upstash del todo, o repetir la fase 2 en otra máquina: [CASA.md](CASA.md), sección 20.
 

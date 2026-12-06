@@ -21,8 +21,9 @@
 # Sin dato reciente de hayahora (caído, o sin red hacia él) se decide solo con lo de aquí, como antes.
 #
 # Solo trae de vuelta lo que sacó él: si www está en Vercel porque lo pusiste tú (cambio.sh vercel), no la toca.
-# Con la fase 2 (Redis en casa), antes de salir manda a Upstash lo último (almacen reserva) y para la reserva; antes de
-# volver suma a casa lo que llegó a Upstash mientras servía Vercel (almacen copiar) y la vuelve a poner.
+# Con la fase 2 (Redis en casa), antes de salir manda a Upstash lo último (almacen reserva); mientras www va a Vercel,
+# la reserva de cada 10 minutos (bin/reserva.sh) se para sola. Antes de volver suma a casa lo que llegó a Upstash
+# mientras servía Vercel (almacen copiar).
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -36,7 +37,6 @@ FALLOS=${VIGIA_FALLOS:-2}
 ACIERTOS=${VIGIA_ACIERTOS:-15}
 CAMBIO=${VIGIA_CAMBIO:-$INFRA/bin/cambio.sh}
 DOCKER=${VIGIA_DOCKER:-docker}
-SYSTEMCTL=${VIGIA_SYSTEMCTL:-systemctl}
 # hayahora.futbol: unos 550 kB comprimidos, como mucho una descarga cada 4 minutos; un dato de más de 30 minutos no
 # vale. «Bloqueo en marcha» es tener al menos 5 IPs de Cloudflare bloqueadas a la vez: fuera de los partidos hay 0 y
 # en cada franja más de 20 a los diez minutos; las 1-4 que a veces se quedan de madrugada no cuentan.
@@ -158,7 +158,6 @@ salir() {
   rm -f "$ESTADO/sumar"
   if fase2; then
     compose run --rm -T almacen reserva || log "AVISO: la última reserva a Upstash ha fallado"
-    "$SYSTEMCTL" stop bideplus-reserva.timer || true
   fi
   "$CAMBIO" vercel
   echo "$(date -Is) ($MOTIVO)" > "$ESTADO/fuera"
@@ -179,7 +178,6 @@ volver() {
   fi
   rm -f "$ESTADO/fuera" "$ESTADO/aciertos" "$ESTADO/fallos"
   if fase2; then
-    "$SYSTEMCTL" start bideplus-reserva.timer || true
     # Unos minutos más llega gente a Vercel (lo que tardan en caducar las respuestas DNS de antes): lo que guarde allí
     # se suma a casa en las 5 pasadas siguientes (copiar no pisa nada, se puede repetir).
     echo 5 > "$ESTADO/sumar"
