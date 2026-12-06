@@ -217,9 +217,9 @@ Qué hace (`bideplus/scripts/fetch-databases.php`):
 php scripts/build-database.php --network=metro --output=/tmp/metrobilbao.sqlite
 ```
 
-Opciones: `--network`, `--source` (otro GTFS), `--output` y `--skip-geocode`. **Usa siempre `--output` a mano**: sin
-él, escribe en `data/<db>.sqlite` y borra la base que había antes de escribir la nueva. Si algo falla después, te
-quedas sin base.
+Opciones: `--network`, `--source` (otro GTFS), `--output` y `--skip-geocode`. Sin `--output`, escribe en
+`data/<db>.sqlite`. En los dos casos construye al lado del destino (`<destino>.construyendo-<pid>`) y solo sustituye
+la base que había si acaba bien; si se para a medias, la de antes sigue ahí y el temporal se borra.
 
 Variables de entorno:
 
@@ -245,6 +245,7 @@ Los pasos, en orden:
 7. Pone los festivos (sección 6).
 8. Arregla horas que van hacia atrás, tramos inflados y paradas sin servicio; sigue los alias de línea; crea índices
    (y `VACUUM` si hay `keep_stops`).
+9. Cierra la base nueva y la pone en el destino de una vez (`rename`). Hasta aquí, la de antes no se toca.
 
 Paradas desconocidas: si son más del 2 % de las paradas distintas, para (`MAX_UNKNOWN_STOPS_SHARE`); si son menos,
 avisa con «quitados de sus viajes». Filas mal formadas en `stop_times.txt`, `trips.txt`, `calendar.txt` o
@@ -362,8 +363,8 @@ detalle de pasos, despliegue y casa está en [FLUJOS.md](FLUJOS.md); aquí, lo q
 
 ### 5.2 Salvaguardas
 
-1. Bizkaibus se construye directo en `data/`; las demás, en un fichero temporal que solo sustituye a la de ayer si el
-   script sale con 0 y no está vacío.
+1. Bizkaibus se construye directo en `data/` (el script solo sustituye la de ayer si acaba bien, ver 3.3); las demás,
+   en un fichero temporal que solo sustituye a la de ayer si el script sale con 0 y no está vacío.
 2. Si falla una obligatoria (`bus`, `metro`, `euskotren`), el flujo para y producción sigue como estaba.
 3. Si falla una opcional, se queda la base de ayer (la baja con `--red` si falta), se apunta en `conservadas.txt` y en
    los avisos del día.
