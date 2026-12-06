@@ -77,8 +77,9 @@ incidencia.
 
 Probado aquí con un Upstash falso: la copia inicial suma sin pisar lo que casa ya tenga y conserva las caducidades; la
 clave de los avisos sigue siendo la misma; la reserva manda 11 comandos la primera vez, 0 si no cambia nada y 2 al dar
-de baja a un suscrito. Los pasos están en DOMINGO.md, bloque 8: el mismo domingo, hora y media después del cambio de
-DNS y con él ya estable, para que si algo falla se sepa cuál de los dos cambios fue.
+de baja a un suscrito. **Puesta el domingo 6-12-2026 por la tarde**, horas después del cambio de DNS: desde entonces la app de casa usa
+el Redis de casa y Upstash es la reserva de Vercel. El guion tal como se hizo, cómo comprobarlo y la vuelta atrás,
+en [docs/CASA.md](../../docs/CASA.md), sección 20; el original, en DOMINGO.md, bloque 8.
 
 ## Captura y recalibrado en casa (desde el lunes)
 

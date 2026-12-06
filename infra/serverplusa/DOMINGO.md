@@ -287,6 +287,9 @@ frenándolos: mira Security › Events.
 
 ## 8. Redis en casa en vez de Upstash (un día entre semana sin partidos, con el cambio ya estable)
 
+**Hecho el mismo 6-12-2026 por la tarde.** El guion tal como se hizo, con sus comprobaciones y la vuelta atrás
+completa (que también apaga la reserva y el perfil), está en `docs/CASA.md`, sección 20: úsalo antes que este.
+
 Ver README.md, «Fase 2». El orden importa: primero copiar, luego cambiar la app y luego copiar otra vez lo escrito
 entre medias.
 
@@ -336,7 +339,7 @@ Para volver a Upstash (sin tocar el DNS): `sudo docker compose run --rm almacen 
 
 ## 9. El repaso (después del cambio)
 
-Sin el bloque 8 todavía, sáltate la copia de Upstash: son tres temporizadores (despliegue, copia y vigía).
+Sin el bloque 8, sáltate la copia de Upstash: son tres temporizadores (despliegue, copia y vigía).
 
 ```bash
 cd /srv/infra/bideplus && sudo docker compose run --rm almacen copiar
