@@ -267,7 +267,12 @@ huellas de `casa.json` son contra descargas rotas.
 
 ### Poner la segunda vía en marcha (una vez)
 
-En el servidor, como root, la pareja de claves: la privada se queda en el servidor y la pública sale por pantalla.
+En el servidor, como root, age (si no está) y la pareja de claves: la privada se queda en el servidor y la pública
+sale por pantalla.
+
+```bash
+apt install -y age
+```
 
 ```bash
 age-keygen -o /srv/infra/bideplus/casa-age.key && chmod 600 /srv/infra/bideplus/casa-age.key
