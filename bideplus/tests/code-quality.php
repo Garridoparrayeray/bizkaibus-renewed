@@ -66,14 +66,15 @@ if ($bEngine) {
     }
     sort($aEngineFiles);
 }
-// Las mismas pautas valen para el algoritmo: su formato y su PHP también se miran (sin el laboratorio ni los datos).
+// Las mismas pautas valen para el algoritmo: su formato y su PHP también se miran (sin el laboratorio, la tesis ni los
+// datos: los experimentos de docs/ son del artículo, como en las clases y herramientas de más abajo).
 $aEngineSources = [];
 if ($bEngine) {
     $aEngineListed = [];
     exec('git -C ' . escapeshellarg(ROOT . 'engine') . ' ls-files --cached --others --exclude-standard', $aEngineListed);
     foreach ($aEngineListed as $sPath) {
         $bText = in_array(pathinfo($sPath, PATHINFO_EXTENSION), TEXT_EXTENSIONS, true);
-        if ($bText && !preg_match('#^lab/|(^|/)(data|lib)/#', $sPath) && is_file(ROOT . 'engine/' . $sPath)) {
+        if ($bText && !preg_match('#^(lab|docs)/|(^|/)(data|lib)/#', $sPath) && is_file(ROOT . 'engine/' . $sPath)) {
             $aEngineSources['engine/' . $sPath] = file_get_contents(ROOT . 'engine/' . $sPath);
         }
     }
