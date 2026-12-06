@@ -278,7 +278,7 @@ Esa comparación con Vercel solo vale mientras `www` apunta a Vercel: con `www` 
 | `CF_ZONE_ID` | ID de la zona `bideplus.eus` | `bin/deploy.sh`, `bin/cambio.sh` | Sin vaciado de caché; `cambio.sh` no funciona | – |
 | `CF_PURGE_TOKEN` | Vaciar la caché de Cloudflare tras cada versión y cada cambio | `bin/deploy.sh`, `bin/cambio.sh` | La caché no se vacía (páginas y `/api/app/version` viejas hasta que caduquen) | `CF_CAMBIO_TOKEN` |
 | `CF_CAMBIO_TOKEN` | Editar el registro `www` y la configuración del túnel | `bin/cambio.sh` (y el vigía, a través de él) | No se puede mover `www`; el vigía no sabe adónde va `www` y no toca nada | `CF_PURGE_TOKEN` |
-| `VERCEL_CNAME` | Opcional: destino de Vercel distinto del de fábrica | `bin/cambio.sh`, `bin/smoke.sh paridad`, `bin/check-env.sh` | Sin ella, `f1b49ffefd2929f8.vercel-dns-017.com` (si cambia, también en `nginx/nginx.conf`, el reto del certificado) | – |
+| `VERCEL_CNAME` | Opcional: destino de Vercel distinto del de fábrica | `bin/cambio.sh`, `bin/smoke.sh paridad`, `bin/check-env.sh` | Sin ella, `f1b49ffefd2929f8.vercel-dns-017.com` (si cambia, también en `nginx/nginx.conf`, el reto del certificado, y en `VERCEL_DESTINO` de `rebuild-schedule.yml` y `rollback-production.yml`) | – |
 | `DEPLOY_PING_URL`, `VIGIA_PING_URL`, `RESERVA_PING_URL`, `BACKUP_PING_URL` | healthchecks.io | `bin/deploy.sh`, `bin/vigia.sh`, `bin/reserva.sh`, `bin/backup.sh` | Sin aviso | – |
 | `VIGIA_FUTBOL` | `franja` (vacía), `ip` o `no` | `bin/vigia.sh` | Un valor raro: aviso y `franja` | – |
 | `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO` | Clave pública de age y remoto de rclone de las copias | `bin/backup.sh` | «faltan BACKUP_AGE_RECIPIENT o BACKUP_REMOTO»: sin copias | Plusa |
