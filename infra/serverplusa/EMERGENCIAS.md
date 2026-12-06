@@ -68,11 +68,18 @@ que un SAI pequeño para el router evita la mayoría de las caídas.
 
 ## B. El servidor vive pero BidePlus falla
 
-Primero, la gente a Vercel (1 minuto). Luego, con calma, lo demás:
+Primero, la gente a Vercel (1 minuto). Con Redis en casa, antes una última reserva a Upstash (si falla porque el
+Redis de casa está caído, sigue igual: Vercel tiene la de hace como mucho 10 minutos):
+
+```bash
+cd /srv/infra/bideplus && docker compose run --rm almacen reserva; systemctl stop bideplus-reserva.timer
+```
 
 ```bash
 /srv/infra/bideplus/bin/cambio.sh vercel
 ```
+
+Luego, con calma, lo demás:
 
 ```bash
 cd /srv/infra/bideplus && docker compose ps && docker compose logs --tail 60 app web tunnel
@@ -84,14 +91,17 @@ df -h / /srv /var && docker stats --no-stream
 
 Lo más habitual:
 
-- **Un contenedor parado:** `docker compose up -d`.
+- **Un contenedor parado:** `docker compose up -d`. Con Redis en casa, `redis` y `srh` también: sin ellos la app no
+  tiene almacén (sin avisos ni latido del cron, aunque la web va).
 - **El túnel caído** (en el panel de túneles de Cloudflare, `serverplusa-bideplus` sale «Down»):
   `docker compose restart tunnel`.
 - **El disco lleno:** `docker system prune -f` y `journalctl --vacuum-size=200M`.
 - **Va lento, con `app` cerca del 400 % de CPU o de los 3 GB de memoria:** es el tráfico. Quédate en Vercel y se
   ajusta con calma.
 
-Cuando las pruebas pasen (`./bin/smoke.sh https://casa.bideplus.eus`), vuelve con `./bin/cambio.sh casa`.
+Cuando las pruebas pasen (`./bin/smoke.sh https://casa.bideplus.eus`), suma lo que Vercel escribió
+(`docker compose run --rm almacen copiar`), vuelve con `./bin/cambio.sh casa` y arranca la reserva
+(`systemctl start bideplus-reserva.timer`).
 
 ## C. El fútbol y el vigía
 
