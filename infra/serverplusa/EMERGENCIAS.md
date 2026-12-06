@@ -133,6 +133,11 @@ Mientras tanto, la web sigue con la versión anterior. Para ver qué pasa:
 Lo habitual es el acceso a R2 (`rclone lsf r2casa:bideplus-casa` tiene que listar `latest.json` y `releases/`) o el
 disco.
 
+**Un día de partido, lo normal es el bloqueo de LaLiga.** Las IPs de R2 caen también en Euskaltel, y en el registro
+sale «no se puede leer latest.json … i/o timeout». No hay nada roto: la versión llega sola en la primera pasada tras
+el bloqueo (los domingos, hacia las 00:15). Si una versión no puede esperar (un arreglo, un lanzamiento), la gente a
+Vercel, que ya la tiene, con la reserva como en la parte B, y de vuelta a casa cuando `deploy.sh estado` la enseñe.
+
 ## E. Una versión mala
 
 En casa, vuelve a la anterior y retiene la mala:
