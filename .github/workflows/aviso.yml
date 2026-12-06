@@ -26,6 +26,9 @@ on:
       texto_en:
         description: 'Texto en inglés (opcional: si falta, sale el castellano)'
         default: ''
+      texto_fr:
+        description: 'Texto en francés (opcional: si falta, sale el castellano)'
+        default: ''
       enlace:
         description: 'Enlace «Más información» (opcional, empieza por https://)'
         default: ''
@@ -66,6 +69,7 @@ jobs:
           TEXTO_ES: ${{ inputs.texto_es }}
           TEXTO_EU: ${{ inputs.texto_eu }}
           TEXTO_EN: ${{ inputs.texto_en }}
+          TEXTO_FR: ${{ inputs.texto_fr }}
           ENLACE: ${{ inputs.enlace }}
           HORAS: ${{ inputs.horas }}
           HASTA: ${{ inputs.hasta }}

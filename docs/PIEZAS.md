@@ -584,8 +584,8 @@ máximo por vuelta y reintentos. `js/push.js` hace la suscripción en el navegad
 
 - `Services\Notice` lee el `notice.json` de una release pública (`notice_url` en `site.php`), con un minuto de caché.
   Lo publica el flujo «Aviso a los usuarios» (`.github/workflows/aviso.yml`, ver [FLUJOS.md](FLUJOS.md)). Pasada su
-  hora de fin ya no sale. El servidor solo acepta textos en `es`, `eu` y `en`; con la app en francés,
-  `js/notice.js` enseña el castellano.
+  hora de fin ya no sale. El servidor acepta textos en `es` (obligatorio), `eu`, `en` y `fr`; si falta el del idioma
+  de la app, `js/notice.js` y la notificación enseñan el castellano.
 - `Services\Changelog`: las novedades, de la más nueva a la más vieja (`[fecha ISO, fecha, número, título, texto]`).
   La primera entrada es la versión (hoy la 66, del 24/11/2026). La sirve `/api/app/version`.
 
@@ -752,10 +752,10 @@ se carga nada de fuera.
 ### Cabeceras de seguridad (`bideplus/vercel.json`, para todo)
 
 ```text
-Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self';
-  img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self'; connect-src 'self'; manifest-src 'self';
-  worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
-  upgrade-insecure-requests
+Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com;
+  style-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self';
+  connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none';
+  base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 ```
 
 Además: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, `X-Content-Type-Options: nosniff`,
@@ -763,7 +763,8 @@ Además: `Strict-Transport-Security: max-age=63072000; includeSubDomains; preloa
 `Cross-Origin-Opener-Policy: same-origin` y `X-Permitted-Cross-Domain-Policies: none`.
 
 Cualquier script, estilo, imagen o conexión a otro dominio necesita cambiar la CSP en `vercel.json`. Casa la toma de
-ahí en el siguiente paquete.
+ahí en el siguiente paquete. Los dos dominios de Cloudflare son los de Cloudflare Web Analytics (abajo);
+`tests/static-checks.py` comprueba que están y que el `nginx-server.conf` de casa lleva la misma CSP.
 
 ### Cómo las reproduce casa
 
@@ -781,6 +782,9 @@ ahí en el siguiente paquete.
 
 ### Estadísticas
 
+- **Cloudflare Web Analytics** (sin cookies, con la inyección automática que se activa en su panel): Cloudflare mete
+  su script (`static.cloudflareinsights.com`) en las páginas HTML que pasan por su proxy, y el script manda la visita
+  a `cloudflareinsights.com`. Cuenta mientras `www` está en casa (nube naranja); con `www` en Vercel (DNS only) no.
 - La app carga `/_vercel/insights/script.js` (Vercel Web Analytics). Ese script solo existe cuando sirve Vercel.
 - En casa, nginx contesta en esa ruta un JavaScript vacío (`200`, caché de un día) para que no salgan errores. Por
   eso, **mientras `www` está en casa, Vercel Web Analytics no cuenta**; solo cuenta las horas en que `www` pasa a
