@@ -183,15 +183,15 @@ regla propia llevan `public, max-age=0, must-revalidate` (`STATIC_CACHE_CONTROL`
 
 Todas cuelgan de `/api` y aceptan `?red=<slug>` (sin él, `bus`). Los segundos de caché salen de
 `bideplus/api/Core/CacheSeconds.php`: `LIVE` 10, `STATUS` 30, `MINUTE` 60, `VERSION` 600, `STATIC` 3600, `DAY`
-86400. «no-store» es sin caché. Si una fuente falla y no hay copia anterior, la respuesta va con `no-store` aunque la
-ruta tenga caché (`Cache::$iEmptyFailures`).
+86400. «no-store» es sin caché. Si una fuente falla y no hay copia anterior, la respuesta se guarda en el CDN como
+mucho `LIVE` (10 s) aunque la ruta tenga más (`Cache::$iEmptyFailures`).
 
 | Método | Ruta (parámetros) | Controlador | Devuelve | Caché (s) |
 |---|---|---|---|---|
 | GET | `/search` (`q`, 2 letras o más) | `SearchController::search` | paradas y líneas | 3600 |
 | GET | `/nearby` (`lat`, `lon`, `limit` 1–10, por defecto 5) | `StopsController::nearby` | paradas cercanas | no-store |
 | GET | `/stops/{id}` | `StopsController::show` | la parada | 3600 |
-| GET | `/stops/{id}/departures` (`limit`, por defecto 8) | `StopsController::departures` | próximas salidas con directo | 10 |
+| GET | `/stops/{id}/departures` (`limit` 1–40, por defecto 8) | `StopsController::departures` | próximas salidas con directo | 10 |
 | GET | `/trips/{tripKey}` (`stopId`) | `StopsController::tripStops` | paradas del viaje | 60 |
 | GET | `/lines` | `LinesController::index` | líneas de la red | 3600 |
 | GET | `/lines/{id}` | `LinesController::show` | la línea | 3600 |
@@ -384,10 +384,13 @@ manual del motor («nueva red»), según `CONTRIBUTING.md`; no consta en este re
 
 ### Cachés en archivos (`bideplus/api/Core/Cache.php`)
 
-- Archivos `bizkaibusplus_<clave>.json` en el directorio temporal del sistema (`sys_get_temp_dir()`).
+- Archivos `bizkaibusplus_<clave>.json` en el directorio temporal del sistema (`sys_get_temp_dir()`), escritos a un
+  temporal y renombrados (`Cache::writeJson`): quien lee a la vez nunca ve uno a medias.
+- Al caducar, solo una petición pide la fuente (cerrojo `bizkaibusplus_<clave>.json.lock`): las demás se quedan con la
+  copia anterior y, sin copia, esperan a la que la pide. Con 20 peticiones a la vez, el operador recibe una.
 - Una fuente que falla se reintenta a los 60 s y mientras se sirve la última copia buena.
 - Un feed de directo vacío se guarda 600 s.
-- Si falla sin copia anterior, sube `Cache::$iEmptyFailures` y la respuesta sale con `no-store`.
+- Si falla sin copia anterior, sube `Cache::$iEmptyFailures` y la respuesta se guarda en el CDN como mucho 10 s.
 - En casa, `/tmp` es un tmpfs de 1 GB compartido por los procesos de PHP-FPM (`docker-compose.yml`); en Vercel cada
   instancia tiene el suyo.
 

@@ -3,6 +3,7 @@
 namespace Services;
 
 use Controllers\AlertsController;
+use Core\Cache;
 use Core\Config;
 use Core\Database;
 use Core\Live;
@@ -44,7 +45,7 @@ class ReducedService
         }
         try {
             $aStored = self::computed($aConfig, $aRules, $aStored);
-            self::writeJson($sFile, $aStored);
+            Cache::writeJson($sFile, $aStored);
         } catch (\Throwable $Ex) {
             error_log('Bide+ servicio reducido (' . $aConfig['slug'] . '): ' . $Ex->getMessage());
         } finally {
@@ -538,7 +539,7 @@ class ReducedService
         $iNow = time();
         $sFile = sys_get_temp_dir() . self::STORE_FILE . 'samples_' . $aConfig['slug'] . '.json';
         $aSamples = self::withSample(self::readJson($sFile), self::sample($aLive), $iNow, $aLive);
-        self::writeJson($sFile, $aSamples);
+        Cache::writeJson($sFile, $aSamples);
         return self::confirmed($aSamples, $iNow, $aLive);
     }
 
@@ -626,7 +627,7 @@ class ReducedService
     // Las paradas con más pasos de la red, sacadas de su base una vez al día.
     private static function sampleStops(array $aLive): array
     {
-        return \Core\Cache::remember('reduced_stops_' . Config::network(), Calendar::DAY_SECONDS, function () use ($aLive) {
+        return Cache::remember('reduced_stops_' . Config::network(), Calendar::DAY_SECONDS, function () use ($aLive) {
             $Stmt = Database::connection()->prepare('SELECT stop_id FROM passing_times GROUP BY stop_id ORDER BY COUNT(*) DESC LIMIT ?');
             $Stmt->execute([$aLive['sample_stops']]);
             return array_map('strval', $Stmt->fetchAll(\PDO::FETCH_COLUMN));
@@ -640,14 +641,5 @@ class ReducedService
             return [];
         }
         return $aData;
-    }
-
-    // A un temporal y luego en su sitio: quien lee a la vez ve el archivo de antes o el nuevo, nunca uno a medias.
-    private static function writeJson(string $sFile, array $aData): void
-    {
-        $sTemp = $sFile . '.' . getmypid() . '.tmp';
-        if (file_put_contents($sTemp, json_encode($aData, JSON_UNESCAPED_UNICODE)) !== false) {
-            rename($sTemp, $sFile);
-        }
     }
 }
