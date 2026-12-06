@@ -62,11 +62,12 @@ ENDPOINT=$(printf '%s' "$R2_CASA_ENDPOINT" | tr -d '[:space:]' | sed -E 's#^(htt
 BUCKET=$(printf '%s' "$R2_CASA_BUCKET" | tr -d '[:space:]')
 export AWS_ACCESS_KEY_ID="${R2_CASA_ACCESS_KEY_ID//[[:space:]]/}" AWS_SECRET_ACCESS_KEY="${R2_CASA_SECRET_ACCESS_KEY//[[:space:]]/}"
 export AWS_DEFAULT_REGION=auto AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
-s3() { aws s3 --endpoint-url "$ENDPOINT" --only-show-errors "$@"; }
+# --only-show-errors va detrás de cp o rm (es de cada orden, no de «aws s3»), y ls no lo admite.
+s3() { aws --endpoint-url "$ENDPOINT" s3 "$@"; }
 # Primero el paquete y después latest.json: el servidor nunca ve una versión a medio subir.
-s3 cp "$TRABAJO/$VERSION.tar.zst" "s3://$BUCKET/releases/$VERSION.tar.zst"
-s3 cp "$TRABAJO/latest.json" "s3://$BUCKET/latest.json" --content-type application/json
+s3 cp --only-show-errors "$TRABAJO/$VERSION.tar.zst" "s3://$BUCKET/releases/$VERSION.tar.zst"
+s3 cp --only-show-errors "$TRABAJO/latest.json" "s3://$BUCKET/latest.json" --content-type application/json
 s3 ls "s3://$BUCKET/releases/" | awk '{print $4}' | grep -E '\.tar\.zst$' | sort | head -n "-$GUARDAR_EN_R2" \
-  | while read -r VIEJO; do s3 rm "s3://$BUCKET/releases/$VIEJO"; done
+  | while read -r VIEJO; do s3 rm --only-show-errors "s3://$BUCKET/releases/$VIEJO"; done
 echo "### Paquete de casa subido: $VERSION ($((BYTES / 1048576)) MB)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 rm -rf "$TRABAJO"
