@@ -584,8 +584,8 @@ máximo por vuelta y reintentos. `js/push.js` hace la suscripción en el navegad
 
 - `Services\Notice` lee el `notice.json` de una release pública (`notice_url` en `site.php`), con un minuto de caché.
   Lo publica el flujo «Aviso a los usuarios» (`.github/workflows/aviso.yml`, ver [FLUJOS.md](FLUJOS.md)). Pasada su
-  hora de fin ya no sale. El servidor solo acepta textos en `es`, `eu` y `en`; con la app en francés,
-  `js/notice.js` enseña el castellano.
+  hora de fin ya no sale. El servidor acepta textos en `es` (obligatorio), `eu`, `en` y `fr`; si falta el del idioma
+  de la app, `js/notice.js` y la notificación enseñan el castellano.
 - `Services\Changelog`: las novedades, de la más nueva a la más vieja (`[fecha ISO, fecha, número, título, texto]`).
   La primera entrada es la versión (hoy la 66, del 24/11/2026). La sirve `/api/app/version`.
 
