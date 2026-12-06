@@ -922,7 +922,7 @@ solo con lecturas (`GET`, `MGET`, `HGET`…) y `Store::env()` devuelve `null` pa
 | ¿Qué cabeceras de seguridad y CSP se mandan? | `bideplus/vercel.json`; en casa, `scripts/build-nginx-conf.php` y `infra/serverplusa/bideplus/nginx/` |
 | ¿Cómo encaja el planificador? | `scripts/build-planner.php`, `js/route/`, `bideplus/api/Controllers/PlannerController.php` |
 | ¿Qué genera cada sitemap, `llms.txt` o 404? | `bideplus/scripts/build-*.php` (sección 15) |
-| ¿Cómo se monta el paquete de casa? | `.github/scripts/paquete-casa.sh`, `infra/serverplusa/bideplus/bin/deploy.sh` |
+| ¿Cómo se monta el paquete de casa? | `.github/scripts/paquete-casa.sh`, `.github/scripts/paquete-casa-github.sh` (la copia cifrada), `infra/serverplusa/bideplus/bin/deploy.sh` |
 | ¿Cómo se cambia `www` entre casa y Vercel? | `infra/serverplusa/bideplus/bin/cambio.sh`, `vigia.sh` |
 | ¿Qué cambia en la copia de prueba? | `.github/scripts/modo-prueba.py`, `.github/workflows/deploy-prueba.yml` |
 | ¿Qué comprueba cada prueba? | `bideplus/tests/README.md` |

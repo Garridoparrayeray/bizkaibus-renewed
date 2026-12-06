@@ -133,10 +133,33 @@ Mientras tanto, la web sigue con la versión anterior. Para ver qué pasa:
 Lo habitual es el acceso a R2 (`rclone lsf r2casa:bideplus-casa` tiene que listar `latest.json` y `releases/`) o el
 disco.
 
-**Un día de partido, lo normal es el bloqueo de LaLiga.** Las IPs de R2 caen también en Euskaltel, y en el registro
-sale «no se puede leer latest.json … i/o timeout». No hay nada roto: la versión llega sola en la primera pasada tras
-el bloqueo (los domingos, hacia las 00:15). Si una versión no puede esperar (un arreglo, un lanzamiento), la gente a
-Vercel, que ya la tiene, con la reserva como en la parte B, y de vuelta a casa cuando `deploy.sh estado` la enseñe.
+**Un día de partido, lo normal es el bloqueo de LaLiga.** Las IPs de R2 caen también en Euskaltel. Entonces
+`deploy.sh` va por la segunda vía, la copia cifrada del paquete en la release «casa» de GitHub, y la versión llega
+igual: en el registro sale «pruebo la segunda vía» y «vía GitHub (R2 no responde desde …)», y `deploy.sh estado`
+enseña «R2: sin responder desde …» y la versión «(de GitHub)». No hay que hacer nada.
+
+Si aun así no llega:
+
+- «sin segunda vía por GitHub: …» (o «GitHub: SIN segunda vía» en `deploy.sh estado`): falta la clave
+  `/srv/infra/bideplus/casa-age.key`, no tiene permisos 600 o falta `age`. El motivo sale en la misma línea; ponerla
+  en marcha es una vez ([CASA.md](../docs/CASA.md), sección 4).
+- «ni casa.json de la copia de GitHub»: GitHub tampoco responde desde casa, o la copia no se subió (mira el resumen
+  de «Rebuild schedule data» y la incidencia de avisos). Prueba a mano:
+
+  ```bash
+  curl -sSI https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/casa/casa.json | head -n 1
+  ```
+
+- «no se puede abrir … con la clave»: la variable `CASA_AGE_RECIPIENT` de GitHub no es la pareja de la clave del
+  servidor; compárala con `age-keygen -y /srv/infra/bideplus/casa-age.key` y cámbiala.
+
+Sin segunda vía, la versión llega sola en la primera pasada tras el bloqueo (los domingos, hacia las 00:15). Si no
+puede esperar (un arreglo, un lanzamiento), la gente a Vercel, que ya la tiene, con la reserva como en la parte B, y
+de vuelta a casa cuando `deploy.sh estado` la enseñe. Para buscarla ya, sin esperar al temporizador:
+`systemctl start bideplus-deploy.service`.
+
+Si healthchecks.io avisa con «R2 lleva más de 24 horas sin responder», no es el fútbol: las versiones llegan por
+GitHub, pero R2 está mal (el token de solo lectura o el remoto `r2casa`; `rclone lsf r2casa:bideplus-casa`).
 
 ## E. Una versión mala
 
@@ -183,6 +206,8 @@ Mientras tanto, la gente está en Vercel (parte A). En la máquina nueva:
    Sin la copia, lo de Upstash: `docker compose run --rm almacen copiar`.
 3. `docker compose build app`, `./bin/deploy.sh`, `docker compose up -d` y los temporizadores (bloques 4, 6 y 7 de
    DOMINGO.md). El túnel es el mismo (su token va en el `.env`), así que no hay que tocar nada en Cloudflare.
+   La clave de la segunda vía del despliegue (`casa-age.key`) no va en la copia: haz otra y cambia la variable
+   `CASA_AGE_RECIPIENT` en GitHub ([CASA.md](../docs/CASA.md), sección 4).
 4. `./bin/smoke.sh https://casa.bideplus.eus` y, fuera de una franja del fútbol, `./bin/cambio.sh casa`.
 
 **La clave privada de age no puede estar solo en el portátil:** si se pierde el portátil, se pierden con él todas las
@@ -196,7 +221,7 @@ Todas con segundo factor, y con el acceso guardado fuera del portátil:
 |---|---|
 | Cloudflare | el registro `www` (parte A), el túnel y la caché |
 | Vercel | la reserva |
-| GitHub | el código, los despliegues y revertir una versión mala |
+| GitHub | el código, los despliegues, la segunda vía de las versiones de casa y revertir una versión mala |
 | Tailscale | entrar al servidor, y el split DNS de `bideplus.eus` |
 | UptimeRobot | los avisos cuando cae todo |
 | Google Drive | las copias cifradas |

@@ -174,7 +174,7 @@ guardes aparte ni las publiques.
 | UptimeRobot: «BidePlus casa» caído, BidePlus bien | casa caída con `www` en Vercel, o un bloqueo del fútbol a las sondas | `./bin/vigia.sh estado` y hayahora.futbol; si no es el fútbol, EMERGENCIAS.md parte B |
 | healthchecks.io: la reserva (`RESERVA_PING_URL`) | la copia de casa a Upstash falla (Upstash, su token o el Redis de casa) o no corre | `journalctl -u bideplus-reserva -n 20`; mientras tanto Vercel tiene la reserva anterior. [CASA.md](CASA.md), secciones 11 y 20 |
 | healthchecks.io: el vigía (`VIGIA_PING_URL`) | el vigía ha pasado `www` a Vercel, o ha dejado de correr | `./bin/vigia.sh estado`; EMERGENCIAS.md parte C |
-| healthchecks.io: el despliegue (`DEPLOY_PING_URL`) | una versión no se baja o no pasa las pruebas, o el temporizador no corre | `./bin/deploy.sh estado` y `journalctl -u bideplus-deploy -n 30`; EMERGENCIAS.md parte D |
+| healthchecks.io: el despliegue (`DEPLOY_PING_URL`) | una versión no se baja (ni de R2 ni de GitHub) o no pasa las pruebas, R2 lleva más de 24 horas sin responder, o el temporizador no corre. El texto de cada ping dice qué y por qué vía | `./bin/deploy.sh estado` y `journalctl -u bideplus-deploy -n 30`; EMERGENCIAS.md parte D |
 | healthchecks.io: la copia (`BACKUP_PING_URL`) | la copia de la noche ha fallado o no ha corrido | `journalctl -u bideplus-backup -n 20`; [CASA.md](CASA.md), sección 9 |
 | «Rebuild schedule data» en rojo por el certificado de Vercel | a Vercel le quedan menos de 25 días de certificado para `www` | [CASA.md](CASA.md), sección 13, «El certificado de Vercel» |
 | Un flujo de GitHub en rojo tras un despliegue | el despliegue | [FLUJOS.md](FLUJOS.md) y EMERGENCIAS.md parte D o E |

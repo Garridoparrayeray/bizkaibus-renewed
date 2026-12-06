@@ -569,6 +569,7 @@ jobs:
       # motor y Villavesas. Solo con producción ya comprobada; sin los secretos R2_CASA_* no sube nada, y si falla
       # solo avisa: Vercel ya está desplegado y casa sigue con la versión que tiene.
       - name: Paquete para el servidor de casa
+        id: casa
         env:
           R2_CASA_ENDPOINT: ${{ secrets.R2_CASA_ENDPOINT }}
           R2_CASA_ACCESS_KEY_ID: ${{ secrets.R2_CASA_ACCESS_KEY_ID }}
@@ -583,6 +584,31 @@ jobs:
             echo "::warning::No se ha podido subir el paquete del servidor de casa: sigue con la versión anterior"
             echo "- No se ha podido subir el paquete del servidor de casa: sigue con la versión anterior" >> "$RUNNER_TEMP/avisos.md"
           fi
+
+      # La segunda vía de casa, para cuando no llega a R2 (los bloqueos de LaLiga a las IPs de Cloudflare): el mismo
+      # paquete, recién subido a R2, cifrado con age para la clave pública del servidor, en la release «casa»
+      # (.github/scripts/paquete-casa-github.sh). La clave pública es una variable del repositorio, no un secreto. Sin
+      # ella no hace nada; si falla, solo avisa: R2 ya tiene la versión.
+      - name: Copia cifrada del paquete de casa en GitHub
+        if: steps.casa.outputs.carpeta != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CASA_AGE_RECIPIENT: ${{ vars.CASA_AGE_RECIPIENT }}
+          CARPETA: ${{ steps.casa.outputs.carpeta }}
+        run: |
+          if [ -z "$CASA_AGE_RECIPIENT" ]; then
+            echo "::notice::Sin la variable CASA_AGE_RECIPIENT: el paquete de casa solo va a R2 y casa no tiene segunda vía por GitHub"
+          else
+            if ! command -v age >/dev/null; then
+              sudo apt-get update -q >/dev/null && sudo apt-get install -y -q --no-install-recommends age >/dev/null || true
+            fi
+            if ! bash .github/scripts/paquete-casa-github.sh "$CARPETA"; then
+              echo "::warning::No se ha podido subir la copia cifrada del paquete de casa a la release «casa»: si casa no llega a R2, no tiene segunda vía"
+              echo "- No se ha podido subir la copia cifrada del paquete de casa a la release «casa»: si casa no llega a R2, no tiene segunda vía" >> "$RUNNER_TEMP/avisos.md"
+            fi
+          fi
+          rm -rf "$CARPETA"
 
       # Lo desplegado queda en la release. Cada base lleva su huella en el nombre y solo se sube si no está; bases.json
       # va el último (nunca falta: ver pace-data.sh) y luego se borran las que no citan ni el nuevo ni el de ayer.

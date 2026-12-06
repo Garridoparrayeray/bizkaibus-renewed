@@ -31,10 +31,12 @@ rama de trabajo ──> pull request ──> «Tests» (solo si el cambio toca b
                  ┌────────────────────────┴─────────────────────────┐
      producción en Vercel                                  paquete al bucket privado de R2
      (vercel build + vercel-launcher.py                    (.github/scripts/paquete-casa.sh)
-      + vercel deploy --prebuilt --prod)                              │
-                                                     casa: deploy.sh, cada 5 minutos, lo baja,
-                                                     comprueba su huella, lo pone y pasa las pruebas
-                                                     de humo (ver CASA.md)
+      + vercel deploy --prebuilt --prod)                   y, cifrado, a la release «casa»
+                                                           (.github/scripts/paquete-casa-github.sh)
+                                                                      │
+                                                     casa: deploy.sh, cada 5 minutos, lo baja (de
+                                                     GitHub si R2 no responde), comprueba su huella,
+                                                     lo pone y pasa las pruebas de humo (ver CASA.md)
 
 rama prueba ──> «Desplegar la prueba» ──> https://bideplusmiamor.vercel.app (preview de Vercel, sin tocar producción)
 ```
@@ -44,10 +46,10 @@ rama prueba ──> «Desplegar la prueba» ──> https://bideplusmiamor.verce
    comentario, es la **única vía de despliegue**. Un push normal hace un despliegue «rápido»: solo reconstruye las
    redes cuya ficha cambia sus datos (sección 4.2).
 3. Ese flujo despliega en Vercel (producción). Con producción comprobada, empaqueta el mismo árbol y lo sube al bucket
-   privado de R2 de casa.
-4. En casa, `infra/serverplusa/bideplus/bin/deploy.sh` mira cada 5 minutos el `latest.json` del bucket. Si hay versión
-   nueva, la baja, comprueba su huella, la pone y pasa las pruebas de humo. Si no las pasa, vuelve sola a la anterior.
-   El detalle está en [CASA.md](CASA.md).
+   privado de R2 de casa y, cifrado con age, a la release `casa` (la segunda vía).
+4. En casa, `infra/serverplusa/bideplus/bin/deploy.sh` mira cada 5 minutos el `latest.json` del bucket (si R2 no
+   responde, el `casa.json` de la release `casa`). Si hay versión nueva, la baja, comprueba su huella, la pone y pasa
+   las pruebas de humo. Si no las pasa, vuelve sola a la anterior. El detalle está en [CASA.md](CASA.md).
 5. Cada noche el mismo flujo hace un despliegue «completo»: todas las redes desde sus GTFS y el planificador, aunque
    no haya cambios de código.
 6. La rama `prueba` se despliega sola en cada push con «Desplegar la prueba» (`deploy-prueba.yml`) en
@@ -292,7 +294,7 @@ espera el último y los intermedios salen como cancelados.
    - Copia el planificador a la app (`.github/scripts/publicar-planificador.py`) y pone la huella en `sw.js`
      (`scripts/stamp-sw.php`).
    - Despliega en Vercel y comprueba producción (secciones 4.4 y 4.5).
-   - Sube el paquete de casa a R2 (sección 4.6).
+   - Sube el paquete de casa a R2 y su copia cifrada a la release `casa` (sección 4.6).
    - Guarda las releases, sube el commit del bot, avisa a IndexNow, vigila el directo, limpia Vercel, resume el
      horario publicado, mira el certificado de Vercel para `www` y avisa al dueño (sección 4.8).
 
@@ -344,8 +346,8 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/rebui
 
 - Lo demás solo avisa (`::warning::` y la incidencia «Avisos de la reconstrucción diaria»): el planificador de ayer
   porque el nuevo no pasa las consultas fijas, un planificador desplegado de hace 3 días o más, la tabla de andar de
-  la semana pasada, el paquete de casa sin subir, las bases sin guardar en la release, el commit del bot sin subir,
-  IndexNow, el directo de alguna red.
+  la semana pasada, el paquete de casa sin subir, su copia cifrada sin subir (o cerca del límite de 2 GiB de GitHub),
+  las bases sin guardar en la release, el commit del bot sin subir, IndexNow, el directo de alguna red.
 - «El planificador nuevo no se ha podido hacer o no pasa las consultas fijas»: si es por un recorte real de horarios
   (tarda más que ayer), relanza con `aceptar_planificador=true`.
 - «Re-run failed jobs» es seguro si la ejecución es del último commit de `master`. Las subidas son idempotentes: cada
@@ -779,8 +781,9 @@ Qué hace `.github/scripts/paquete-casa.sh`, desde la raíz del repositorio:
    nunca vea una versión a medio subir. En `releases/` deja los 4 últimos paquetes.
 8. Escribe en el resumen «Paquete de casa subido: <versión> (N MB)».
 
-El paquete lleva el motor (privado) y Villavesas (reservada): solo va al bucket **privado**, nunca a una release
-pública. El nombre del bucket sale del secreto `R2_CASA_BUCKET`; en los ejemplos del repo es `bideplus-casa`.
+El paquete lleva el motor (privado) y Villavesas (reservada): en claro solo va al bucket **privado**; a la release
+pública `casa` solo va cifrado (abajo). El nombre del bucket sale del secreto `R2_CASA_BUCKET`; en los ejemplos del
+repo es `bideplus-casa`.
 
 Para probarlo en local sin subir nada, desde la raíz del repositorio y con una carpeta de salida:
 
@@ -788,8 +791,40 @@ Para probarlo en local sin subir nada, desde la raíz del repositorio y con una 
 bash .github/scripts/paquete-casa.sh /tmp/paquete-casa
 ```
 
-Lo que pasa después en casa (`deploy.sh` cada 5 minutos, la huella, `nginx -t`, el cambio de versión, `smoke.sh` con
-el commit, la vuelta sola a la anterior y el vaciado de la caché de Cloudflare) está en [CASA.md](CASA.md).
+La copia cifrada (la segunda vía de casa): paso «Copia cifrada del paquete de casa en GitHub», justo después, solo si
+el paquete ha llegado a R2 (`paquete-casa.sh` deja su carpeta en la salida `carpeta` del paso; el paso nuevo la borra
+al acabar). Los días de partido, los bloqueos de LaLiga tiran las IPs de Cloudflare y casa no llega a R2; por GitHub sí.
+
+- Sin la variable del repositorio `CASA_AGE_RECIPIENT` (la clave pública de age del servidor), un `::notice::` y nada
+  más. Si falla, aviso en la incidencia («si casa no llega a R2, no tiene segunda vía»). Nunca para el flujo
+  (`continue-on-error`).
+- Instala `age` en el runner si falta.
+
+Qué hace `.github/scripts/paquete-casa-github.sh <carpeta>`:
+
+1. Comprueba que `CASA_AGE_RECIPIENT` es una clave pública de age (`age1…`). Si es la privada (`AGE-SECRET-KEY-…`), para
+   sin subir nada y sin escribirla, y dice qué hacer.
+2. Comprueba que el paquete es el de `latest.json` (su `sha256`) y lo cifra con `age -r` a `<versión>.tar.zst.age`.
+3. GitHub no admite ficheros de release de 2 GiB o más: si los pasa, no sube nada; desde 1,5 GiB, aviso.
+4. Escribe `casa.json`: `version`, `commit`, `file` (`<versión>.tar.zst.age`), `sha256_age` y `bytes_age` (del cifrado)
+   y `sha256` y `bytes` (del paquete, los de R2).
+5. Crea la release `casa` si falta (prerelease, con `--latest=false`: nunca sale como la última versión).
+6. Sube el cifrado (3 intentos), comprueba que en GitHub ocupa lo que tiene que ocupar y solo entonces cambia
+   `casa.json`, con `subir_acumulado` de `pace-data.sh` (sube `casa.json.nuevo`, borra el viejo y lo renombra: la
+   release nunca se queda sin ficha). Casa nunca ve la ficha de un paquete a medio subir.
+7. Borra los cifrados viejos: quedan los 2 más nuevos. Escribe en el resumen «Copia cifrada del paquete de casa en la
+   release «casa»: <versión> (N MB)».
+
+Para probarlo en local sin subir nada (con age y una clave pública cualquiera), sobre la carpeta de una prueba de
+`paquete-casa.sh`:
+
+```bash
+SIN_SUBIR=1 CASA_AGE_RECIPIENT=age1… bash .github/scripts/paquete-casa-github.sh /tmp/paquete-casa/<versión>
+```
+
+Lo que pasa después en casa (`deploy.sh` cada 5 minutos, la huella, la segunda vía, `nginx -t`, el cambio de versión,
+`smoke.sh` con el commit, la vuelta sola a la anterior y el vaciado de la caché de Cloudflare) está en
+[CASA.md](CASA.md).
 
 ### 4.7 La misma versión en Vercel y en casa
 
@@ -804,9 +839,10 @@ Dónde ver la versión:
 |---|---|
 | Ajustes de la app (`bideVersion()` en `bideplus/api/Views/bide-components.php`) | `<número de la última novedad> · <su fecha> · <commit corto>`. El commit solo sale si el servidor tiene `VERCEL_GIT_COMMIT_SHA`: en casa lo pasa nginx; en Vercel, según el comentario del código, es «el commit publicado» |
 | `https://www.bideplus.eus/api/app/version` | `version`: el número de la última novedad (`Changelog::version()`), no el commit |
-| casa: `sudo /srv/infra/bideplus/bin/deploy.sh estado` | la versión servida, la retenida y las que hay en disco, con nombres `AAAAMMDD-HHMMSS-<commit>` |
+| casa: `sudo /srv/infra/bideplus/bin/deploy.sh estado` | la versión servida y de dónde vino (R2 o GitHub), la retenida y las que hay en disco, con nombres `AAAAMMDD-HHMMSS-<commit>` |
 | R2: `latest.json`; en cada versión, `casa/version.json` | `version` y `commit` |
-| GitHub: resumen de la ejecución de «Rebuild schedule data» | «Paquete de casa subido: <versión>» |
+| GitHub: `casa.json` de la release `casa` | `version` y `commit` de la copia cifrada |
+| GitHub: resumen de la ejecución de «Rebuild schedule data» | «Paquete de casa subido: <versión>» y «Copia cifrada del paquete de casa en la release «casa»: <versión>» |
 | Vercel | la lista de despliegues del proyecto en su panel (el repo no da otra forma de verla) |
 
 Cuándo dejan de coincidir:
