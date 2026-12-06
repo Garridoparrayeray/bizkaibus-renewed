@@ -732,7 +732,7 @@ de ahí salen la app y la tabla del `README.md` (`scripts/build-readme.php`):
 - Contribuciones: quien envía una concede al autor una licencia perpetua, gratuita e irrevocable (punto 3 de `LICENSE`
   y `CONTRIBUTING.md`).
 - El motor (`bideplus-engine`) tiene todos los derechos reservados (`.github/workflows/pace-capture.yml`).
-- `bideplus/LICENSE` todavía trae el texto de CC BY-NC-SA 4.0 (sección 16).
+- `bideplus/LICENSE` (el que se sirve en `/LICENSE`) es un aviso corto que remite al `LICENSE` de la raíz.
 
 ### Seguridad (`SECURITY.md`)
 
