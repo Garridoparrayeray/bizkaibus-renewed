@@ -67,12 +67,20 @@ echo "La app de casa frente a $VERCEL${DIRECTO:+ (directo a Vercel)}:"
 CLAVE_CASA=$(curl -s -m 20 "$CASA/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
 # Con el agente de curl, el cortafuegos de Vercel a veces contesta con su prueba anti-bots (403) en vez de la clave.
 NAVEGADOR='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
-CLAVE_VERCEL=$(curl -sL -m 20 -A "$NAVEGADOR" "${DIRECTO[@]}" "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
+CABECERAS_VERCEL=$(mktemp)
+CLAVE_VERCEL=$(curl -sL -m 20 -A "$NAVEGADOR" -D "$CABECERAS_VERCEL" "${DIRECTO[@]}" "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
+CODIGO_VERCEL=$(tr -d '\r' < "$CABECERAS_VERCEL" | awk '/^HTTP\// { sCodigo = $2 } END { print sCodigo }')
+CORTAFUEGOS=$(tr -d '\r' < "$CABECERAS_VERCEL" | grep -i '^x-vercel-mitigated:' || true)
+rm -f "$CABECERAS_VERCEL"
 if [ -z "$CLAVE_CASA" ]; then
   echo "  MAL   casa no da clave de notificaciones (/api/push/key): ¿VAPID o almacén?"
   FALLOS=1
+elif [ -z "$CLAVE_VERCEL" ] && [ -n "$CORTAFUEGOS" ]; then
+  echo "  MAL   Vercel responde $CODIGO_VERCEL con su cortafuegos ($CORTAFUEGOS), no con la clave: corta las ráfagas y"
+  echo "        suele soltar en un rato; si sigue, mira Firewall en el panel de Vercel (CASA.md, sección 8)"
+  FALLOS=1
 elif [ -z "$CLAVE_VERCEL" ]; then
-  echo "  MAL   no se ha podido leer la clave de Vercel ($VERCEL/api/push/key): repite en unos minutos"
+  echo "  MAL   no se ha podido leer la clave de Vercel ($VERCEL/api/push/key): responde ${CODIGO_VERCEL:-nada}"
   FALLOS=1
 elif [ "$CLAVE_CASA" != "$CLAVE_VERCEL" ]; then
   echo "  MAL   la clave de notificaciones de casa (${CLAVE_CASA:0:12}…) no es la de Vercel (${CLAVE_VERCEL:0:12}…)"
