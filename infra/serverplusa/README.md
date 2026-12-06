@@ -46,11 +46,13 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 | `bideplus/nginx/` | lo propio del servidor (IP real, gzip, bloqueos); las rutas vienen con cada versión |
 | `bideplus/php/` | PHP 8.3 (el de las pruebas) con OPcache y los procesos ajustados a feeds lentos |
 | `bideplus/bin/deploy.sh` | poner versiones, `estado`, `atras` (vuelve a la anterior y la retiene), `reanudar` |
-| `bideplus/bin/smoke.sh` | pruebas de humo, y `paridad` para comparar casa con Vercel ruta a ruta |
+| `bideplus/bin/smoke.sh` | pruebas de humo, y `paridad` para comparar casa con Vercel (pedido directamente) ruta a ruta y ver su certificado |
 | `bideplus/bin/cambio.sh` | el cambio de `www` entre Vercel y casa, de ida y de vuelta, sin borrar el registro (sin hueco) |
 | `bideplus/bin/vigia.sh` | cada 2 minutos (`bideplus-vigia.timer`): si casa no responde por Cloudflare (caídas) o hay bloqueos del fútbol en algún operador (según hayahora.futbol), `www` a Vercel, y de vuelta cuando pasan |
 | `bideplus/bin/check-env.sh` | qué claves faltan (sin enseñarlas) y si la clave de los avisos es la de Vercel |
-| `bideplus/bin/backup.sh` | `.env` y Redis, cifrados con age y a Google Drive, como Plusa (30 días) |
+| `bideplus/bin/reserva.sh` | fase 2: la reserva a Upstash cada 10 minutos, en pausa con `www` en Vercel, con aviso a healthchecks.io |
+| `bideplus/bin/restaurar-redis.sh` | fase 2: restaura Redis desde el `redis-dump.rdb` de una copia (con el AOF puesto no basta dejar el fichero) |
+| `bideplus/bin/backup.sh` | `.env`, `rclone.conf` y Redis, cifrados con age y a Google Drive, como Plusa (30 días); el historial de los trabajos, aparte |
 | `bideplus/bin/almacen.php` | fase 2: copias entre el Redis de casa y Upstash |
 | `bideplus/docker-compose.trabajos.yml`, `bideplus/trabajos/` | desde el lunes: la captura continua de todas las redes y el recalibrado de cada noche, aparte de la web (ver abajo) |
 | `bideplus/bin/trabajos.sh` | `preparar`, `estado`, `recalibrar`, `comparar` con GitHub y `devolver` a GitHub |

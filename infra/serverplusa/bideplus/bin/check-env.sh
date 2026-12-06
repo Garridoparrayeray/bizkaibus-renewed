@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Comprueba la configuración de casa sin enseñar ningún valor secreto: qué variables de .env están puestas y si la app
-# usa las mismas claves que Vercel. Uso: check-env.sh [dirección de Vercel]   (por defecto https://www.bideplus.eus)
+# usa las mismas claves que Vercel. Uso: check-env.sh [dirección de Vercel]. Por defecto, www pedido directamente a
+# Vercel (el destino CNAME de cambio.sh), aunque su DNS vaya a casa.
 #
 # Lo importante es la clave VAPID: si casa usara otra, todas las suscripciones a avisos dejarían de funcionar.
 set -uo pipefail
@@ -44,18 +45,29 @@ linea CF_CAMBIO_TOKEN no 'el cambio de www (bin/cambio.sh): «DNS › Edit» de 
 linea DEPLOY_PING_URL no 'healthchecks.io del despliegue'
 linea VIGIA_PING_URL no 'healthchecks.io del vigía (bin/vigia.sh)'
 linea VIGIA_FUTBOL no 'el vigía y el fútbol: franja (si está vacía), ip o no'
+linea VERCEL_CNAME no 'destino de Vercel para www (vacía: el de siempre, en cambio.sh)'
 linea BACKUP_AGE_RECIPIENT no 'copias cifradas (la misma clave pública que Plusa)'
 linea BACKUP_REMOTO no 'remoto de rclone para las copias (como Plusa)'
+linea BACKUP_PING_URL no 'healthchecks.io de la copia de cada noche (bin/backup.sh)'
+linea BACKUP_HISTORIAL no 'no: el historial de los trabajos no se sube con la copia'
 linea UPSTASH_URL no 'fase 2: Upstash, solo para la copia de reserva'
 linea UPSTASH_TOKEN no 'fase 2: su token'
 linea REDIS_REST_TOKEN no 'fase 2: token de SRH (y STORE_TOKEN igual)'
+linea RESERVA_PING_URL no 'fase 2: healthchecks.io de la reserva a Upstash (bin/reserva.sh)'
+
+# www pedido a la máquina de Vercel, salvo que se dé otra dirección.
+DIRECTO=()
+if [ -z "${1:-}" ]; then
+  DESTINO=$(sed -n 's/^VERCEL_CNAME=//p' "$INFRA/.env" | tail -n 1 | tr -d '"'"'")
+  DIRECTO=(--connect-to "www.bideplus.eus:443:${DESTINO:-f1b49ffefd2929f8.vercel-dns-017.com}:443")
+fi
 
 echo
-echo "La app de casa frente a $VERCEL:"
+echo "La app de casa frente a $VERCEL${DIRECTO:+ (directo a Vercel)}:"
 CLAVE_CASA=$(curl -s -m 20 "$CASA/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
 # Con el agente de curl, el cortafuegos de Vercel a veces contesta con su prueba anti-bots (403) en vez de la clave.
 NAVEGADOR='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
-CLAVE_VERCEL=$(curl -sL -m 20 -A "$NAVEGADOR" "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
+CLAVE_VERCEL=$(curl -sL -m 20 -A "$NAVEGADOR" "${DIRECTO[@]}" "$VERCEL/api/push/key" | jq -r '.publicKey // .key // empty' 2>/dev/null)
 if [ -z "$CLAVE_CASA" ]; then
   echo "  MAL   casa no da clave de notificaciones (/api/push/key): ¿VAPID o almacén?"
   FALLOS=1

@@ -156,7 +156,7 @@ a_vercel() {
   REG=$(registro_www)
   apuntar "$(jq -r '.id' <<<"$REG")" "$VERCEL" false
   log "$NOMBRE → Vercel ($VERCEL, DNS only). En unos 5 minutos llega todo el mundo."
-  log "Si la fase 2 está puesta: para la reserva (systemctl stop bideplus-reserva.timer) y, al volver a casa,"
+  log "Con la fase 2, la reserva se para sola mientras www vaya a Vercel; al volver a casa,"
   log "«docker compose run --rm almacen copiar» antes de «$0 casa»."
 }
 
