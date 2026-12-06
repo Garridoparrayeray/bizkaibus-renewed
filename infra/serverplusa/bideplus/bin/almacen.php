@@ -75,8 +75,23 @@ function claves(array $aExtremo, string $sPatron): array
     return array_values(array_unique($aClaves));
 }
 
-// Tipo, caducidad (ms; -1 sin caducidad) y valor de cada clave. Solo cadenas y conjuntos: la app no usa más.
-function leer(array $aExtremo, array $aClaves): array
+// Los campos de un hash, por tandas (HSCAN): el registro de pasos de un día tiene decenas de miles.
+function leerHash(array $aExtremo, string $sClave): array
+{
+    $aCampos = [];
+    $sCursor = '0';
+    do {
+        [[$sCursor, $aTanda]] = pedir($aExtremo, [['HSCAN', $sClave, $sCursor, 'COUNT', '5000']]);
+        for ($i = 0; $i + 1 < count($aTanda); $i += 2) {
+            $aCampos[(string)$aTanda[$i]] = (string)$aTanda[$i + 1];
+        }
+    } while ((string)$sCursor !== '0');
+    return $aCampos;
+}
+
+// Tipo, caducidad (ms; -1 sin caducidad) y valor de cada clave. La app usa cadenas y conjuntos; el motor, hashes (el
+// registro de pasos de los buses, bide:<red>:pass:<día> y bide:<red>:stops:<día>), que solo lee copiar.
+function leer(array $aExtremo, array $aClaves, bool $bHashes = false): array
 {
     $aComandos = [];
     foreach ($aClaves as $sClave) {
@@ -86,8 +101,13 @@ function leer(array $aExtremo, array $aClaves): array
     $aMeta = pedir($aExtremo, $aComandos);
     $aLecturas = [];
     $aDatos = [];
+    $aHashes = [];
     foreach ($aClaves as $iPos => $sClave) {
         $sTipo = $aMeta[$iPos * 2];
+        if ($sTipo === 'hash' && $bHashes) {
+            $aHashes[$sClave] = ['tipo' => $sTipo, 'ttl' => (int)$aMeta[$iPos * 2 + 1]];
+            continue;
+        }
         if ($sTipo === 'string') {
             $aLecturas[] = ['GET', $sClave];
         } elseif ($sTipo === 'set') {
@@ -110,6 +130,9 @@ function leer(array $aExtremo, array $aClaves): array
         }
         $aDatos[$sClave]['valor'] = $Valor;
     }
+    foreach ($aHashes as $sClave => $aDato) {
+        $aDatos[$sClave] = $aDato + ['valor' => leerHash($aExtremo, $sClave)];
+    }
     return $aDatos;
 }
 
@@ -130,11 +153,12 @@ function anadirMiembros(string $sClave, array $aMiembros): array
     return $aComandos;
 }
 
-// Upstash → casa sin pisar: las cadenas solo si casa no la tiene (NX); los conjuntos se suman. La caducidad se pone si
-// la clave no tenía (NX) o se alarga si la de Upstash es mayor (GT).
+// Upstash → casa sin pisar: las cadenas solo si casa no la tiene (NX); los conjuntos se suman; de los hashes, los campos
+// que casa no tiene (HSETNX: lo que casa ya apuntó es más nuevo). La caducidad se pone si la clave no tenía (NX) o se
+// alarga si la de Upstash es mayor (GT).
 function copiar(array $aDe, array $aA): void
 {
-    $aDatos = leer($aDe, claves($aDe, '*'));
+    $aDatos = leer($aDe, claves($aDe, '*'), true);
     $aComandos = [];
     foreach ($aDatos as $sClave => $aDato) {
         if ($aDato['tipo'] === 'string') {
@@ -145,7 +169,13 @@ function copiar(array $aDe, array $aA): void
             $aComandos[] = $aSet;
             continue;
         }
-        array_push($aComandos, ...anadirMiembros($sClave, $aDato['valor']));
+        if ($aDato['tipo'] === 'hash') {
+            foreach ($aDato['valor'] as $sCampo => $sValor) {
+                $aComandos[] = ['HSETNX', $sClave, (string)$sCampo, $sValor];
+            }
+        } else {
+            array_push($aComandos, ...anadirMiembros($sClave, $aDato['valor']));
+        }
         if ($aDato['ttl'] > 0) {
             $aComandos[] = ['PEXPIRE', $sClave, (string)$aDato['ttl'], 'NX'];
             $aComandos[] = ['PEXPIRE', $sClave, (string)$aDato['ttl'], 'GT'];
