@@ -29,6 +29,7 @@ Los monitores que tiene que haber:
 | Monitor | Tipo | URL | Ajuste |
 |---|---|---|---|
 | BidePlus | **Keyword** | `https://www.bideplus.eus/api/status` | Keyword `"network"` (con las comillas). Alerta cuando **Keyword doesn't exist** (la palabra no está) |
+| BidePlus casa | **Keyword** | `https://casa.bideplus.eus/api/status` | igual que el anterior |
 | Plusa | HTTP(s) | `https://plusa.es/health` | contesta 200 |
 
 **Por qué BidePlus es de tipo Keyword y no HTTP(s):** el monitor HTTP(s) de UptimeRobot pregunta con `HEAD`. Casa
@@ -40,9 +41,10 @@ tipo Keyword pide la página entera con `GET` y busca la palabra: así vale para
 **El error típico:** poner «Keyword has been found» en vez de «Keyword doesn't exist». Entonces avisa justo cuando va
 bien. Si el monitor sale rojo con la web funcionando, revisa eso primero.
 
-Si un día quieres saber también cuándo falla solo casa, aunque `www` esté en Vercel, añade otro monitor Keyword igual
-con `https://casa.bideplus.eus/api/status`. Cuando el vigía tiene `www` en Vercel por el fútbol, ese monitor puede
-salir rojo durante el bloqueo sin que pase nada para los usuarios.
+**Por qué «BidePlus casa»:** con `www` en Vercel (el fútbol, una emergencia), el monitor de `www` sigue en verde
+aunque casa esté caída, y el vigía no la traería de vuelta. El de `casa.bideplus.eus` va siempre a casa por
+Cloudflare. Durante un bloqueo del fútbol puede salir rojo desde las sondas de UptimeRobot que estén en España sin que
+pase nada para los usuarios: mira la hora de hayahora.futbol antes de correr.
 
 ## 3. «Vigilar el directo» en GitHub
 
@@ -170,6 +172,10 @@ guardes aparte ni las publiques.
 | «Vigilar el directo» en rojo por una red | el feed de un operador, o una versión que rompe el emparejamiento | lee el resumen; si es el operador, no hay nada que hacer; si empezó tras un despliegue, EMERGENCIAS.md parte E |
 | «Vigilar el directo» en rojo por el cron | el cron externo no llega a nadie | panel del cron: URL, clave, historial (sección 5) |
 | «Vigilar el directo» en rojo por `publishedUntil` | el horario de una red ha caducado | la reconstrucción de la noche ha fallado o el operador no ha publicado: [DATOS.md](DATOS.md) |
-| `systemctl list-units --failed 'bideplus-*'` saca `bideplus-reserva` | la copia de casa a Upstash falla (Upstash, su token o el Redis de casa) | `journalctl -u bideplus-reserva -n 20`; mientras tanto Vercel tiene la reserva anterior. [CASA.md](CASA.md), secciones 11 y 20 |
-| Correo de healthchecks.io (si pusiste `VIGIA_PING_URL`) | el vigía ha pasado `www` a Vercel, o ha dejado de correr | `./bin/vigia.sh estado`; EMERGENCIAS.md parte C |
+| UptimeRobot: «BidePlus casa» caído, BidePlus bien | casa caída con `www` en Vercel, o un bloqueo del fútbol a las sondas | `./bin/vigia.sh estado` y hayahora.futbol; si no es el fútbol, EMERGENCIAS.md parte B |
+| healthchecks.io: la reserva (`RESERVA_PING_URL`) | la copia de casa a Upstash falla (Upstash, su token o el Redis de casa) o no corre | `journalctl -u bideplus-reserva -n 20`; mientras tanto Vercel tiene la reserva anterior. [CASA.md](CASA.md), secciones 11 y 20 |
+| healthchecks.io: el vigía (`VIGIA_PING_URL`) | el vigía ha pasado `www` a Vercel, o ha dejado de correr | `./bin/vigia.sh estado`; EMERGENCIAS.md parte C |
+| healthchecks.io: el despliegue (`DEPLOY_PING_URL`) | una versión no se baja o no pasa las pruebas, o el temporizador no corre | `./bin/deploy.sh estado` y `journalctl -u bideplus-deploy -n 30`; EMERGENCIAS.md parte D |
+| healthchecks.io: la copia (`BACKUP_PING_URL`) | la copia de la noche ha fallado o no ha corrido | `journalctl -u bideplus-backup -n 20`; [CASA.md](CASA.md), sección 9 |
+| «Rebuild schedule data» en rojo por el certificado de Vercel | a Vercel le quedan menos de 25 días de certificado para `www` | [CASA.md](CASA.md), sección 13, «El certificado de Vercel» |
 | Un flujo de GitHub en rojo tras un despliegue | el despliegue | [FLUJOS.md](FLUJOS.md) y EMERGENCIAS.md parte D o E |

@@ -59,8 +59,8 @@ Y, fuera de una franja de bloqueos del fútbol (mira hayahora.futbol), vuelve a 
 ./bin/cambio.sh casa
 ```
 
-Con Redis en casa, después: `systemctl start bideplus-reserva.timer`. El vigía no la trae de vuelta solo, porque esta
-vez la pusiste tú en Vercel.
+El vigía no la trae de vuelta solo, porque esta vez la pusiste tú en Vercel. La reserva a Upstash vuelve sola en su
+siguiente pasada, al ver `www` en casa.
 
 Para que tras un corte de luz vuelva sin ti: en la BIOS del portátil, la opción de encender al volver la corriente
 («Restore on AC power loss: Power On» o parecida). La batería del portátil aguanta un corte corto; el router no, así
@@ -72,7 +72,7 @@ Primero, la gente a Vercel (1 minuto). Con Redis en casa, antes una última rese
 Redis de casa está caído, sigue igual: Vercel tiene la de hace como mucho 10 minutos):
 
 ```bash
-cd /srv/infra/bideplus && docker compose run --rm almacen reserva; systemctl stop bideplus-reserva.timer
+cd /srv/infra/bideplus && docker compose run --rm almacen reserva
 ```
 
 ```bash
@@ -100,8 +100,8 @@ Lo más habitual:
   ajusta con calma.
 
 Cuando las pruebas pasen (`./bin/smoke.sh https://casa.bideplus.eus`), suma lo que Vercel escribió
-(`docker compose run --rm almacen copiar`), vuelve con `./bin/cambio.sh casa` y arranca la reserva
-(`systemctl start bideplus-reserva.timer`).
+(`docker compose run --rm almacen copiar`) y vuelve con `./bin/cambio.sh casa`. La reserva se para sola mientras
+`www` va a Vercel y vuelve sola después.
 
 ## C. El fútbol y el vigía
 
@@ -146,16 +146,19 @@ En casa, vuelve a la anterior y retiene la mala:
 ./bin/deploy.sh atras
 ```
 
-Cuando haya una buena: `./bin/deploy.sh reanudar`. Vercel tiene la misma versión mala, así que el arreglo de verdad es
-revertir el cambio en GitHub. El flujo de la noche (o uno lanzado a mano) despliega en los dos sitios.
+Retiene su commit: tampoco se pone la versión de la noche siguiente con el mismo código. Si la anterior también está
+mal, repítelo (las retenciones se suman). Vercel tiene la misma versión mala, así que el arreglo de verdad es revertir
+el cambio en GitHub: la versión del revert es otro commit y casa la pone sola. Si el fallo eran los datos y se arregla
+sin commit nuevo, `./bin/deploy.sh reanudar`.
 
 ## F. El portátil no vuelve: casa en otra máquina
 
 Mientras tanto, la gente está en Vercel (parte A). En la máquina nueva:
 
 1. Docker, Tailscale (con el mismo nombre de máquina), `rclone` y `age`. Después, el bloque 4 de
-   [DOMINGO.md](DOMINGO.md): el clon del repo, el enlace a `/srv/infra/bideplus` y rclone para R2.
-2. El `.env` de la última copia. Bájala del remoto de `BACKUP_REMOTO` (Google Drive, ficheros `bideplus-*.tar.gz.age`)
+   [DOMINGO.md](DOMINGO.md): el clon del repo y el enlace a `/srv/infra/bideplus` (rclone para R2 sale de la copia,
+   en el paso 2).
+2. El `.env` y `rclone.conf` de la última copia. Bájala del remoto de `BACKUP_REMOTO` (Google Drive, ficheros `bideplus-*.tar.gz.age`)
    y ábrela con la clave **privada** de age:
 
    ```bash
@@ -166,7 +169,18 @@ Mientras tanto, la gente está en Vercel (parte A). En la máquina nueva:
    install -m 600 bideplus/env /srv/infra/bideplus/.env
    ```
 
-   Con Redis en casa, el `bideplus/redis-dump.rdb` va a `/srv/data/bideplus-redis/dump.rdb` antes de arrancar Redis.
+   ```bash
+   install -D -m 600 bideplus/rclone.conf /root/.config/rclone/rclone.conf
+   ```
+
+   Con Redis en casa, una vez arrancado todo (paso 3), sus datos. **No** basta con dejar `redis-dump.rdb` en la
+   carpeta de Redis: con el AOF puesto, Redis lo ignora y arranca vacío. Con el guion:
+
+   ```bash
+   cd /srv/infra/bideplus && ./bin/restaurar-redis.sh /ruta/a/bideplus/redis-dump.rdb
+   ```
+
+   Sin la copia, lo de Upstash: `docker compose run --rm almacen copiar`.
 3. `docker compose build app`, `./bin/deploy.sh`, `docker compose up -d` y los temporizadores (bloques 4, 6 y 7 de
    DOMINGO.md). El túnel es el mismo (su token va en el `.env`), así que no hay que tocar nada en Cloudflare.
 4. `./bin/smoke.sh https://casa.bideplus.eus` y, fuera de una franja del fútbol, `./bin/cambio.sh casa`.
