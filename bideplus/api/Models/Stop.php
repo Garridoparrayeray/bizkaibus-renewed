@@ -125,7 +125,8 @@ class Stop
         return [' AND id IN (' . implode(',', array_fill(0, \count($aListed), '?')) . ')', array_map('strval', array_keys($aListed))];
     }
 
-    private static function distanceMeters(float $dLat1, float $dLon1, float $dLat2, float $dLon2): float
+    // Metros en línea recta entre dos puntos. También lo usa tests/planner-check.php.
+    public static function distanceMeters(float $dLat1, float $dLon1, float $dLat2, float $dLon2): float
     {
         $dPhi1 = deg2rad($dLat1);
         $dPhi2 = deg2rad($dLat2);
