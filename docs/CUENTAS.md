@@ -715,8 +715,21 @@ políticas de seguridad y accesibilidad.
 - **Notificaciones**: qué se guarda y cuánto dura, aviso a aviso (llegada, incidencias, versiones nuevas y avisos
   generales), el límite por IP (resumen, 1 hora), a quién se mandó cada versión o aviso (resumen, 30 días) y la copia
   en Upstash cada 10 minutos para Vercel.
-- **Modo sin conexión**, **fuentes de datos** (una línea por red, con su atribución y su aviso, de las fichas),
-  **mapas** (OpenStreetMap, ODbL), **exención de responsabilidad** y **contacto**: la web del autor (`author_url`).
+- **Modo sin conexión**: qué guarda el dispositivo y qué no funciona sin conexión.
+- **Bases legales**: consentimiento (el permiso del navegador) para las notificaciones y la ubicación de «Cerca de
+  mí», que se retira en Ajustes («Desactivar las notificaciones», «No usar mi ubicación») o en el navegador; interés
+  legítimo para el registro técnico, el límite de altas por IP y las estadísticas sin cookies.
+- **Transferencias internacionales**: Cloudflare, Vercel (funciones en París), Upstash y Google Drive (las copias, ya
+  cifradas) como encargados según sus acuerdos de tratamiento de datos; fuera del Espacio Económico Europeo, cláusulas
+  contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU. No nombra regiones salvo la de Vercel: la de
+  Upstash no consta (sección 2).
+- **Derechos**: acceso, rectificación, supresión, oposición, limitación y portabilidad, por la web del autor
+  (`author_url`, el mismo enlace del contacto). Como nada va unido a un nombre, el borrado rápido es en Ajustes:
+  «Desactivar las notificaciones» borra las suscripciones del servidor y «Borrar mis datos de este móvil», además, lo
+  del dispositivo (`js/settings.js`); las copias cifradas las guardan hasta que caducan (30 días). Reclamación ante la
+  Agencia Española de Protección de Datos (aepd.es).
+- **Fuentes de datos** (una línea por red, con su atribución y su aviso, de las fichas), **mapas** (OpenStreetMap,
+  ODbL), **exención de responsabilidad** y **contacto**: la web del autor (`author_url`).
 
 ### Datos personales que se tratan, según el código
 
