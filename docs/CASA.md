@@ -779,7 +779,7 @@ docker compose run --rm almacen contar
 | Orden | Sentido | Qué hace |
 |---|---|---|
 | `copiar` | Upstash → casa | todas las claves; suma sin pisar: cadenas solo si casa no la tiene, conjuntos sumados, de los hashes los campos que faltan; caducidad puesta si no tenía o alargada si la de Upstash es mayor. Se puede repetir |
-| `reserva` | casa → Upstash | solo las claves que Vercel necesita (`bide:vapid`, `bide:update:subs`, `bide:update:sub:*`, `bide:update:done`, `bide:incident:subs`, `bide:incident:sub:*`, `bide:notice:done`), y de ellas solo lo cambiado desde la última vez; borra en Upstash lo que ya no está en casa. Sin cambios, 0 comandos |
+| `reserva` | casa → Upstash | solo las claves que Vercel necesita (`bide:vapid`, `bide:update:subs`, `bide:update:sub:*`, `bide:update:done`, `bide:incident:subs`, `bide:incident:sub:*`, `bide:notice:done`), y de ellas solo lo cambiado desde la última vez; borra en Upstash lo que ya no está en casa. Sin cambios, 0 comandos, salvo un latido al día (`reserva:latido`, caduca a los 3 días; la última vez que se mandó algo va en `/srv/data/bideplus-reserva/reserva.latido`) para que Upstash no archive la base gratis por falta de uso |
 | `contar` | los dos | cuántas claves hay de cada grupo (`bide:vapid`, `bide:update:`, `bide:incident:`, `bide:notice:`, `bide:arrival:`, `bide:push:rate:`, `cron:`, `live:`, `rt:`, otras) en casa y en Upstash |
 
 - Variables (las pone el compose): `CASA_URL`, `CASA_TOKEN`, `UPSTASH_URL` y `UPSTASH_TOKEN`. Sin alguna, «faltan …» y

@@ -75,7 +75,8 @@ registro del cron. Se puede tener en casa, y conviene:
 
 **La pega es la reserva:** si casa se cae, Vercel tiene que tener las suscripciones. Por eso `almacen.php reserva`
 copia a Upstash cada 10 minutos solo lo que ha cambiado de lo que Vercel necesita (clave de los avisos, suscritos y
-novedades ya avisadas). Sin cambios no gasta ningún comando, así que Upstash se queda gratis para siempre. Lo que no se
+novedades ya avisadas). Sin cambios no gasta ningún comando, salvo un latido al día para que Upstash no archive la base
+gratis por falta de uso, así que Upstash se queda gratis para siempre. Lo que no se
 copia dura minutos u horas (avisos de llegada, límites); tras volver a Vercel, como mucho se repetiría un aviso de
 incidencia.
 
