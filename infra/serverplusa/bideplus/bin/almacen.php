@@ -5,7 +5,8 @@
 //   copiar    Upstash → casa: al pasar a Redis en casa, y al volver a casa tras unos días sirviendo Vercel. Suma lo que
 //             falte y no pisa lo que casa ya tenga.
 //   reserva   casa → Upstash, cada 10 minutos (bideplus-reserva.timer): solo lo que ha cambiado de las suscripciones,
-//             para que Vercel, la reserva, las tenga si hubiera que volver a él. Sin cambios no gasta ningún comando.
+//             para que Vercel, la reserva, las tenga si hubiera que volver a él. Sin cambios no gasta ningún comando,
+//             salvo un latido al día para que Upstash no archive la base por falta de uso (plan gratis).
 //   contar    cuántas claves de cada clase hay a cada lado.
 
 // Lo que necesita Vercel para seguir mandando avisos: la clave VAPID, los suscritos y las novedades ya avisadas
@@ -15,6 +16,9 @@ const RESERVA = ['bide:vapid', 'bide:update:subs', 'bide:update:sub:*', 'bide:up
     'bide:incident:sub:*', 'bide:notice:done'];
 const GRUPOS = ['bide:vapid', 'bide:update:', 'bide:incident:', 'bide:notice:', 'bide:arrival:', 'bide:push:rate:', 'cron:', 'live:', 'rt:'];
 const ESTADO = '/estado/reserva.json';
+// Cuándo se mandó algo a Upstash por última vez (ms) y la clave del latido, que caduca sola a los 3 días.
+const LATIDO = '/estado/reserva.latido';
+const LATIDO_CLAVE = 'reserva:latido';
 const POR_LLAMADA = 200;
 const MIEMBROS_POR_COMANDO = 1000;
 const DIA_MS = 86400000;
@@ -236,8 +240,13 @@ function reserva(array $aCasa, array $aUpstash): void
     foreach (array_diff(array_keys($aAntes), array_keys($aAhora)) as $sIda) {
         $aComandos[] = ['DEL', $sIda];
     }
+    // Upstash archiva una base gratis que pasa días sin uso: si en un día no se le ha mandado nada, un latido.
+    if ($aComandos === [] && $iAhora - (int)@file_get_contents(LATIDO) >= DIA_MS) {
+        $aComandos[] = ['SET', LATIDO_CLAVE, (string)$iAhora, 'PX', (string)(3 * DIA_MS)];
+    }
     if ($aComandos !== []) {
         pedir($aUpstash, $aComandos);
+        file_put_contents(LATIDO, (string)$iAhora);
     }
     file_put_contents(ESTADO . '.nuevo', json_encode($aAhora, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     rename(ESTADO . '.nuevo', ESTADO);
