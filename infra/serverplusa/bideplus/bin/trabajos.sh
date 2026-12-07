@@ -203,7 +203,8 @@ estado() {
     read -r iHora iCapturas <"$sFichero"
     printf '%-26s hace %4d min  (%s)\n' "$(basename "$sFichero" .ok)" $(((iAhora - iHora) / 60)) "$iCapturas"
   done
-  sUltimo=$(find "$HISTORIAL/recalibrado" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1)
+  # Antes del primer recalibrado no existe la carpeta: find falla y, con pipefail, estado acabaría aquí.
+  sUltimo=$(find "$HISTORIAL/recalibrado" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)
   echo "== Último recalibrado: ${sUltimo:-ninguno}"
   if [ -n "$sUltimo" ]; then
     if [ -s "$sUltimo/fallos" ]; then echo "Con fallos:"; cat "$sUltimo/fallos"; else echo "Sin fallos"; fi
