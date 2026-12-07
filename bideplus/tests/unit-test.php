@@ -42,6 +42,7 @@ clearstatcache();
 $aFresh = \Core\Cache::rememberFeed($sFeedKey, 25, fn() => ['nuevo' => []]);
 $Expect('un feed con vehículos caduca a su tiempo normal', array_keys($aFresh) === ['nuevo']);
 @unlink($sFeedFile);
+@unlink($sFeedFile . '.lock');
 
 $Section('Registro de redes (api/Networks)');
 $aFeatureKeys = ['platforms', 'headsign_from_last_stop', 'stop_hints', 'line_map', 'schedule_text', 'trip_detail', 'alerts', 'alerts_detail'];
@@ -1470,10 +1471,29 @@ $aEmpty = \Core\Cache::remember($sCacheKey . '_nueva', 60, function () {
 });
 $Expect('caché: sin copia anterior sale [] y se cuenta', $aEmpty === [] && \Core\Cache::$iEmptyFailures === $iFailuresBefore + 1);
 \Core\Response::$iCacheSeconds = 3600;
-$Expect('caché: una respuesta hecha con una fuente caída no se guarda en el CDN', \Core\Response::cacheControl(200) === 'no-store');
+$Expect('caché: una respuesta hecha con una fuente caída se guarda en el CDN solo lo que el directo', str_contains(\Core\Response::cacheControl(200), 's-maxage=' . \Core\CacheSeconds::LIVE . ','));
 \Core\Cache::$iEmptyFailures = 0;
 $Expect('caché: sin fallos, la respuesta lleva su caché pública', str_contains(\Core\Response::cacheControl(200), 's-maxage=3600'));
 \Core\Response::$iCacheSeconds = 0;
+
+// Con mucha gente, al caducar solo una petición pide la fuente: mientras otra tiene el cerrojo, sale la copia anterior
+// sin llamar a la fuente ni contarlo como fallo; al soltarlo, se pide y se escribe sin dejar temporales.
+$sBusyFile = sys_get_temp_dir() . '/bizkaibusplus_' . $sCacheKey . '_ocupada.json';
+\Core\Cache::remember($sCacheKey . '_ocupada', 0, fn() => ['vieja']);
+$iProduced = 0;
+$Newer = function () use (&$iProduced) {
+    $iProduced++;
+    return ['nueva'];
+};
+$Held = fopen($sBusyFile . '.lock', 'c');
+flock($Held, LOCK_EX);
+$aWhileBusy = \Core\Cache::remember($sCacheKey . '_ocupada', 0, $Newer);
+$Expect('caché: con la fuente ya pedida por otra petición, sale la copia anterior sin pedirla otra vez', $aWhileBusy === ['vieja'] && $iProduced === 0 && \Core\Cache::$iEmptyFailures === 0);
+flock($Held, LOCK_UN);
+fclose($Held);
+$aAfter = \Core\Cache::remember($sCacheKey . '_ocupada', 0, $Newer);
+$Expect('caché: suelto el cerrojo, se pide la fuente y se guarda entera', $aAfter === ['nueva'] && $iProduced === 1 && json_decode((string)file_get_contents($sBusyFile), true) === ['nueva']);
+$Expect('caché: la escritura no deja temporales', glob($sBusyFile . '.*.tmp') === []);
 foreach (glob(sys_get_temp_dir() . '/bizkaibusplus_' . $sCacheKey . '*') as $sCacheFile) {
     unlink($sCacheFile);
 }
