@@ -652,7 +652,8 @@ Límites que aparecen en el repo:
 
 - **Upstash, plan gratis**: 500.000 comandos al mes; el uso calculado es de 350.000–450.000, y solo el cron de cada
   minuto gasta unos 10.000 al día. Si se acaba el cupo, los avisos dejan de ir hasta el mes siguiente; de pago serían
-  2–3 $/mes. La reserva de fase 2 no gasta comandos si no hay cambios.
+  2–3 $/mes. Desde la fase 2, casa usa su propio Redis: la reserva no gasta comandos si no hay cambios, salvo un
+  latido al día (`reserva:latido`) para que Upstash no archive la base gratis por falta de uso.
 - **Topes de la app sobre el almacén**: 20.000 suscritos a incidencias y otros tantos a versión, 5.000 avisos de
   llegada pendientes, 20 por suscripción, y por IP y hora 120 altas de avisos de llegada y 300 guardados
   (`api/Services/Push.php`, `ArrivalAlerts.php`, `IncidentAlerts.php`, `UpdateAlerts.php`).
