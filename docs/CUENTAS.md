@@ -775,7 +775,7 @@ de ahí salen la app y la tabla del `README.md` (`scripts/build-readme.php`):
 | `villavesas` | Mancomunidad de la Comarca de Pamplona (TCC), vía el Punto de Acceso Nacional de Transporte Multimodal (Licencia de datos abiertos del Ministerio de Transportes y Movilidad Sostenible) |
 
 - **OpenStreetMap**: el mapa en vivo usa sus teselas con «© OpenStreetMap contributors» (enlace en el aviso legal), y
-  sus datos sirven para la zona o el barrio de las paradas (Nominatim), el mapa base de Bizkaia y las tablas de andar
+  sus datos sirven para la zona o el barrio de las paradas (Nominatim), el mapa base de Euskal Herria y las tablas de andar
   del planificador. El aviso legal nombra su licencia (ODbL).
 - Una red nueva saca su licencia con `scripts/new-network.php` (data.gouv.fr, NAP, `feed_info.txt` o `agency.txt`) o
   la pide; ver [DATOS.md](DATOS.md).

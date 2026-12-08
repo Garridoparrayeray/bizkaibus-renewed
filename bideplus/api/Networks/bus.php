@@ -112,6 +112,8 @@ return [
 
     'siri' => [
         'vehicle_monitoring_url' => 'https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions.xml',
+        // Si el del CTB no responde, su copia en Moveuskadi: los mismos buses (GPS, hora, viaje) un minuto después.
+        'vehicle_monitoring_fallback_url' => 'https://opendata.euskadi.eus/transport/moveuskadi/bizkaibus/siri_bizkaibus_vehicle_monitoring.xml',
         // Avisos solo de Open Data Euskadi: trae GPS, hora del dato y retraso. El feed del CTB
         // (bizkaibus-trip-updates.xml) no trae ninguno de los tres y daba «En hora» a todos los buses.
         'alerts_url' => 'https://opendata.euskadi.eus/transport/moveuskadi/bizkaibus/siri_bizkaibus_situation_exchange.xml',
