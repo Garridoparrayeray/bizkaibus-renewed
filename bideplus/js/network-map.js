@@ -1217,7 +1217,8 @@
         return button;
     }
 
-    // Las redes locales, debajo de su comarca: su marca (las iniciales, en su color) y su nombre.
+    // Las redes locales, debajo de su comarca (en el orden de api/Config/local-packs.php): su marca (las iniciales, en su
+    // color) y su nombre.
     function localRows(section, infos) {
         const packs = new Map();
         for (const info of infos) {
@@ -1226,7 +1227,8 @@
             if (!packs.has(pack.id)) packs.set(pack.id, { pack, members: [] });
             packs.get(pack.id).members.push(info);
         }
-        for (const { pack, members } of packs.values()) {
+        const ordered = [...packs.values()].sort((a, b) => (a.pack.order || 0) - (b.pack.order || 0));
+        for (const { pack, members } of ordered) {
             const head = el('div', 'map-pack');
             const mark = el('span', 'map-pack-mark', localized(pack.mark));
             mark.style.background = pack.color || 'var(--bide-muted)';
