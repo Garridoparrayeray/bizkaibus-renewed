@@ -47,7 +47,7 @@ jobs:
           # Como lo pide Google: con su user-agent, estado y tipo de contenido. El índice y un sitemap por red.
           UA="Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
           curl -sS -A "$UA" -D headers.txt -o index.xml "$BASE/sitemap-index.xml"
-          grep -iE '^(HTTP|content-type|content-length|x-vercel-cache)' headers.txt
+          grep -iE '^(HTTP|content-type|content-length|x-vercel-cache|cf-cache-status)' headers.txt
           head -1 headers.txt | grep -q ' 200' || { echo "::error::sitemap-index.xml no responde 200 a Googlebot"; exit 1; }
           grep -qi '^content-type: *\(application\|text\)/xml' headers.txt || { echo "::error::sitemap-index.xml sin Content-Type XML"; exit 1; }
           python3 -c "import xml.dom.minidom as m; m.parse('index.xml')" || { echo "::error::sitemap-index.xml no es XML válido"; exit 1; }
@@ -93,11 +93,18 @@ jobs:
           fail=0
           curl -fsS "$BASE/api/status?red=bus" -o status.json || { echo "::error::/api/status no responde"; fail=1; }
           python3 -c "import json, sys; d = json.load(open('status.json')); print('feed de Bizkaibus:', d.get('ok'), '|', d.get('vehicles'), 'buses'); sys.exit(not d.get('ok'))" || { echo "::error::el feed en directo de Bizkaibus no responde"; fail=1; }
-          curl -fsS "$BASE/api/push/key" -o push.json || { echo "::error::/api/push/key no responde"; fail=1; }
-          python3 -c "import json, sys; d = json.load(open('push.json')); print('notificaciones, con clave pública:', bool(d.get('publicKey'))); sys.exit(not d.get('publicKey'))" || { echo "::error::sin clave de notificaciones: falta Upstash o sus variables en Vercel"; fail=1; }
-          # «Cerca de mí» no se guarda en el CDN, así que la responde el servidor: su cabecera dice dónde corre (CDN::servidor::id).
+          curl -fsS -D push-headers.txt "$BASE/api/push/key" -o push.json || { echo "::error::/api/push/key no responde"; fail=1; }
+          # Responda quien responda: Vercel manda x-vercel-id (su almacén es Upstash); casa, no (su Redis, por SRH).
+          ALMACEN="falta el almacén de casa (Redis y SRH) o sus variables en el .env de casa"
+          if grep -qi '^x-vercel-id:' push-headers.txt 2>/dev/null; then
+            ALMACEN="falta Upstash o sus variables en Vercel"
+          fi
+          python3 -c "import json, sys; d = json.load(open('push.json')); print('notificaciones, con clave pública:', bool(d.get('publicKey'))); sys.exit(not d.get('publicKey'))" || { echo "::error::sin clave de notificaciones: $ALMACEN"; fail=1; }
+          # «Cerca de mí» no se guarda en el CDN, así que la responde el servidor: en Vercel, x-vercel-id dice dónde corre
+          # (CDN::servidor::id); casa no la manda.
           curl -sS -o /dev/null -D nearby.txt "$BASE/api/nearby?lat=43.263&lon=-2.935"
-          echo "dónde corre el servidor: $(grep -i '^x-vercel-id' nearby.txt | tr -d '\r')"
+          SERVIDOR=$(grep -i '^x-vercel-id' nearby.txt | tr -d '\r' || true)
+          echo "dónde corre el servidor: ${SERVIDOR:-casa (sin x-vercel-id)}"
           exit $fail
 
       - name: Directo de cada red

@@ -17,13 +17,18 @@ class Response
         echo json_encode($aData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
-    // Una respuesta hecha con una fuente caída y sin copia anterior (Cache) no se guarda: el CDN la daría vacía horas.
+    // Una respuesta hecha con una fuente caída y sin copia anterior (Cache) se guarda en el CDN como mucho lo que el
+    // directo: ni se da vacía horas ni, mientras dure la caída, llega cada petición al servidor.
     public static function cacheControl(int $iStatus): string
     {
-        if ($iStatus === 200 && self::$iCacheSeconds > 0 && Cache::$iEmptyFailures === 0) {
-            return 'public, max-age=0, s-maxage=' . self::$iCacheSeconds . ', stale-while-revalidate=' . (self::$iCacheSeconds * 2);
+        if ($iStatus !== 200 || self::$iCacheSeconds <= 0) {
+            return 'no-store';
         }
-        return 'no-store';
+        $iSeconds = self::$iCacheSeconds;
+        if (Cache::$iEmptyFailures > 0) {
+            $iSeconds = min($iSeconds, CacheSeconds::LIVE);
+        }
+        return 'public, max-age=0, s-maxage=' . $iSeconds . ', stale-while-revalidate=' . ($iSeconds * 2);
     }
 
     public static function error(string $sMessage, int $iStatus = 400): void

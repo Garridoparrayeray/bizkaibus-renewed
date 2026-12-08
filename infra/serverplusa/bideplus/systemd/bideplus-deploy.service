@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus: pone la última versión de R2 si hay una nueva (bin/deploy.sh)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/bideplus/bin/deploy.sh
+TimeoutStartSec=20min

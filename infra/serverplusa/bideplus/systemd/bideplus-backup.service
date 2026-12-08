@@ -1,0 +1,9 @@
+[Unit]
+Description=BidePlus: copia cifrada de .env y Redis (bin/backup.sh)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/bideplus/bin/backup.sh
+TimeoutStartSec=30min

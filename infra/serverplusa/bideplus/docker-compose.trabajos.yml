@@ -1,0 +1,65 @@
+# Los trabajos de BidePlus en serverplusa: la captura continua del directo de todas las redes y el recalibrado de cada
+# noche (lo que hacía el workflow «Ritmo de los buses» de GitHub). Va aparte del compose de la web, con su propio
+# nombre de proyecto: arrancarlo, pararlo o reconstruirlo no toca nginx, PHP ni el túnel. Lo encienden los servicios
+# de systemd/bideplus-captura.service y bideplus-recalibrado.timer; ver README.md, «Captura y recalibrado en casa».
+#
+# Necesita la copia de la app con el motor en /srv/apps/bideplus-trabajos (bin/trabajos.sh preparar) y la imagen de la
+# web (bideplus-php:8.3). Los valores salen del mismo .env que la web.
+
+name: bideplus-trabajos
+
+x-trabajos: &trabajos
+  build: ./trabajos
+  image: bideplus-trabajos:8.3
+  init: true
+  # La imagen de PHP (php-fpm) para con SIGQUIT, que bash no atiende: sin esto, «stop» espera y acaba matando.
+  stop_signal: SIGTERM
+  environment:
+    RAIZ: /srv/apps/bideplus-trabajos
+    HISTORIAL: /historial
+    TRABAJOS_PUBLICAR: ${TRABAJOS_PUBLICAR:-0}
+    GITHUB_TRABAJOS_TOKEN: ${GITHUB_TRABAJOS_TOKEN:-}
+    NAP_API_KEY: ${NAP_API_KEY:-}
+    CAPTURA_PING_URL: ${CAPTURA_PING_URL:-}
+    BLOQUE_MINUTOS: ${BLOQUE_MINUTOS:-}
+    TRABAJOS_REDES: ${TRABAJOS_REDES:-}
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '5'
+
+services:
+  # Siempre en marcha. Con el bloque de Bizkaibus de cada hora, las muestras de tramos cargan el acumulado entero
+  # (unos 2,2 GB durante unos segundos); el resto del tiempo, poco más que PHP leyendo feeds.
+  captura:
+    <<: *trabajos
+    restart: unless-stopped
+    command: [/trabajos/captura.sh]
+    # La versión que sirve la web (sus bases: bideplus/data de la copia apunta a ellas), lo que se guarda y la copia de
+    # la app con el motor. TRABAJOS_WEB, TRABAJOS_HISTORIAL y TRABAJOS_COPIA solo cambian estas carpetas para probar.
+    volumes:
+      - ./trabajos:/trabajos:ro
+      - ${TRABAJOS_WEB:-/srv/apps/bideplus}:/srv/apps/bideplus:ro
+      - ${TRABAJOS_HISTORIAL:-/srv/data/bideplus-historial}:/historial
+      - ${TRABAJOS_COPIA:-/srv/apps/bideplus-trabajos}:/srv/apps/bideplus-trabajos:ro
+    stop_grace_period: 30s
+    cpus: 2
+    mem_limit: 4g
+    memswap_limit: 4g
+
+  # Una vez por noche (bin/trabajos.sh recalibrar), y para semilla.sh y comparar.py. calibrate-trips carga todas las
+  # muestras de tramo: 3 GB con los 62 días de hoy, unos 6 con 120. Un perfil propio para que «up» no lo arranque.
+  recalibrado:
+    <<: *trabajos
+    profiles: [recalibrado]
+    command: [/trabajos/recalibrado.sh]
+    volumes:
+      - ./trabajos:/trabajos:ro
+      - ${TRABAJOS_WEB:-/srv/apps/bideplus}:/srv/apps/bideplus:ro
+      - ${TRABAJOS_HISTORIAL:-/srv/data/bideplus-historial}:/historial
+      - ${TRABAJOS_COPIA:-/srv/apps/bideplus-trabajos}:/srv/apps/bideplus-trabajos
+    cpus: 2
+    mem_limit: 8g
+    memswap_limit: 8g

@@ -4,3 +4,8 @@
 
 # La caché de Python (la deja el script de los avisos al probarse).
 __pycache__/
+
+# Las claves del servidor de casa (infra/serverplusa/bideplus/.env y la clave privada de age de la segunda vía del
+# despliegue, casa-age.key): solo en el servidor, nunca en git.
+/infra/serverplusa/bideplus/.env
+/infra/serverplusa/bideplus/casa-age.key

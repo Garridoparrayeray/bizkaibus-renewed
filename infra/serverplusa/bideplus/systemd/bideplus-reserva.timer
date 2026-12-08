@@ -1,0 +1,9 @@
+[Unit]
+Description=BidePlus (fase 2): reserva en Upstash cada 10 minutos
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target

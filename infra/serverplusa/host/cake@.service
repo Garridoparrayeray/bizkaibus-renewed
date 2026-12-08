@@ -1,0 +1,18 @@
+# Cola CAKE en la salida de una interfaz: con la subida llena (mucha gente bajando de BidePlus), la latencia de todo lo
+# demás no se dispara (bufferbloat: 276 ms medidos con la subida cargada). El tope va un poco por debajo de la subida
+# real (188 Mbit/s) para que la cola esté aquí y no en el router. Uso: systemctl enable --now cake@wlp2s0 (o enp1s0
+# cuando vaya por cable). Para quitarlo: systemctl disable --now cake@wlp2s0.
+[Unit]
+Description=Cola CAKE de salida en %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=SUBIDA=170mbit
+ExecStart=/usr/sbin/tc qdisc replace dev %i root cake bandwidth ${SUBIDA} besteffort
+ExecStop=/usr/sbin/tc qdisc del dev %i root
+
+[Install]
+WantedBy=multi-user.target

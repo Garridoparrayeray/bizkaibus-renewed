@@ -15,6 +15,12 @@ class Calendars
     private const SUNDAY_WEEKDAY = 7;
     // Las semanas de antes y de después con las que se compara un día para saber lo normal.
     private const NEIGHBOUR_WEEKS = [-2, -1, 1, 2];
+    // Los días que se miran por delante: sin ningún viaje en ellos la base no se publica (build-database.php), y
+    // new-network.php avisa de cada uno que quede vacío.
+    public const COMING_DAYS = 14;
+    // Los días sin servicio que puede haber entre la publicación y el primer viaje en un GTFS de solo fechas sueltas:
+    // un puente (Semana Santa, de jueves a lunes). Más, es un horario publicado por adelantado.
+    private const SERVICELESS_START_MAX_DAYS = 5;
 
     // Festivos de la zona según otras redes (respaldo de Build\Holidays): las fechas de lunes a sábado, desde $sFrom,
     // con excepciones en el calendario y en las que al menos $iQuorum de esas bases van como un domingo.
@@ -70,6 +76,20 @@ class Calendars
             AND NOT EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = ? AND e.available = 0)');
         $Stmt->execute([1 << ((int)$Day->format('N') - 1), $sDay, $sDay]);
         return (int)$Stmt->fetchColumn();
+    }
+
+    // Los días, de los COMING_DAYS desde $From, en los que no circula ningún viaje («Y-m-d»).
+    public static function daysWithoutService(PDO $Pdo, DateTime $From): array
+    {
+        $aEmpty = [];
+        $Day = clone $From;
+        for ($i = 0; $i < self::COMING_DAYS; $i++) {
+            if (self::journeysOn($Pdo, $Day) === 0) {
+                $aEmpty[] = $Day->format('Y-m-d');
+            }
+            $Day->modify('+1 day');
+        }
+        return $aEmpty;
     }
 
     // Los festivos de los que el GTFS no dice nada van con el servicio de domingo (lo que circula los dos días sigue).
@@ -229,6 +249,33 @@ class Calendars
             return [];
         }
         return self::datesBetween(min($aDates), max($aDates));
+    }
+
+    // Un GTFS de solo fechas sueltas (los del SAE del CTB) va de su primer día con viajes al último: si se publica un
+    // domingo o festivo sin servicio (Erandio), el periodo empieza el día de la publicación ($sPublishedOn, la fecha
+    // del zip), que es el que cubre, y ese día sale sin viajes y no «sin publicar».
+    public static function fromPublicationDay(array $aWindow, string|null $sPublishedOn): array
+    {
+        if ($aWindow === [] || $sPublishedOn === null || $sPublishedOn >= $aWindow[0]) {
+            return $aWindow;
+        }
+        $aGap = self::datesBetween($sPublishedOn, $aWindow[0]);
+        if (\count($aGap) - 1 > self::SERVICELESS_START_MAX_DAYS) {
+            return $aWindow;
+        }
+        return array_merge(\array_slice($aGap, 0, -1), $aWindow);
+    }
+
+    // Los días sin ningún viaje que fromPublicationDay pone delante: cerrados en todos los calendarios, porque los que
+    // se juntan por días de la semana (merged_*) circularían (el festivo en que se publicó el de Erandio).
+    public static function closeDays(PDO $Pdo, array $aDates): void
+    {
+        $Close = $Pdo->prepare('INSERT INTO service_calendar_exceptions (calendar_id, date, available) SELECT sc.id, ?, 0
+            FROM service_calendars sc
+            WHERE NOT EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = ?)');
+        foreach ($aDates as $sDate) {
+            $Close->execute([$sDate, $sDate]);
+        }
     }
 
     /*
