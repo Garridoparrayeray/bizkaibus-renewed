@@ -2,9 +2,9 @@
 """Prepara notice.json, el aviso general de Bide+, para el workflow «Aviso a los usuarios».
 
 Uso: python3 .github/scripts/aviso.py <archivo de salida>
-Lee lo que escribió quien lanzó el workflow de las variables ACCION, TEXTO_ES, TEXTO_EU, TEXTO_EN, ENLACE, HORAS, HASTA
-y NOTIFICAR. Con ACCION=quitar escribe un archivo vacío ({}), que la app ya no pinta. Si algo está mal escrito sale con
-un error que dice qué, antes de tocar la release.
+Lee lo que escribió quien lanzó el workflow de las variables ACCION, TEXTO_ES, TEXTO_EU, TEXTO_EN, TEXTO_FR, ENLACE,
+HORAS, HASTA y NOTIFICAR. Con ACCION=quitar escribe un archivo vacío ({}), que la app ya no pinta. Si algo está mal
+escrito sale con un error que dice qué, antes de tocar la release.
 """
 import json
 import os
@@ -14,6 +14,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 
+LANGS = ('es', 'eu', 'en', 'fr')
 MAX_TEXT_LENGTH = 400
 MIN_HOURS = 1
 MAX_HOURS = 720
@@ -82,7 +83,7 @@ def build(env, now):
         raise NoticeError('La acción tiene que ser «publicar» o «quitar».')
     notice = {
         'id': time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(now)),
-        'text': texts_from({'es': env.get('TEXTO_ES', ''), 'eu': env.get('TEXTO_EU', ''), 'en': env.get('TEXTO_EN', '')}),
+        'text': texts_from({lang: env.get('TEXTO_' + lang.upper(), '') for lang in LANGS}),
         'expiresAt': expiry_from(env, now),
         'notify': env.get('NOTIFICAR', 'false').strip().lower() == 'true',
     }

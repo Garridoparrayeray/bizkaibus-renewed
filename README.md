@@ -72,6 +72,7 @@ En la app, la tarjeta arranca el planificador (su trabajador y su núcleo en Web
 ## Participar
 
 - [Guía para contribuir](CONTRIBUTING.md)
+- [Manual de operación](docs/README.md): cómo está montado, cómo se despliega y qué hacer si algo falla
 - [Código de conducta](CODE_OF_CONDUCT.md)
 - [Política de seguridad](SECURITY.md)
 - [Declaración de accesibilidad](ACCESSIBILITY.md)
