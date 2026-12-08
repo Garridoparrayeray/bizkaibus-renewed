@@ -1217,7 +1217,7 @@
         return button;
     }
 
-    // Las redes locales, debajo de su comarca (en el orden de api/Config/local-packs.php): su marca (las iniciales, en su
+    // Las redes locales, debajo de su comarca (en el orden de la lista de comarcas): su marca (las iniciales, en su
     // color) y su nombre.
     function localRows(section, infos) {
         const packs = new Map();

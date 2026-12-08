@@ -47,8 +47,8 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
 }
 file_put_contents("$sOut/index.json", json_encode(['generated' => date('c'), 'networks' => $aIndex], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
-// Una red local va en la pestaña «Locales» del mapa, debajo de su comarca (api/Config/local-packs.php): ['pack' => id,
-// nombres y marcas por idioma, color y su orden en la lista]. Las demás, nada.
+// Una red local (local.pack en su ficha) va en la pestaña «Locales» del mapa, debajo de su comarca: ['pack' => id,
+// nombres y marcas por idioma, color y su orden en la lista de comarcas]. Las demás, nada.
 function mapPack(array $aNetwork): array
 {
     $sPack = $aNetwork['local']['pack'] ?? null;
