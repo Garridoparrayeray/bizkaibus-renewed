@@ -145,9 +145,12 @@ function main(array $aArgv): void
     Schema::insertMeta($Pdo, $aFeedInfo, Download::$sLastSource, Gtfs::zipDate($Zip));
     // Sin feed_info ni fechas en calendar.txt (solo calendar_dates, como los del SAE del CTB), el periodo publicado va
     // también en meta: si no, Services\ScheduleRange lo sacaría de las fechas sueltas de la base, festivos incluidos.
+    $aServiceless = [];
     $bDatedCalendars = !empty(array_filter($aCalendars, fn(array $aCal) => $aCal['exact']['from'] !== ''));
     if (empty($aFeedInfo['feed_start_date']) && !$bDatedCalendars) {
-        $aPublished = Calendars::publishedWindow($aFeedInfo, $aCalendars);
+        $aWithTrips = Calendars::publishedWindow($aFeedInfo, $aCalendars);
+        $aPublished = Calendars::fromPublicationDay($aWithTrips, Gtfs::zipDate($Zip));
+        $aServiceless = \array_slice($aPublished, 0, \count($aPublished) - \count($aWithTrips));
         if ($aPublished !== []) {
             $InsertMeta = $Pdo->prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
             $InsertMeta->execute(['feed_start_date', reset($aPublished)]);
@@ -167,6 +170,8 @@ function main(array $aArgv): void
         $aWindow = Calendars::publishedWindow($aFeedInfo, $aCalendars);
     }
     Journeys::processStopTimes($Pdo, $Zip, $aTrips, $aRoutes, $aCalendars, $aTotals, $bMergeCalendars, $aWindow, $aStops);
+    // Después de juntar los calendarios por días de la semana (merged_*), que son los que circularían esos días.
+    Calendars::closeDays($Pdo, $aServiceless);
 
     $Pdo->commit();
 
