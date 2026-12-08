@@ -352,6 +352,24 @@ await ev("document.querySelector('[data-map-network=bus]').click()");
 check('mapa: Bizkaibus se carga al activarlo', await waitTrue("window.BideMap.loaded().includes('bus')"));
 check('mapa: las líneas no son de un color tan claro que se pierda en el mapa', await ev("fetch('/map-data/bus.json').then(r => r.json()).then(d => d.lines.every(l => { const v = parseInt(l.color.slice(1), 16); const lum = 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255); return lum < 200; }))"));
 check('mapa: sin desbordar a lo ancho', await ev(noOverflow));
+// Las redes, por grupos: en una columna en el ordenador y en una hoja desde abajo en el móvil. Las paradas de tren,
+// metro y tranvía de varias redes juntas son una sola estación (una cápsula con un punto por red y su nombre).
+check('mapa: en el ordenador, las redes en una columna, por grupos', await ev(`${shown('.map-networks')} && document.querySelectorAll('[data-map-section]').length >= 2 && !${shown('#map-networks-open')}`));
+await ev("(() => { for (const slug of ['metro', 'renfe']) { const b = document.querySelector('[data-map-network=' + slug + ']'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); } return true; })()");
+await waitTrue("window.BideMap.loaded().includes('renfe') && window.BideMap.loaded().includes('metro')");
+await ev("window.BideMap.search('abando')");
+await waitTrue("[...document.querySelectorAll('.map-search-item.is-stop')].some(b => /Metro Bilbao/.test(b.textContent))");
+await ev("[...document.querySelectorAll('.map-search-item.is-stop')].find(b => /Metro Bilbao/.test(b.textContent)).click()");
+check('mapa: Abando, una sola estación con un punto por red y su nombre', await waitTrue("[...document.querySelectorAll('.map-label.is-station')].some(n => n.textContent === 'Abando') && [...document.querySelectorAll('.map-station')].some(s => s.querySelectorAll('.map-station-dot').length >= 2)", 10000));
+await ev("document.getElementById('map-panel-close').click()");
+await phone();
+await go('/mapa');
+check('móvil · mapa: botón «Redes» y un chip por grupo, con la hoja cerrada', await ev(`${shown('#map-networks-open')} && document.querySelectorAll('[data-map-group]').length >= 2 && !document.getElementById('map-networks').classList.contains('is-open')`));
+await ev("document.querySelector('[data-map-group=bus]').click()");
+check('móvil · mapa: el chip abre la hoja en su pestaña', await waitTrue(`document.getElementById('map-networks').classList.contains('is-open') && document.querySelector('[data-map-tab=bus]').getAttribute('aria-selected') === 'true' && ${shown('[data-map-network=bilbobus]')} && !${shown('[data-map-network=metro]')}`));
+await ev("document.getElementById('map-networks-close').click()");
+check('móvil · mapa: la hoja se cierra', await ev("!document.getElementById('map-networks').classList.contains('is-open') && document.getElementById('map-networks-backdrop').hidden"));
+check('móvil · mapa: sin desbordar a lo ancho', await ev(noOverflow));
 
 // ===== Inglés para quien tiene el móvil en inglés: se ofrece, no se traduce solo =====
 await phone();
