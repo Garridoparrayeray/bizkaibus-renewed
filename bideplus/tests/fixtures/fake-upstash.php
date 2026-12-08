@@ -1,7 +1,7 @@
 <?php
-// Imita la API HTTPS de Upstash Redis (solo /pipeline) para tests/store-test.php y tests/push-test.php:
-// hashes (HSET, HMGET, HSCAN), textos (SET con NX y EX, GET, MGET, DEL), conjuntos (SADD, SREM, SMEMBERS, SCARD,
-// SISMEMBER), INCR, EXPIRE y EXPIREAT.
+// Imita la API HTTPS de Upstash Redis (solo /pipeline) para tests/store-test.php, push-test.php y engine-test.php:
+// hashes (HSET, HSETNX, HMGET, HSCAN), textos (SET con NX y EX, GET, MGET, DEL), conjuntos (SADD, SREM, SMEMBERS,
+// SCARD, SISMEMBER), INCR, EXPIRE y EXPIREAT.
 $sFile = getenv('FAKE_UPSTASH_FILE');
 if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer token-de-prueba') {
     http_response_code(401);
@@ -29,6 +29,12 @@ foreach (json_decode(file_get_contents('php://input'), true) as $aCmd) {
             $aData[$sKey][$aCmd[$i]] = (string)$aCmd[$i + 1];
         }
         $aOut[] = ['result' => $iNew];
+    } elseif ($sName === 'HSETNX') {
+        $bNew = !isset($aData[$sKey][$aCmd[0]]);
+        if ($bNew) {
+            $aData[$sKey][$aCmd[0]] = (string)$aCmd[1];
+        }
+        $aOut[] = ['result' => (int)$bNew];
     } elseif ($sName === 'HMGET') {
         $aOut[] = ['result' => array_map(fn($sWanted) => $aData[$sKey][$sWanted] ?? null, $aCmd)];
     } elseif ($sName === 'HSCAN') {

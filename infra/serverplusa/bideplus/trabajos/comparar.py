@@ -23,7 +23,7 @@ MOTOR = os.path.join(RAIZ, 'bideplus', 'engine')
 REPO_APP = 'Garridoparrayeray/bizkaibus-renewed'
 REPO_MOTOR = os.environ.get('ARCHIVO_REPO', 'Garridoparrayeray/bideplus-engine')
 ACUMULADOS = ['pace-samples.jsonl', 'segment-samples.jsonl', 'coverage-samples.jsonl', 'eta-eval.jsonl']
-DATOS_MOTOR = ['pace-factors.json', 'segment-times.json', 'trip-offsets.json', 'block-chains.json']
+DATOS_MOTOR = ['pace-factors.json', 'segment-times.json', 'trip-offsets.json', 'block-chains.json', 'segment-drifts.json']
 MENSAJE_RECALIBRADO = 'chore(bideplus): recalibra el ritmo de los buses'
 EXTENSIONES_CAPTURA = ('.xml', '.pb')
 
