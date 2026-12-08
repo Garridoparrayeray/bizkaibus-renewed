@@ -1,0 +1,11 @@
+[Unit]
+Description=BidePlus: recalibrado cada noche a las 04:20 de Madrid
+
+# A las 04:20 y no en punto: a cada hora en punto se cierra el bloque de Bizkaibus y sus muestras cargan el acumulado
+# entero; así no coinciden los dos picos de memoria. Si el portátil estaba apagado a esa hora, al encenderlo.
+[Timer]
+OnCalendar=*-*-* 04:20:00 Europe/Madrid
+Persistent=true
+
+[Install]
+WantedBy=timers.target

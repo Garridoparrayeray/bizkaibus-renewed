@@ -69,8 +69,13 @@ $aJsonLd = [
     <header class="map-top">
         <a class="map-home" href="/" data-i18n-attr="aria-label:bide.home" aria-label="Bide+, todas las apps"><?= BIDE_ICONS['back'] ?><?= $sWordmark ?></a>
         <h1 data-i18n="map.title">Mapa de la red</h1>
+        <button type="button" class="map-networks-open" id="map-networks-open" aria-controls="map-networks" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+            <span data-i18n="map.networks">Redes</span><span class="map-networks-count" id="map-networks-count" hidden></span>
+        </button>
     </header>
-    <nav class="map-filters" id="map-filters" data-i18n-attr="aria-label:map.filters" aria-label="Redes que se ven en el mapa"></nav>
+    <div class="map-layout">
+    <div class="map-side">
     <div class="map-search-bar" id="map-search-bar">
         <div class="map-search-box">
             <svg class="map-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -82,6 +87,18 @@ $aJsonLd = [
         <select id="map-line" hidden aria-hidden="true" tabindex="-1"></select>
         <ul id="map-search-results" class="map-search-results" role="listbox" hidden></ul>
     </div>
+    <div class="map-groups" id="map-groups" role="group" data-i18n-attr="aria-label:map.filters" aria-label="Redes que se ven en el mapa"></div>
+    <div class="map-networks-backdrop" id="map-networks-backdrop" hidden></div>
+    <aside class="map-networks" id="map-networks" aria-labelledby="map-networks-title">
+        <div class="map-networks-head">
+            <h2 id="map-networks-title" data-i18n="map.networks.title">Redes en el mapa</h2>
+            <button type="button" class="map-networks-close" id="map-networks-close" data-i18n-attr="aria-label:map.close" aria-label="Cerrar"><?= BIDE_ICONS['close'] ?></button>
+        </div>
+        <div class="map-presets" id="map-presets"></div>
+        <div class="map-tabs" id="map-tabs" role="tablist"></div>
+        <nav class="map-filters" id="map-filters" data-i18n-attr="aria-label:map.filters" aria-label="Redes que se ven en el mapa"></nav>
+    </aside>
+    </div>
     <main class="map-main">
         <div id="network-map" class="network-map" role="application" data-i18n-attr="aria-label:map.title" aria-label="Mapa de la red"></div>
         <p class="map-loading" id="map-loading" data-i18n="map.loading">Cargando líneas…</p>
@@ -91,6 +108,7 @@ $aJsonLd = [
             <div class="map-panel-body" id="map-panel-body"></div>
         </aside>
     </main>
+    </div>
     <noscript><p class="map-noscript">Todas las líneas de Metro Bilbao, Bizkaibus, Euskotren, Renfe Cercanías, Lurraldebus y los tranvías de Bilbao y Vitoria en un mapa, con sus paradas y transbordos. Para verlo hay que activar JavaScript; las líneas de cada red también están en sus apps de <a href="/">Bide+</a>.</p></noscript>
 </body>
 </html>

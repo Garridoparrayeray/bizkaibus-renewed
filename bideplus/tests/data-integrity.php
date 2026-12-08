@@ -6,7 +6,6 @@ declare(strict_types=1);
 // del operador antes de que llegue a producción.
 
 require __DIR__ . '/../api/Core/Networks.php';
-$aDatabases = array_values(array_map(fn($aNetwork) => $aNetwork['db'], \Core\Networks::all()));
 
 // Más rápido que esto entre dos paradas seguidas no va nada (un TGV, a 320 km/h); el tramo cuenta al menos 30 s. Solo
 // cuentan los saltos largos: un operador que pone la misma hora a dos paradas a 4 km (La Unión) no es un id repetido.
@@ -29,7 +28,8 @@ $Expect = function (string $sCheck, bool $bOk, string $sDetail = '') use (&$aFai
     }
 };
 
-foreach ($aDatabases as $sName) {
+foreach (\Core\Networks::all() as $aNetwork) {
+    $sName = $aNetwork['db'];
     $sPath = __DIR__ . '/../data/' . $sName . '.sqlite';
     echo "\n== " . $sName . "\n";
     if (!is_file($sPath)) {
@@ -65,14 +65,14 @@ foreach ($aDatabases as $sName) {
 
     // Cada red puede dar en su ficha (checks) la zona de sus paradas [lat mín, lat máx, lon mín, lon máx] y cuánto dura
     // como mucho un viaje; sin eso valen los del norte peninsular.
-    $aChecks = \Core\Networks::get($sName)['checks'] ?? [];
+    $aChecks = $aNetwork['checks'] ?? [];
     $aBounds = $aChecks['bounds'] ?? [41.5, 44.0, -6.5, -1.0];
     $iMaxHours = $aChecks['max_trip_hours'] ?? 10;
     $sBounds = sprintf('lat NOT BETWEEN %F AND %F OR lon NOT BETWEEN %F AND %F', ...$aBounds);
     $sBoundsLabel = 'su zona (' . implode(', ', $aBounds) . ')';
     $sMaxHoursLabel = 'el tope de su ficha';
     // Con gtfs.keep_stops la zona es la de las paradas de la red: un destino de fuera puede estar en cualquier sitio.
-    $aListed = \Core\Networks::listedStops(\Core\Networks::get($sName));
+    $aListed = \Core\Networks::listedStops($aNetwork);
     $sOwnStops = '';
     if ($aListed !== null) {
         $sOwnStops = ' AND id IN (' . implode(', ', array_map(fn($sId) => $Pdo->quote((string)$sId), array_keys($aListed))) . ')';
