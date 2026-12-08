@@ -27,6 +27,9 @@ class StopsController
     private const LIVE_LEGS_WINDOW_SECONDS = 3 * 3600;
     // Las próximas salidas de una parada: las de las próximas 4 horas.
     private const WINDOW_SECONDS = 4 * 3600;
+    // El tope de ?limit en las salidas (la app pide 8, 12 o 20): con más, la consulta se abriría al día entero y cada
+    // valor sería una entrada distinta en la caché del CDN.
+    private const DEPARTURES_MAX = 40;
 
     public function show(Request $Req, array $aParams): void
     {
@@ -112,7 +115,8 @@ class StopsController
 
     public function departures(Request $Req, array $aParams): void
     {
-        $aData = $this->departuresData($aParams['id'], $Req->queryInt('limit', 8));
+        $iLimit = max(1, min(self::DEPARTURES_MAX, $Req->queryInt('limit', 8)));
+        $aData = $this->departuresData($aParams['id'], $iLimit);
         if ($aData === null) {
             Response::error('Stop not found', 404);
             return;

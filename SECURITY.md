@@ -34,4 +34,4 @@ Fuera del alcance:
 
 ## Datos que maneja la aplicación
 
-La aplicación no tiene cuentas ni guarda datos personales en el servidor. Los favoritos y los ajustes se quedan en tu dispositivo, y la ubicación de «Cerca de mí» se envía solo para buscar paradas y no se guarda. Solo se recogen estadísticas básicas sin cookies con Vercel Web Analytics. Los detalles están en el aviso legal de la propia aplicación.
+La aplicación no tiene cuentas. Los favoritos y los ajustes se quedan en tu dispositivo, y la ubicación de «Cerca de mí» se envía solo para buscar paradas y no se guarda. En el servidor solo queda lo justo para las notificaciones que actives y un registro técnico de las peticiones que dura poco. Las estadísticas son básicas y sin cookies (Cloudflare Web Analytics y Vercel Web Analytics). Los detalles están en el aviso legal de la propia aplicación.

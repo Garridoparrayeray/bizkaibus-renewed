@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import textwrap
 import urllib.parse
 
@@ -96,6 +97,17 @@ stamp_before_deploy = 'scripts/stamp-sw.php' in deploy_flow and deploy_flow.inde
 print('huella de sw.js antes de desplegar:', stamp_before_deploy)
 if not stamp_before_deploy:
     failures.append('el despliegue no pone la huella de sw.js')
+
+# El servidor de casa (infra/serverplusa) saca sus rutas de vercel.json: una ruta que no sepa traducir debe fallar
+# aquí, no en el despliegue de la noche.
+nginx_dir = tempfile.mkdtemp()
+r = subprocess.run([PHP, ROOT + 'scripts/build-nginx-conf.php', '--output-dir=' + nginx_dir], capture_output=True, text=True)
+nginx_result = 'OK'
+if r.returncode != 0:
+    nginx_result = r.stderr.strip()[-300:]
+print('rutas de nginx para el servidor de casa (desde vercel.json):', nginx_result)
+if r.returncode != 0:
+    failures.append('rutas de nginx del servidor de casa')
 
 geo = subprocess.run([PHP, ROOT + 'tests/geocache-test.php'], capture_output=True, text=True)
 geo_result = 'OK'
@@ -335,6 +347,16 @@ if "frame-ancestors 'none'" not in csp:
 print('cabeceras de seguridad que faltan:', missing_headers or 'ninguna', '| CSP débil:', weak_csp or 'no')
 if missing_headers or weak_csp:
     failures.append('cabeceras de seguridad')
+
+# Cloudflare Web Analytics: su script y su baliza, en la CSP de Vercel y en la de casa (nginx la saca de vercel.json).
+directives = {d.split()[0]: d.split()[1:] for d in csp.split(';') if d.strip()}
+analytics_csp = ('https://static.cloudflareinsights.com' in directives.get('script-src', [])
+                 and 'https://cloudflareinsights.com' in directives.get('connect-src', []))
+nginx_server = os.path.join(nginx_dir, 'nginx-server.conf')
+home_csp = os.path.exists(nginx_server) and ('add_header Content-Security-Policy "' + csp + '" always;') in open(nginx_server, encoding='utf-8').read()
+print('CSP con Cloudflare Web Analytics:', analytics_csp, '| la misma CSP en casa:', home_csp)
+if not analytics_csp or not home_csp:
+    failures.append('CSP de Cloudflare Web Analytics')
 
 # Caché de los estáticos: solo en el CDN (s-maxage, que se vacía en cada despliegue). Con max-age en el navegador, una versión nueva
 # podría servir ficheros viejos, porque sus direcciones no llevan versión. Solo lo que lleva la versión en la ruta
