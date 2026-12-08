@@ -1,12 +1,12 @@
-// El fondo del mapa del viaje: el mapa base propio de Bizkaia (PMTiles vectorial con lib/protomaps-leaflet) con los
-// colores de la página, claros u oscuros según el sistema. Fuera de su recuadro, o si no carga, el de siempre: las
-// teselas de OpenStreetMap del planificador (que, si fallan, dibuja las calles del grafo a pie).
+// El fondo del mapa del viaje y del mapa de la red: el mapa base propio de Euskal Herria (PMTiles vectorial con
+// lib/protomaps-leaflet) con los colores de la página. Fuera de su recuadro, o si no carga, las teselas de OpenStreetMap:
+// en el viaje, las del planificador (que, si fallan, dibuja las calles del grafo a pie).
 import { addBase } from '/planificador/pantallas/map-base.js';
 
 const LEAFLET_SCRIPT = '/lib/leaflet-1.9.4/leaflet.js';
 const LEAFLET_STYLE = '/lib/leaflet-1.9.4/leaflet.css';
 const PROTOMAPS_SCRIPT = '/lib/protomaps-leaflet/protomaps-leaflet.js';
-const BASEMAP_URL = '/map-data/bizkaia.pmtiles';
+const BASEMAP_URL = '/map-data/euskal-herria.pmtiles';
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" '
     + 'rel="noopener noreferrer">OpenStreetMap</a>';
 const DARK = '(prefers-color-scheme: dark)';
@@ -29,6 +29,11 @@ const PLACE_SIDES = [1, 5, 3, 7];
 // del viaje (markerPane, 600), que no se tapan.
 const LABEL_PANE = 'routeLabels';
 const LABEL_PANE_Z = 450;
+// En el mapa de la red, los nombres van debajo de las líneas (overlayPane, 400) y encima del fondo (tilePane, 200).
+const AREA_LABEL_PANE = 'areaLabels';
+const AREA_LABEL_PANE_Z = 300;
+// Tras cuántas teselas de OSM fallidas (y más fallidas que cargadas) el mapa de la red pasa al mapa base propio.
+const TILE_FAILURES = 4;
 const STEPS_DASH = [1, 1.5];
 const PATH_DASH = [3, 2];
 // El ancho de cada clase de calle (en px) a zoom 12, 15 y 18; la base de la curva, como en Protomaps.
@@ -179,22 +184,24 @@ const labelRules = (oColors, sFont) => [
         fontWeight: LABEL_WEIGHT }) },
 ];
 
-// El fondo (sin nombres) y, en su panel, los nombres: [fondo, nombres].
-const vectorLayers = (map, basemap) => {
+const boxOf = (header) => [[header.minLat, header.minLon], [header.maxLat, header.maxLon]];
+
+// El fondo (sin nombres) y, en el panel sPane, los nombres: [fondo, nombres].
+const vectorLayers = (map, basemap, sPane, sAttribution) => {
     const oColors = tokensOf(map.getContainer(), COLORS);
     const common = { url: basemap.pmtiles, maxDataZoom: basemap.header.maxZoom, maxZoom: MAX_ZOOM,
-        bounds: [[basemap.header.minLat, basemap.header.minLon], [basemap.header.maxLat, basemap.header.maxLon]] };
-    const base = window.protomapsL.leafletLayer(Object.assign({ attribution: ATTRIBUTION, backgroundColor: oColors.land,
+        bounds: boxOf(basemap.header) };
+    const base = window.protomapsL.leafletLayer(Object.assign({ attribution: sAttribution, backgroundColor: oColors.land,
         paintRules: paintRules(oColors), labelRules: [] }, common));
-    const labels = window.protomapsL.leafletLayer(Object.assign({ attribution: '', pane: LABEL_PANE, paintRules: [],
+    const labels = window.protomapsL.leafletLayer(Object.assign({ attribution: '', pane: sPane, paintRules: [],
         labelRules: labelRules(oColors, getComputedStyle(document.body).fontFamily) }, common));
     return [base, labels];
 };
 
-const labelPane = (map) => {
-    if (!map.getPane(LABEL_PANE)) {
-        const pane = map.createPane(LABEL_PANE);
-        pane.style.zIndex = String(LABEL_PANE_Z);
+const labelPane = (map, sPane, iZ) => {
+    if (!map.getPane(sPane)) {
+        const pane = map.createPane(sPane);
+        pane.style.zIndex = String(iZ);
         pane.style.pointerEvents = 'none';
     }
 };
@@ -206,15 +213,43 @@ export const addBasemap = async (L, map, bounds) => {
         addBase(L, map, bounds);
         return;
     }
-    labelPane(map);
-    const layer = { current: vectorLayers(map, basemap) };
+    labelPane(map, LABEL_PANE, LABEL_PANE_Z);
+    const layer = { current: vectorLayers(map, basemap, LABEL_PANE, ATTRIBUTION) };
     layer.current.forEach((item) => item.addTo(map));
     const dark = window.matchMedia(DARK);
     const repaint = () => {
         layer.current.forEach((item) => map.removeLayer(item));
-        layer.current = vectorLayers(map, basemap);
+        layer.current = vectorLayers(map, basemap, LABEL_PANE, ATTRIBUTION);
         layer.current.forEach((item) => item.addTo(map));
     };
     dark.addEventListener('change', repaint);
     map.on('unload', () => dark.removeEventListener('change', repaint));
+};
+
+// El fondo de un mapa que va a cualquier parte (el de la red): las teselas de OSM de sUrl con oOptions y, si dejan de
+// llegar (OSM caído o bloqueado), el mapa base propio. No va siempre: lo dibuja el móvil, y al acercar y arrastrar el
+// mapa costaba diez veces más que las teselas.
+export const addAreaBasemap = (L, map, sUrl, oOptions) => {
+    const tiles = L.tileLayer(sUrl, oOptions).addTo(map);
+    const count = { failed: 0, loaded: 0 };
+    const useOwn = async () => {
+        const basemap = await loadBasemap().catch(() => null);
+        if (!basemap) {
+            return;
+        }
+        map.removeLayer(tiles);
+        labelPane(map, AREA_LABEL_PANE, AREA_LABEL_PANE_Z);
+        vectorLayers(map, basemap, AREA_LABEL_PANE, oOptions.attribution).forEach((item) => item.addTo(map));
+    };
+    const onError = () => {
+        count.failed += 1;
+        if (count.failed >= TILE_FAILURES && count.failed > count.loaded) {
+            tiles.off('tileerror', onError);
+            useOwn();
+        }
+    };
+    tiles.on('tileload', () => {
+        count.loaded += 1;
+    });
+    tiles.on('tileerror', onError);
 };
