@@ -33,6 +33,46 @@
     };
     // Leaflet mete como HTML el texto de un tooltip: los nombres de los operadores van como texto.
     const asText = (text) => () => document.createTextNode(text);
+    // Lo más que se parte el aro de una parada: con más colores, los que más líneas tienen.
+    const MAX_STOP_COLORS = 6;
+
+    // Parada con varias líneas: el aro partido en un arco por cada color, empezando arriba. Con un color, el de siempre.
+    const StopMarker = L.CircleMarker.extend({
+        _updatePath() {
+            const renderer = this._renderer;
+            const colors = this.options.colors || [];
+            if (colors.length < 2 || !renderer._ctx) {
+                L.CircleMarker.prototype._updatePath.call(this);
+                return;
+            }
+            if (!renderer._drawing || this._empty()) return;
+            const ctx = renderer._ctx;
+            const point = this._point;
+            const radius = Math.max(Math.round(this._radius), 1);
+            const step = (Math.PI * 2) / colors.length;
+            ctx.save();
+            ctx.globalAlpha = this.options.opacity;
+            ctx.beginPath();
+            ctx.arc(point.x, point.y, radius, 0, Math.PI * 2);
+            ctx.fillStyle = this.options.fillColor;
+            ctx.fill();
+            ctx.lineWidth = this.options.weight;
+            colors.forEach((color, index) => {
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, radius, -Math.PI / 2 + index * step, -Math.PI / 2 + (index + 1) * step);
+                ctx.strokeStyle = color;
+                ctx.stroke();
+            });
+            ctx.restore();
+        },
+    });
+
+    // Los colores distintos de las líneas de una parada, primero el de más líneas (en Bizkaibus casi todas comparten uno).
+    function stopColors(lines) {
+        const count = new Map();
+        for (const line of lines) count.set(line.color, (count.get(line.color) || 0) + 1);
+        return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, MAX_STOP_COLORS).map(([color]) => color);
+    }
 
     // Trazo de una línea: las de autobús más finas para que no tapen a las de tren.
     function lineStyle(bus) {
@@ -102,36 +142,25 @@
         return network;
     }
 
+    // Las paradas de una red, con el aro partido en los colores de sus líneas. Las líneas se pintan en refreshLines.
     function drawNetwork(network) {
         const bus = isBus(network.slug);
-        for (const line of network.data.lines) {
-            for (const pattern of line.patterns) {
-                const polyline = L.polyline(pattern.path, {
-                    renderer: state.renderer,
-                    color: line.color,
-                    weight: lineStyle(bus).weight,
-                    opacity: lineStyle(bus).opacity,
-                    lineCap: 'round',
-                    lineJoin: 'round',
-                });
-                polyline.bindTooltip(asText(`${line.code} · ${line.name}`), { sticky: true, direction: 'top' });
-                polyline.on('click', () => selectLine(network.slug, line));
-                polyline.__line = line;
-                polyline.__bus = bus;
-                network.lineLayers.push(polyline);
-            }
-        }
         const unlisted = new Set(network.data.unlisted || []);
         for (const [stopId, stop] of Object.entries(network.data.stops)) {
             if (unlisted.has(stopId)) continue;
-            const lines = [...(network.stopLines[stopId] || [])];
-            let color = '#1c211d';
-            if (lines.length === 1) color = lines[0].color;
-            const marker = L.circleMarker([stop[1], stop[2]], {
+            const colors = stopColors([...(network.stopLines[stopId] || [])]);
+            let radius = lineStyle(bus).radius;
+            let weight = 2;
+            if (colors.length > 1) {
+                radius += 1.5;
+                weight = 3;
+            }
+            const marker = new StopMarker([stop[1], stop[2]], {
                 renderer: state.renderer,
-                radius: lineStyle(bus).radius,
-                color,
-                weight: 2,
+                radius,
+                color: colors[0] || '#1c211d',
+                colors,
+                weight,
                 fillColor: '#ffffff',
                 fillOpacity: 1,
             });
@@ -141,14 +170,260 @@
         }
     }
 
-    function showNetwork(slug, visible) {
-        const network = state.networks[slug];
-        if (!network) return;
-        for (const layer of network.lineLayers) {
-            if (visible) layer.addTo(state.map);
-            else state.map.removeLayer(layer);
+    // ---------- tramos compartidos ----------
+    // Donde van juntas líneas de distinto color (el tronco del metro, Renfe y Euskotren, Bizkaibus y Bilbobus por la
+    // Gran Vía), cada una va en su carril, una al lado de otra: el tramo sale bicolor, tricolor o con los que haga falta.
+    const SHARE_CELL_M = 12;
+    const SHARE_STEP_M = 12;
+    const SHARE_MIN_RUN_M = 90;
+    const METERS_PER_LAT = 110540;
+    const METERS_PER_LON = 111320 * Math.cos(43.2 * Math.PI / 180);
+
+    const toMeters = (point) => [point[1] * METERS_PER_LON, point[0] * METERS_PER_LAT];
+    const cellKey = (gx, gy) => (gx + 600000) * 1000000 + gy;
+
+    // La parte de un tramo de length metros que queda a distance metros de su principio (0 en un tramo de largo 0).
+    function shareOf(distance, length) {
+        if (length > 0) return distance / length;
+        return 0;
+    }
+
+    // Recorre un trazado y llama a visit(x, y, metros desde el principio) cada step metros. Devuelve lo que mide.
+    function walkPath(path, step, visit) {
+        let total = 0;
+        let next = 0;
+        for (let i = 1; i < path.length; i++) {
+            const [ax, ay] = toMeters(path[i - 1]);
+            const [bx, by] = toMeters(path[i]);
+            const length = Math.hypot(bx - ax, by - ay);
+            while (next <= total + length) {
+                const share = shareOf(next - total, length);
+                visit(ax + (bx - ax) * share, ay + (by - ay) * share, next);
+                next += step;
+            }
+            total += length;
         }
+        return total;
+    }
+
+    // Por qué celdas pasa cada color de las redes encendidas de un tipo; null si todas sus líneas son del mismo color.
+    function shareIndex(networks) {
+        const colorIds = new Map();
+        for (const network of networks) {
+            for (const line of network.data.lines) {
+                if (!colorIds.has(line.color)) colorIds.set(line.color, colorIds.size);
+            }
+        }
+        if (colorIds.size < 2) return null;
+        const cells = new Map();
+        for (const network of networks) {
+            for (const line of network.data.lines) {
+                const id = colorIds.get(line.color);
+                for (const pattern of line.patterns) {
+                    walkPath(pattern.path, SHARE_STEP_M / 2, (x, y) => {
+                        const key = cellKey(Math.floor(x / SHARE_CELL_M), Math.floor(y / SHARE_CELL_M));
+                        const list = cells.get(key);
+                        if (!list) cells.set(key, [id]);
+                        else if (!list.includes(id)) list.push(id);
+                    });
+                }
+            }
+        }
+        return { colorIds, cells };
+    }
+
+    // Los tramos de un recorrido, cada uno con los colores que van por ahí: [{ from, to, ids }] en metros. Los de menos
+    // de SHARE_MIN_RUN_M (un cruce) se quedan con los colores del de antes.
+    function sharedRuns(path, index, ownId) {
+        const runs = [];
+        const total = walkPath(path, SHARE_STEP_M, (x, y, distance) => {
+            const gx = Math.floor(x / SHARE_CELL_M);
+            const gy = Math.floor(y / SHARE_CELL_M);
+            const near = new Set([ownId]);
+            for (let i = -1; i <= 1; i++) {
+                for (let j = -1; j <= 1; j++) {
+                    for (const id of index.cells.get(cellKey(gx + i, gy + j)) || []) near.add(id);
+                }
+            }
+            const ids = [...near].sort((a, b) => a - b);
+            const key = ids.join(',');
+            const last = runs[runs.length - 1];
+            if (last && last.key === key) last.to = distance;
+            else if (last) runs.push({ from: last.to, to: distance, key, ids });
+            else runs.push({ from: 0, to: distance, key, ids });
+        });
+        const merged = [];
+        for (const run of runs) {
+            const last = merged[merged.length - 1];
+            if (last && (run.to - run.from < SHARE_MIN_RUN_M || last.key === run.key)) last.to = run.to;
+            else merged.push({ ...run });
+        }
+        if (merged.length > 1 && merged[0].to - merged[0].from < SHARE_MIN_RUN_M) {
+            merged[1].from = 0;
+            merged.shift();
+        }
+        if (merged.length) merged[merged.length - 1].to = total;
+        return merged;
+    }
+
+    // El trozo de un trazado entre dos distancias, con los extremos interpolados.
+    function slicePath(path, from, to) {
+        const out = [];
+        let total = 0;
+        for (let i = 1; i < path.length; i++) {
+            const [ax, ay] = toMeters(path[i - 1]);
+            const [bx, by] = toMeters(path[i]);
+            const length = Math.hypot(bx - ax, by - ay);
+            const end = total + length;
+            const at = (distance) => {
+                const share = shareOf(distance - total, length);
+                return [path[i - 1][0] + (path[i][0] - path[i - 1][0]) * share, path[i - 1][1] + (path[i][1] - path[i - 1][1]) * share];
+            };
+            if (end >= from && total <= to) {
+                if (!out.length) out.push(at(Math.max(from, total)));
+                if (end <= to) out.push(path[i]);
+                else out.push(at(to));
+            }
+            total = end;
+            if (total > to) break;
+        }
+        return out;
+    }
+
+    // De qué lado va el carril: el mismo para todas las líneas del tramo, vayan en un sentido o en el otro.
+    function sideOf(latlngs) {
+        const [ax, ay] = toMeters(latlngs[0]);
+        const [bx, by] = toMeters(latlngs[latlngs.length - 1]);
+        let along = by - ay;
+        if (Math.abs(bx - ax) >= Math.abs(by - ay) * 0.25) along = bx - ax;
+        if (along >= 0) return 1;
+        return -1;
+    }
+
+    // Una línea desplazada unos píxeles a un lado de su trazado, a cualquier zoom (offset: positivo, a la izquierda).
+    const OffsetLine = L.Polyline.extend({
+        _project() {
+            L.Polyline.prototype._project.call(this);
+            const offset = this.options.offset || 0;
+            if (!offset || !this._pxBounds) return;
+            this._rings = this._rings.map((ring) => offsetRing(ring, offset));
+            const pad = L.point(Math.abs(offset), Math.abs(offset));
+            this._pxBounds = L.bounds(this._pxBounds.min.subtract(pad), this._pxBounds.max.add(pad));
+        },
+    });
+
+    function segmentNormal(a, b) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const length = Math.hypot(dx, dy);
+        if (length < 1e-9) return null;
+        return { x: -dy / length, y: dx / length };
+    }
+
+    function offsetRing(points, offset) {
+        return points.map((point, i) => {
+            let before = null;
+            let after = null;
+            if (i > 0) before = segmentNormal(points[i - 1], point);
+            if (i < points.length - 1) after = segmentNormal(point, points[i + 1]);
+            const first = before || after;
+            const second = after || before;
+            if (!first) return point;
+            let nx = first.x + second.x;
+            let ny = first.y + second.y;
+            const length = Math.hypot(nx, ny);
+            if (length < 1e-6) {
+                nx = first.x;
+                ny = first.y;
+            } else {
+                nx /= length;
+                ny /= length;
+            }
+            const scale = 1 / Math.max(nx * first.x + ny * first.y, 0.5);
+            return L.point(point.x + nx * offset * scale, point.y + ny * offset * scale);
+        });
+    }
+
+    // Las capas de las líneas de una red: un trozo por tramo, cada uno en su carril si el tramo es compartido.
+    function buildLines(network, index) {
+        const bus = isBus(network.slug);
+        const style = lineStyle(bus);
+        const layers = [];
+        for (const line of network.data.lines) {
+            let ownId = 0;
+            if (index) ownId = index.colorIds.get(line.color);
+            for (const pattern of line.patterns) {
+                let runs = [{ ids: [ownId], latlngs: pattern.path }];
+                if (index) {
+                    runs = sharedRuns(pattern.path, index, ownId)
+                        .map((run) => ({ ids: run.ids, latlngs: slicePath(pattern.path, run.from, run.to) }))
+                        .filter((run) => run.latlngs.length > 1);
+                }
+                for (const run of runs) {
+                    const lanes = run.ids.length;
+                    const lane = run.ids.indexOf(ownId);
+                    let offset = 0;
+                    if (lanes > 1) offset = (lane - (lanes - 1) / 2) * style.weight * sideOf(run.latlngs);
+                    // Tren, metro y tranvía con un borde blanco debajo de todo el tramo (lo pone el primer carril).
+                    if (!bus && lane === 0) {
+                        const casing = new OffsetLine(run.latlngs, {
+                            renderer: state.renderer, color: '#ffffff', weight: lanes * style.weight + 3, opacity: 0.9,
+                            lineCap: 'round', lineJoin: 'round', interactive: false,
+                        });
+                        Object.assign(casing, { __casing: true, __bus: bus, __line: line });
+                        layers.push(casing);
+                    }
+                    // En un tramo compartido los extremos van rectos: redondos, cada carril pisaría al de al lado.
+                    let lineCap = 'round';
+                    if (lanes > 1) lineCap = 'butt';
+                    const polyline = new OffsetLine(run.latlngs, {
+                        renderer: state.renderer, color: line.color, weight: style.weight, opacity: style.opacity,
+                        lineCap, lineJoin: 'round', offset,
+                    });
+                    polyline.bindTooltip(asText(`${line.code} · ${line.name}`), { sticky: true, direction: 'top' });
+                    polyline.on('click', () => selectLine(network.slug, line));
+                    Object.assign(polyline, { __line: line, __bus: bus });
+                    layers.push(polyline);
+                }
+            }
+        }
+        return layers;
+    }
+
+    // Rehace las líneas de un tipo (tren o autobús) con las redes encendidas y vuelve a apilar: autobuses, trenes,
+    // paradas y la línea elegida, por ese orden.
+    function refreshLines(bus) {
+        const loaded = Object.values(state.networks).filter((network) => isBus(network.slug) === bus);
+        const visible = loaded.filter((network) => state.visible.has(network.slug));
+        const index = shareIndex(visible);
+        for (const network of loaded) {
+            for (const layer of network.lineLayers) state.map.removeLayer(layer);
+            network.lineLayers = [];
+            if (state.visible.has(network.slug)) network.lineLayers = buildLines(network, index);
+        }
+        restack();
+    }
+
+    function restack() {
+        const visible = Object.values(state.networks).filter((network) => state.visible.has(network.slug));
+        for (const bus of [true, false]) {
+            const layers = visible.filter((network) => isBus(network.slug) === bus).flatMap((network) => network.lineLayers);
+            for (const layer of [...layers.filter((l) => l.__casing), ...layers.filter((l) => !l.__casing)]) {
+                state.map.removeLayer(layer);
+                layer.addTo(state.map);
+            }
+        }
+        for (const network of Object.values(state.networks)) state.map.removeLayer(network.stopLayer);
         updateStopLayers();
+        if (state.selectionLayer) {
+            state.map.removeLayer(state.selectionLayer);
+            state.selectionLayer.addTo(state.map);
+        }
+    }
+
+    function showNetwork(slug) {
+        if (!state.networks[slug]) return;
+        refreshLines(isBus(slug));
     }
 
     function updateStopLayers() {
@@ -172,7 +447,7 @@
                 await loadNetwork(slug);
             }
             // Mientras se cargaba se pudo volver a pulsar el filtro: manda lo último que se pidió.
-            showNetwork(slug, state.visible.has(slug));
+            showNetwork(slug);
         } catch (error) {
             state.visible.delete(slug);
             if (button) button.setAttribute('aria-pressed', 'false');
@@ -212,6 +487,12 @@
         for (const network of Object.values(state.networks)) {
             for (const layer of network.lineLayers) {
                 const isSelected = selected && layer.__line === selected.line;
+                if (layer.__casing) {
+                    let casingOpacity = 0.9;
+                    if (selected && !isSelected) casingOpacity = 0;
+                    layer.setStyle({ opacity: casingOpacity });
+                    continue;
+                }
                 let opacity = lineStyle(layer.__bus).opacity;
                 let weight = lineStyle(layer.__bus).weight;
                 if (selected && !isSelected) opacity = DIMMED_OPACITY;

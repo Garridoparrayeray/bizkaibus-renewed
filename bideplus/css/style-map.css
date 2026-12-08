@@ -262,7 +262,7 @@ body.page-map {
     }
         /* Mapa base apagado para que destaquen las líneas */
         .network-map .leaflet-tile-pane {
-            filter: saturate(.45) brightness(1.03);
+            filter: saturate(.12) contrast(.88) brightness(1.08);
         }
     .map-loading {
         position: absolute;
