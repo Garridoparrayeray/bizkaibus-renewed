@@ -42,10 +42,27 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
         'color' => $aNetwork['brand']['theme_color'] ?? '#555555',
         'lines' => array_map(fn($aLine) => [$aLine['id'], $aLine['code'], $aLine['name'], $aLine['color']], $aData['lines']),
         'bytes' => \strlen($sJson),
-    ];
+    ] + mapPack($aNetwork);
     printf("  %s: %d líneas, %d paradas, %.0f KB\n", $sSlug, \count($aData['lines']), \count($aData['stops']), \strlen($sJson) / 1024);
 }
 file_put_contents("$sOut/index.json", json_encode(['generated' => date('c'), 'networks' => $aIndex], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+
+// Una red local (local.pack en su ficha) va en la pestaña «Locales» del mapa, debajo de su comarca: ['pack' => id,
+// nombres y marcas por idioma, color y su orden en la lista de comarcas]. Las demás, nada.
+function mapPack(array $aNetwork): array
+{
+    $sPack = $aNetwork['local']['pack'] ?? null;
+    if ($sPack === null) {
+        return [];
+    }
+    $aPacks = Networks::localConfig()['packs'];
+    if (!isset($aPacks[$sPack])) {
+        return [];
+    }
+    $aPack = $aPacks[$sPack];
+    return ['pack' => ['id' => $sPack, 'name' => $aPack['names'], 'mark' => $aPack['marks'], 'color' => $aPack['color'],
+        'order' => array_search($sPack, array_keys($aPacks), true)]];
+}
 
 // Nombre de la red en el mapa: el de su ficha (map.label) o el de la app sin el «+» («Euskotren+» → «Euskotren»).
 function networkLabel(array $aNetwork, string $sLang): string
