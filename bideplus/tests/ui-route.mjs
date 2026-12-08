@@ -284,7 +284,7 @@ for (const [sLang, sTitle, sChoose, sTrip] of [['es', 'Cómo llegar', 'Elegir es
     }
     if (sLang === 'es') {
         // Sin el mapa base (lo hace el despliegue: .github/scripts/mapa-base.sh), el fondo son las teselas de OSM.
-        const bBasemap = (await fetch(BASE + '/map-data/bizkaia.pmtiles', { method: 'HEAD' }).catch(() => null))?.ok;
+        const bBasemap = (await fetch(BASE + '/map-data/euskal-herria.pmtiles', { method: 'HEAD' }).catch(() => null))?.ok;
         let sTiles = "document.querySelectorAll('.route-trip-map canvas.leaflet-tile').length > 0 && !document.querySelector('.route-trip-map img.leaflet-tile')";
         let sBase = 'el mapa base propio (PMTiles)';
         if (!bBasemap) {
