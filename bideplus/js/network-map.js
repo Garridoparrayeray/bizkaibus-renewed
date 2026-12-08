@@ -20,6 +20,10 @@
         visible: new Set(),
         selectedLine: null,
         selectionLayer: null,
+        tab: 'rail',
+        stationLayer: null,
+        labelLayer: null,
+        stationMembers: [],
     };
 
     const t = (key, vars) => {
@@ -137,7 +141,7 @@
                 }
             }
         }
-        const network = { slug, data, stopLines, lineLayers: [], stopLayer: L.layerGroup() };
+        const network = { slug, data, stopLines, lineLayers: [], stopLayer: L.layerGroup(), stopMarkers: {} };
         drawNetwork(network);
         state.networks[slug] = network;
         return network;
@@ -168,6 +172,7 @@
             marker.bindTooltip(asText(stop[0]), { direction: 'top' });
             marker.on('click', () => selectStop(network.slug, stopId));
             network.stopLayer.addLayer(marker);
+            network.stopMarkers[stopId] = marker;
         }
     }
 
@@ -403,6 +408,7 @@
             if (state.visible.has(network.slug)) network.lineLayers = buildLines(network, index);
         }
         restack();
+        refreshStations();
     }
 
     function restack() {
@@ -435,6 +441,7 @@
             if (show && !state.map.hasLayer(network.stopLayer)) network.stopLayer.addTo(state.map);
             if (!show && state.map.hasLayer(network.stopLayer)) state.map.removeLayer(network.stopLayer);
         }
+        updateStationLayers(zoom);
     }
 
     async function toggleNetwork(slug, on) {
@@ -468,6 +475,18 @@
         if (hint) hint.hidden = state.visible.size > 0;
         const clearBtn = document.getElementById('map-clear-all');
         if (clearBtn) clearBtn.hidden = state.visible.size === 0;
+        for (const group of groupsInUse()) {
+            const count = visibleIn(group);
+            for (const node of document.querySelectorAll(`[data-map-tab="${group}"], [data-map-group="${group}"]`)) {
+                node.textContent = `${t('map.tab.' + group)} · ${count}`;
+                node.classList.toggle('is-active', count > 0);
+            }
+        }
+        const total = document.getElementById('map-networks-count');
+        if (total) {
+            total.hidden = state.visible.size === 0;
+            total.textContent = ` · ${state.visible.size}`;
+        }
     }
 
     async function clearAllNetworks() {
@@ -987,25 +1006,315 @@
         });
     }
 
+    // ---------- redes en el mapa: grupos, hoja (móvil) y panel (ordenador) ----------
+    // Tren, metro y tranvía; autobús; y las redes locales por comarca, cuando el índice trae su comarca (pack).
+    const GROUPS = ['rail', 'bus', 'local'];
+
+    function groupOf(info) {
+        if (info.pack) return 'local';
+        if (info.kind === 'bus') return 'bus';
+        return 'rail';
+    }
+
+    function groupsInUse() {
+        return GROUPS.filter((group) => state.index.some((info) => groupOf(info) === group));
+    }
+
+    function visibleIn(group) {
+        return state.index.filter((info) => groupOf(info) === group && state.visible.has(info.slug)).length;
+    }
+
+    // Un texto que llega en cada idioma ({es, eu…}) o tal cual.
+    function localized(value) {
+        if (value && typeof value === 'object') return value[document.documentElement.lang] || value.es || '';
+        return String(value || '');
+    }
+
+    function linesLabel(info) {
+        const count = (info.lines || []).length;
+        if (count === 1) return t('map.linesOne');
+        return t('map.linesCount', { n: count });
+    }
+
+    function filterRow(info) {
+        const button = el('button', 'map-filter');
+        button.type = 'button';
+        button.dataset.mapNetwork = info.slug;
+        button.setAttribute('aria-pressed', 'false');
+        button.style.setProperty('--net-color', info.color);
+        button.appendChild(el('span', 'map-filter-swatch'));
+        button.appendChild(el('span', 'map-filter-name', networkName(info.slug)));
+        button.appendChild(el('span', 'map-filter-count', linesLabel(info)));
+        button.appendChild(el('span', 'map-filter-switch'));
+        button.addEventListener('click', () => toggleNetwork(info.slug, !state.visible.has(info.slug)));
+        return button;
+    }
+
+    // Las redes locales, debajo de su comarca: su marca (las iniciales, en su color) y su nombre.
+    function localRows(section, infos) {
+        const packs = new Map();
+        for (const info of infos) {
+            let pack = info.pack;
+            if (typeof pack !== 'object') pack = { id: String(pack), name: String(pack) };
+            if (!packs.has(pack.id)) packs.set(pack.id, { pack, members: [] });
+            packs.get(pack.id).members.push(info);
+        }
+        for (const { pack, members } of packs.values()) {
+            const head = el('div', 'map-pack');
+            const mark = el('span', 'map-pack-mark', localized(pack.mark));
+            mark.style.background = pack.color || 'var(--bide-muted)';
+            head.appendChild(mark);
+            head.appendChild(el('span', null, localized(pack.name)));
+            section.appendChild(head);
+            for (const info of members) section.appendChild(filterRow(info));
+        }
+    }
+
     function buildFilters() {
         const nav = document.getElementById('map-filters');
         nav.replaceChildren();
-        for (const info of state.index) {
-            const button = el('button', 'map-filter');
-            button.type = 'button';
-            button.dataset.mapNetwork = info.slug;
-            button.setAttribute('aria-pressed', 'false');
-            button.style.setProperty('--net-color', info.color);
-            button.textContent = networkName(info.slug);
-            button.addEventListener('click', () => toggleNetwork(info.slug, !state.visible.has(info.slug)));
-            nav.appendChild(button);
+        for (const group of groupsInUse()) {
+            const section = el('section', 'map-section');
+            section.dataset.mapSection = group;
+            section.appendChild(el('h3', 'map-section-title', t('map.group.' + group)));
+            const infos = state.index.filter((info) => groupOf(info) === group);
+            if (group === 'local') {
+                localRows(section, infos);
+            } else {
+                for (const info of infos) section.appendChild(filterRow(info));
+            }
+            nav.appendChild(section);
         }
-        const clearBtn = el('button', 'map-filter map-filter-clear', t('map.clearAll'));
+        buildPresets();
+        buildTabs();
+        buildGroupChips();
+    }
+
+    function buildPresets() {
+        const presets = document.getElementById('map-presets');
+        presets.replaceChildren();
+        const allRail = el('button', 'map-preset', t('map.allRail'));
+        allRail.type = 'button';
+        allRail.id = 'map-all-rail';
+        allRail.addEventListener('click', showAllRail);
+        presets.appendChild(allRail);
+        const clearBtn = el('button', 'map-preset', t('map.clearAll'));
         clearBtn.id = 'map-clear-all';
         clearBtn.type = 'button';
         clearBtn.hidden = true;
         clearBtn.addEventListener('click', clearAllNetworks);
-        nav.appendChild(clearBtn);
+        presets.appendChild(clearBtn);
+    }
+
+    async function showAllRail() {
+        const rail = state.index.filter((info) => groupOf(info) === 'rail' && !state.visible.has(info.slug));
+        await Promise.all(rail.map((info) => toggleNetwork(info.slug, true)));
+    }
+
+    // Pestañas de la hoja en el móvil; en el ordenador se ven todos los grupos seguidos.
+    function buildTabs() {
+        const tabs = document.getElementById('map-tabs');
+        tabs.replaceChildren();
+        const groups = groupsInUse();
+        if (!groups.includes(state.tab)) state.tab = groups[0];
+        for (const group of groups) {
+            const tab = el('button', 'map-tab');
+            tab.type = 'button';
+            tab.setAttribute('role', 'tab');
+            tab.dataset.mapTab = group;
+            tab.addEventListener('click', () => setTab(group));
+            tabs.appendChild(tab);
+        }
+        setTab(state.tab);
+    }
+
+    function setTab(group) {
+        state.tab = group;
+        for (const tab of document.querySelectorAll('[data-map-tab]')) {
+            tab.setAttribute('aria-selected', String(tab.dataset.mapTab === group));
+        }
+        for (const section of document.querySelectorAll('[data-map-section]')) {
+            section.classList.toggle('is-inactive', section.dataset.mapSection !== group);
+        }
+    }
+
+    // Un chip por grupo debajo del buscador (móvil): abre la hoja en su pestaña.
+    function buildGroupChips() {
+        const chips = document.getElementById('map-groups');
+        chips.replaceChildren();
+        for (const group of groupsInUse()) {
+            const chip = el('button', 'map-group');
+            chip.type = 'button';
+            chip.dataset.mapGroup = group;
+            chip.setAttribute('aria-controls', 'map-networks');
+            chip.addEventListener('click', () => openNetworks(group));
+            chips.appendChild(chip);
+        }
+    }
+
+    function openNetworks(group) {
+        if (group) setTab(group);
+        document.getElementById('map-networks').classList.add('is-open');
+        document.getElementById('map-networks-backdrop').hidden = false;
+        document.getElementById('map-networks-open').setAttribute('aria-expanded', 'true');
+        document.getElementById('map-networks-close').focus();
+    }
+
+    // Cierra la hoja; false si no estaba abierta.
+    function closeNetworks() {
+        const sheet = document.getElementById('map-networks');
+        if (!sheet.classList.contains('is-open')) return false;
+        sheet.classList.remove('is-open');
+        document.getElementById('map-networks-backdrop').hidden = true;
+        document.getElementById('map-networks-open').setAttribute('aria-expanded', 'false');
+        return true;
+    }
+
+    // ---------- estaciones ----------
+    // Paradas de tren, metro o tranvía de al menos dos redes a menos de STATION_METERS: una sola estación, una cápsula
+    // con un punto por red (también las de autobús de al lado). Desde STATION_MIN_ZOOM sus paradas sueltas se esconden.
+    const STATION_METERS = 200;
+    const STATION_MIN_ZOOM = 13;
+    const LABEL_MIN_ZOOM = 14;
+    const MAX_STATION_DOTS = 5;
+    const GRID_LAT = 0.002;
+    const GRID_LON = 0.0028;
+
+    function gridCell(at) {
+        return [Math.floor(at[0] / GRID_LAT), Math.floor(at[1] / GRID_LON)];
+    }
+
+    function gridOf(items) {
+        const grid = new Map();
+        for (const item of items) {
+            const key = gridCell(item.at).join(':');
+            if (!grid.has(key)) grid.set(key, []);
+            grid.get(key).push(item);
+        }
+        return grid;
+    }
+
+    function nearbyIn(grid, at) {
+        const [gy, gx] = gridCell(at);
+        const out = [];
+        for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+                for (const item of grid.get((gy + dy) + ':' + (gx + dx)) || []) {
+                    if (distanceMeters(item.at, at) <= STATION_METERS) out.push(item);
+                }
+            }
+        }
+        return out;
+    }
+
+    // Las paradas juntas por cercanía (las de cerca de una cerca también): cada grupo, una estación.
+    function clusterStops(items) {
+        const grid = gridOf(items);
+        const parent = new Map(items.map((item) => [item, item]));
+        const rootOf = (item) => {
+            let root = item;
+            while (parent.get(root) !== root) root = parent.get(root);
+            return root;
+        };
+        for (const item of items) {
+            for (const other of nearbyIn(grid, item.at)) {
+                if (other !== item) parent.set(rootOf(other), rootOf(item));
+            }
+        }
+        const groups = new Map();
+        for (const item of items) {
+            const root = rootOf(item);
+            if (!groups.has(root)) groups.set(root, []);
+            groups.get(root).push(item);
+        }
+        return [...groups.values()];
+    }
+
+    function centerOf(members) {
+        const lat = members.reduce((sum, member) => sum + member.at[0], 0) / members.length;
+        const lon = members.reduce((sum, member) => sum + member.at[1], 0) / members.length;
+        return [lat, lon];
+    }
+
+    // El nombre más corto de los de sus paradas («Abando» frente a «Bilbao-Intermod. Abando Indalecio Prieto»).
+    function stationName(members) {
+        const names = members.map((member) => member.name.split('/')[0].trim());
+        return names.sort((a, b) => a.length - b.length)[0];
+    }
+
+    function stationMarker(center, slugs, primary, name) {
+        const pill = el('span', 'map-station');
+        for (const slug of slugs.slice(0, MAX_STATION_DOTS)) {
+            const dot = el('span', 'map-station-dot');
+            dot.style.background = networkColor(slug);
+            pill.appendChild(dot);
+        }
+        const icon = L.divIcon({ className: 'map-station-icon', html: pill, iconSize: [0, 0] });
+        const marker = L.marker(center, { icon, title: name, alt: name, riseOnHover: true });
+        marker.on('click', () => selectStop(primary.network.slug, primary.stopId));
+        return marker;
+    }
+
+    function labelMarker(center, name, isStation) {
+        const text = el('span', 'map-label', name);
+        if (isStation) text.classList.add('is-station');
+        const icon = L.divIcon({ className: 'map-label-icon', html: text, iconSize: [0, 0] });
+        return L.marker(center, { icon, interactive: false, keyboard: false });
+    }
+
+    function refreshStations() {
+        for (const [layer, marker] of state.stationMembers) layer.addLayer(marker);
+        state.stationMembers = [];
+        for (const layer of [state.stationLayer, state.labelLayer]) {
+            if (layer) state.map.removeLayer(layer);
+        }
+        state.stationLayer = L.layerGroup();
+        state.labelLayer = L.layerGroup();
+        const rail = [];
+        const buses = [];
+        for (const network of Object.values(state.networks)) {
+            if (!state.visible.has(network.slug)) continue;
+            for (const [stopId, marker] of Object.entries(network.stopMarkers)) {
+                const stop = network.data.stops[stopId];
+                const item = { network, stopId, marker, name: stop[0], at: [stop[1], stop[2]] };
+                if (isBus(network.slug)) buses.push(item);
+                else rail.push(item);
+            }
+        }
+        const busGrid = gridOf(buses);
+        const named = [];
+        for (const members of clusterStops(rail)) {
+            const center = centerOf(members);
+            const slugs = new Set(members.map((member) => member.network.slug));
+            const isStation = slugs.size > 1;
+            for (const near of nearbyIn(busGrid, center)) slugs.add(near.network.slug);
+            const name = stationName(members);
+            if (isStation) {
+                for (const member of members) state.stationMembers.push([member.network.stopLayer, member.marker]);
+                state.stationLayer.addLayer(stationMarker(center, [...slugs], members[0], name));
+            }
+            if (!named.some((done) => done.name === name && distanceMeters(done.at, center) < 400)) {
+                named.push({ name, at: center });
+                state.labelLayer.addLayer(labelMarker(center, name, isStation));
+            }
+        }
+        updateStationLayers(state.map.getZoom());
+    }
+
+    function toggleLayer(layer, show) {
+        if (!layer) return;
+        if (show && !state.map.hasLayer(layer)) layer.addTo(state.map);
+        if (!show && state.map.hasLayer(layer)) state.map.removeLayer(layer);
+    }
+
+    function updateStationLayers(zoom) {
+        const showStations = zoom >= STATION_MIN_ZOOM;
+        for (const [layer, marker] of state.stationMembers) {
+            if (showStations) layer.removeLayer(marker);
+            else layer.addLayer(marker);
+        }
+        toggleLayer(state.stationLayer, showStations);
+        toggleLayer(state.labelLayer, zoom >= LABEL_MIN_ZOOM);
     }
 
     async function start() {
@@ -1025,8 +1334,14 @@
         state.map.on('zoomend', updateStopLayers);
         document.getElementById('map-panel-close').addEventListener('click', closePanel);
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closePanel();
+            if (event.key !== 'Escape') return;
+            if (!closeNetworks()) closePanel();
         });
+        document.getElementById('map-networks-open').addEventListener('click', () => {
+            if (!closeNetworks()) openNetworks(null);
+        });
+        document.getElementById('map-networks-close').addEventListener('click', closeNetworks);
+        document.getElementById('map-networks-backdrop').addEventListener('click', closeNetworks);
 
         const loading = document.getElementById('map-loading');
         try {
