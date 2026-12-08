@@ -365,6 +365,8 @@ await go('/');
 check('menú: enlace al mapa de la red', await ev("!!document.querySelector('a.menu-map-link[href=\"/mapa\"]')"));
 await go('/mapa');
 check('mapa: carga vacio por defecto', await waitTrue("!!window.BideMap && window.BideMap.loaded().length === 0"));
+// De fondo, las teselas de OSM, apagadas; si no llegan, el mapa base propio (si el despliegue lo hizo).
+check('mapa: con su fondo', await waitTrue("!!document.querySelector('#network-map .map-osm img.leaflet-tile, #network-map canvas.leaflet-tile')", 15000));
 check('mapa: un filtro por red', (await ev("document.querySelectorAll('[data-map-network]').length")) === (await ev("fetch('/map-data/index.json').then(r => r.json()).then(d => d.networks.length)")));
 check('mapa: Metro separado en L1 y L2', await ev("fetch('/map-data/metro.json').then(r => r.json()).then(d => d.lines.map(l => l.code).join(',') === 'L1,L2')"));
 await ev("window.BideMap.selectLine('metro', 'L1')");
@@ -392,10 +394,39 @@ await ev("window.BideMap.search('')");
 await ev("(() => { const b = document.querySelector('[data-map-network=renfe]'); b.click(); b.click(); return true; })()");
 await sleep(1500);
 check('mapa: dos toques seguidos en un filtro lo dejan apagado', await ev("document.querySelector('[data-map-network=renfe]').getAttribute('aria-pressed') === 'false'"));
+check('mapa: botones para encender todo el tren y todo el bus', await ev("!!document.getElementById('map-all-rail') && !!document.getElementById('map-all-bus')"));
+// Cinco toques seguidos mientras llega la red: una sola descarga, dibujada una vez y quitada del todo al apagarla.
+await ev("(() => { const b = document.querySelector('[data-map-network=renfe-ld]'); for (let i = 0; i < 5; i++) b.click(); return true; })()");
+check('mapa: cinco toques seguidos dejan Renfe LD encendida y dibujada', await waitTrue("!window.BideMap.drawing() && document.querySelector('[data-map-network=renfe-ld]').getAttribute('aria-pressed') === 'true' && window.BideMap.drawnLines('renfe-ld') > 0", 20000));
+await ev("document.querySelector('[data-map-network=renfe-ld]').click()");
+check('mapa: y otro toque la quita del mapa', await waitTrue("!window.BideMap.drawing() && window.BideMap.drawnLines('renfe-ld') === 0", 10000));
 await ev("document.querySelector('[data-map-network=bus]').click()");
 check('mapa: Bizkaibus se carga al activarlo', await waitTrue("window.BideMap.loaded().includes('bus')"));
 check('mapa: las líneas no son de un color tan claro que se pierda en el mapa', await ev("fetch('/map-data/bus.json').then(r => r.json()).then(d => d.lines.every(l => { const v = parseInt(l.color.slice(1), 16); const lum = 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255); return lum < 200; }))"));
 check('mapa: sin desbordar a lo ancho', await ev(noOverflow));
+// Las redes, por grupos: en una columna en el ordenador y en una hoja desde abajo en el móvil. Las paradas de tren,
+// metro y tranvía de varias redes juntas son una sola estación (una cápsula con un punto por red y su nombre).
+check('mapa: en el ordenador, las redes en una columna, por grupos', await ev(`${shown('.map-networks')} && document.querySelectorAll('[data-map-section]').length >= 2 && !${shown('#map-networks-open')}`));
+// Las redes locales (las que traen comarca en el índice) van aparte, en su sección, debajo de su comarca.
+const iLocalNetworks = await ev("fetch('/map-data/index.json').then(r => r.json()).then(d => d.networks.filter(n => n.pack).length)");
+if (iLocalNetworks > 0) {
+    check('mapa: las redes locales, aparte y por comarca, no entre los autobuses', await ev(`document.querySelectorAll('[data-map-section=local] [data-map-network]').length === ${iLocalNetworks} && document.querySelectorAll('[data-map-section=local] .map-pack').length > 1 && !document.querySelector('[data-map-section=bus] [data-map-network=kbus]')`));
+}
+await ev("(() => { for (const slug of ['metro', 'renfe']) { const b = document.querySelector('[data-map-network=' + slug + ']'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); } return true; })()");
+await waitTrue("window.BideMap.loaded().includes('renfe') && window.BideMap.loaded().includes('metro')");
+await ev("window.BideMap.search('abando')");
+await waitTrue("[...document.querySelectorAll('.map-search-item.is-stop')].some(b => /Metro Bilbao/.test(b.textContent))");
+await ev("[...document.querySelectorAll('.map-search-item.is-stop')].find(b => /Metro Bilbao/.test(b.textContent)).click()");
+check('mapa: Abando, una sola estación con un punto por red y su nombre', await waitTrue("[...document.querySelectorAll('.map-label.is-station')].some(n => n.textContent === 'Abando') && [...document.querySelectorAll('.map-station')].some(s => s.querySelectorAll('.map-station-dot').length >= 2)", 10000));
+await ev("document.getElementById('map-panel-close').click()");
+await phone();
+await go('/mapa');
+check('móvil · mapa: botón «Redes» y un chip por grupo, con la hoja cerrada', await ev(`${shown('#map-networks-open')} && document.querySelectorAll('[data-map-group]').length >= 2 && !document.getElementById('map-networks').classList.contains('is-open')`));
+await ev("document.querySelector('[data-map-group=bus]').click()");
+check('móvil · mapa: el chip abre la hoja en su pestaña', await waitTrue(`document.getElementById('map-networks').classList.contains('is-open') && document.querySelector('[data-map-tab=bus]').getAttribute('aria-selected') === 'true' && ${shown('[data-map-network=bilbobus]')} && !${shown('[data-map-network=metro]')}`));
+await ev("document.getElementById('map-networks-close').click()");
+check('móvil · mapa: la hoja se cierra', await ev("!document.getElementById('map-networks').classList.contains('is-open') && document.getElementById('map-networks-backdrop').hidden"));
+check('móvil · mapa: sin desbordar a lo ancho', await ev(noOverflow));
 
 // ===== Inglés para quien tiene el móvil en inglés: se ofrece, no se traduce solo =====
 await phone();

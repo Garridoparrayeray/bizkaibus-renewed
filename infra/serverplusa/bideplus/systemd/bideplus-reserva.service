@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus (fase 2): copia a Upstash lo cambiado de las suscripciones, para la reserva en Vercel (bin/reserva.sh)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/infra/bideplus
+ExecStart=/srv/infra/bideplus/bin/reserva.sh
+TimeoutStartSec=10min
