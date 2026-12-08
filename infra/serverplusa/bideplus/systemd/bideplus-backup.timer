@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus: copia cada noche, después de la de Plusa (03:15)
+
+[Timer]
+OnCalendar=*-*-* 03:45
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

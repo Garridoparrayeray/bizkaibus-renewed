@@ -11,7 +11,7 @@ use Core\Http;
 // fin ya no sale.
 class Notice
 {
-    private const LANGS = ['es', 'eu', 'en'];
+    private const LANGS = ['es', 'eu', 'en', 'fr'];
     private const MAX_TEXT_LENGTH = 400;
     private const MAX_ID_LENGTH = 40;
 

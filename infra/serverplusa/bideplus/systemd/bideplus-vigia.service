@@ -1,0 +1,9 @@
+[Unit]
+Description=BidePlus: vigía de www (a Vercel si casa no responde por Cloudflare, y de vuelta) (bin/vigia.sh)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/bideplus/bin/vigia.sh
+TimeoutStartSec=10min

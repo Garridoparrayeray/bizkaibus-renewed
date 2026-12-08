@@ -42,6 +42,7 @@ clearstatcache();
 $aFresh = \Core\Cache::rememberFeed($sFeedKey, 25, fn() => ['nuevo' => []]);
 $Expect('un feed con vehículos caduca a su tiempo normal', array_keys($aFresh) === ['nuevo']);
 @unlink($sFeedFile);
+@unlink($sFeedFile . '.lock');
 
 $Section('Registro de redes (api/Networks)');
 $aFeatureKeys = ['platforms', 'headsign_from_last_stop', 'stop_hints', 'line_map', 'schedule_text', 'trip_detail', 'alerts', 'alerts_detail'];
@@ -77,6 +78,11 @@ foreach (\Core\Networks::all() as $sSlug => $aNet) {
     if (!in_array($aNet['gtfs']['stops'] ?? null, ['bus', 'metro', 'euskotren', 'renfe', 'generic'], true)) {
         $aProblems[] = 'gtfs.stops desconocido';
     }
+    foreach ($aNet['gtfs']['holidays']['fallback']['networks'] ?? [] as $sFallback) {
+        if (!\Core\Networks::exists($sFallback)) {
+            $aProblems[] = 'gtfs.holidays.fallback.networks con una red que no existe: ' . $sFallback;
+        }
+    }
     $Expect("red $sSlug: configuración completa", $aProblems === [], implode('; ', $aProblems));
 }
 $aWithoutFeed = array_keys(array_filter(\Core\Networks::all(), fn($aNet) => in_array('trip-updates', $aNet['live'], true) && (empty($aNet['gtfs_rt']['trip_updates_url']) || !isset($aNet['gtfs_rt']['max_age_seconds']) || (($aNet['gtfs_rt']['matching'] ?? 'stops') === 'stops' && !isset($aNet['gtfs_rt']['match_tolerance_seconds'])))));
@@ -90,6 +96,14 @@ $aBadAccessibility = array_keys(array_filter(\Core\Networks::all(), fn($aNet) =>
 $Expect('cada red dice su accesibilidad (flota, paradas, qué hacer con el GTFS, fuente y nota)', $aBadAccessibility === [],
     implode(', ', $aBadAccessibility));
 $Expect('?red= desconocida cae en la red por defecto', \Core\Networks::fromQuery('no-existe') === 'bus' && \Core\Networks::fromQuery(null) === 'bus' && \Core\Networks::fromQuery('renfe') === 'renfe');
+// Dentro (una ficha que nombra otra red, un aviso guardado), una red que no existe es un error, no la red por defecto.
+$sUnknownError = '';
+try {
+    \Core\Networks::get('no-existe');
+} catch (InvalidArgumentException $Ex) {
+    $sUnknownError = $Ex->getMessage();
+}
+$Expect('Networks::get() con una red que no existe falla, no da la red por defecto', str_contains($sUnknownError, 'no-existe'));
 
 /* ------------------------------------------------------------------ */
 $Section('GTFS-Realtime: lectura del feed de Metro Bilbao (CTB)');
@@ -984,10 +998,10 @@ $Expect('cada red con directo del GTFS-Realtime (horas o posiciones) cita de dó
 
 $Section('Aviso general (Services\\Notice)');
 $iNow = 1800000000;
-$aGood = ['id' => '20261110T203000Z', 'text' => ['es' => '  Huelga mañana  ', 'eu' => 'Greba bihar', 'en' => ''], 'url' => 'https://www.bizkaia.eus/avisos', 'expiresAt' => $iNow + 3600, 'notify' => true];
+$aGood = ['id' => '20261110T203000Z', 'text' => ['es' => '  Huelga mañana  ', 'eu' => 'Greba bihar', 'en' => '', 'fr' => 'Grève demain'], 'url' => 'https://www.bizkaia.eus/avisos', 'expiresAt' => $iNow + 3600, 'notify' => true];
 $aNotice = \Services\Notice::fromArray($aGood, $iNow);
 $Expect('un aviso bien escrito sale con su texto sin espacios de más', $aNotice !== null && $aNotice['text']['es'] === 'Huelga mañana' && $aNotice['id'] === '20261110T203000Z', json_encode($aNotice));
-$Expect('los idiomas sin texto no salen: caen en castellano', array_keys($aNotice['text']) === ['es', 'eu']);
+$Expect('los idiomas sin texto no salen: caen en castellano', array_keys($aNotice['text']) === ['es', 'eu', 'fr']);
 $Expect('trae su enlace y si hay que notificar', $aNotice['url'] === 'https://www.bizkaia.eus/avisos' && $aNotice['notify'] === true);
 $Expect('pasada su hora de fin ya no sale', \Services\Notice::fromArray(['expiresAt' => $iNow] + $aGood, $iNow) === null && \Services\Notice::fromArray(['expiresAt' => $iNow - 1] + $aGood, $iNow) === null);
 $Expect('sin texto en castellano no sale', \Services\Notice::fromArray(['text' => ['eu' => 'Greba']] + $aGood, $iNow) === null && \Services\Notice::fromArray(['text' => 'Huelga'] + $aGood, $iNow) === null);
@@ -1457,10 +1471,29 @@ $aEmpty = \Core\Cache::remember($sCacheKey . '_nueva', 60, function () {
 });
 $Expect('caché: sin copia anterior sale [] y se cuenta', $aEmpty === [] && \Core\Cache::$iEmptyFailures === $iFailuresBefore + 1);
 \Core\Response::$iCacheSeconds = 3600;
-$Expect('caché: una respuesta hecha con una fuente caída no se guarda en el CDN', \Core\Response::cacheControl(200) === 'no-store');
+$Expect('caché: una respuesta hecha con una fuente caída se guarda en el CDN solo lo que el directo', str_contains(\Core\Response::cacheControl(200), 's-maxage=' . \Core\CacheSeconds::LIVE . ','));
 \Core\Cache::$iEmptyFailures = 0;
 $Expect('caché: sin fallos, la respuesta lleva su caché pública', str_contains(\Core\Response::cacheControl(200), 's-maxage=3600'));
 \Core\Response::$iCacheSeconds = 0;
+
+// Con mucha gente, al caducar solo una petición pide la fuente: mientras otra tiene el cerrojo, sale la copia anterior
+// sin llamar a la fuente ni contarlo como fallo; al soltarlo, se pide y se escribe sin dejar temporales.
+$sBusyFile = sys_get_temp_dir() . '/bizkaibusplus_' . $sCacheKey . '_ocupada.json';
+\Core\Cache::remember($sCacheKey . '_ocupada', 0, fn() => ['vieja']);
+$iProduced = 0;
+$Newer = function () use (&$iProduced) {
+    $iProduced++;
+    return ['nueva'];
+};
+$Held = fopen($sBusyFile . '.lock', 'c');
+flock($Held, LOCK_EX);
+$aWhileBusy = \Core\Cache::remember($sCacheKey . '_ocupada', 0, $Newer);
+$Expect('caché: con la fuente ya pedida por otra petición, sale la copia anterior sin pedirla otra vez', $aWhileBusy === ['vieja'] && $iProduced === 0 && \Core\Cache::$iEmptyFailures === 0);
+flock($Held, LOCK_UN);
+fclose($Held);
+$aAfter = \Core\Cache::remember($sCacheKey . '_ocupada', 0, $Newer);
+$Expect('caché: suelto el cerrojo, se pide la fuente y se guarda entera', $aAfter === ['nueva'] && $iProduced === 1 && json_decode((string)file_get_contents($sBusyFile), true) === ['nueva']);
+$Expect('caché: la escritura no deja temporales', glob($sBusyFile . '.*.tmp') === []);
 foreach (glob(sys_get_temp_dir() . '/bizkaibusplus_' . $sCacheKey . '*') as $sCacheFile) {
     unlink($sCacheFile);
 }
