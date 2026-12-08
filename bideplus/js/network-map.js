@@ -4,7 +4,8 @@
     const DATA_URL = '/map-data/';
     // El mapa arranca vacío: las redes se ven al pulsar su filtro o al buscar una de sus líneas.
     const TRANSFER_METERS = 180;
-    const BUS_STOPS_MIN_ZOOM = 13;
+    // Las paradas de bus, desde el zoom 15: más lejos llenan el centro de puntos y tapan las estaciones de tren.
+    const BUS_STOPS_MIN_ZOOM = 15;
     const RAIL_STOPS_MIN_ZOOM = 0;
     // Con una línea elegida, las demás se quedan detrás pero se siguen viendo.
     const DIMMED_OPACITY = 0.25;
@@ -74,9 +75,9 @@
         return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, MAX_STOP_COLORS).map(([color]) => color);
     }
 
-    // Trazo de una línea: las de autobús más finas para que no tapen a las de tren.
+    // Trazo de una línea: las de autobús más finas y suaves para que no tapen a las de tren.
     function lineStyle(bus) {
-        if (bus) return { weight: 2.5, opacity: 0.7, radius: 3, stopsMinZoom: BUS_STOPS_MIN_ZOOM };
+        if (bus) return { weight: 2.5, opacity: 0.55, radius: 3, stopsMinZoom: BUS_STOPS_MIN_ZOOM };
         return { weight: 4.5, opacity: 0.95, radius: 4.5, stopsMinZoom: RAIL_STOPS_MIN_ZOOM };
     }
 
