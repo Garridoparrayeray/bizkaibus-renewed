@@ -363,6 +363,11 @@ check('mapa: sin desbordar a lo ancho', await ev(noOverflow));
 // Las redes, por grupos: en una columna en el ordenador y en una hoja desde abajo en el móvil. Las paradas de tren,
 // metro y tranvía de varias redes juntas son una sola estación (una cápsula con un punto por red y su nombre).
 check('mapa: en el ordenador, las redes en una columna, por grupos', await ev(`${shown('.map-networks')} && document.querySelectorAll('[data-map-section]').length >= 2 && !${shown('#map-networks-open')}`));
+// Las redes locales (las que traen comarca en el índice) van aparte, en su sección, debajo de su comarca.
+const iLocalNetworks = await ev("fetch('/map-data/index.json').then(r => r.json()).then(d => d.networks.filter(n => n.pack).length)");
+if (iLocalNetworks > 0) {
+    check('mapa: las redes locales, aparte y por comarca, no entre los autobuses', await ev(`document.querySelectorAll('[data-map-section=local] [data-map-network]').length === ${iLocalNetworks} && document.querySelectorAll('[data-map-section=local] .map-pack').length > 1 && !document.querySelector('[data-map-section=bus] [data-map-network=kbus]')`));
+}
 await ev("(() => { for (const slug of ['metro', 'renfe']) { const b = document.querySelector('[data-map-network=' + slug + ']'); if (b.getAttribute('aria-pressed') !== 'true') b.click(); } return true; })()");
 await waitTrue("window.BideMap.loaded().includes('renfe') && window.BideMap.loaded().includes('metro')");
 await ev("window.BideMap.search('abando')");
