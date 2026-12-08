@@ -169,6 +169,19 @@ $aSpanCalendars = [
 ];
 $aSpan = Calendars::publishedWindow([], $aSpanCalendars);
 $Expect('sin feed_info, el periodo publicado va del primer al último día de los calendarios', ($aSpan[0] ?? null) === '2026-11-02' && end($aSpan) === '2026-12-01' && count($aSpan) === 30);
+// Solo fechas sueltas (CTB) y publicado un día sin servicio: el periodo empieza el día de la publicación.
+$aCtbWindow = ['2026-12-09', '2026-12-10'];
+$Expect('publicado un festivo sin servicio, el periodo empieza ese día', Calendars::fromPublicationDay($aCtbWindow, '2026-12-08') === ['2026-12-08', '2026-12-09', '2026-12-10']);
+$Expect('publicado el día del primer viaje o después, el periodo no cambia', Calendars::fromPublicationDay($aCtbWindow, '2026-12-09') === $aCtbWindow && Calendars::fromPublicationDay($aCtbWindow, '2026-12-10') === $aCtbWindow);
+$Expect('publicado con más de un puente de antelación, el periodo no cambia', Calendars::fromPublicationDay($aCtbWindow, '2026-12-01') === $aCtbWindow && Calendars::fromPublicationDay($aCtbWindow, null) === $aCtbWindow);
+$PdoClosed = new PDO('sqlite::memory:');
+$PdoClosed->exec("CREATE TABLE service_calendars (id TEXT, from_date TEXT, to_date TEXT, weekday_mask INTEGER);
+    CREATE TABLE service_calendar_exceptions (calendar_id TEXT, date TEXT, available INTEGER);
+    INSERT INTO service_calendars VALUES ('merged_63', '', '', 63), ('S', '', '', 64);
+    INSERT INTO service_calendar_exceptions VALUES ('S', '2026-12-08', 1)");
+Calendars::closeDays($PdoClosed, ['2026-12-08']);
+$aClosed = $PdoClosed->query("SELECT calendar_id || ':' || available FROM service_calendar_exceptions ORDER BY 1")->fetchAll(PDO::FETCH_COLUMN);
+$Expect('el día sin viajes delante del periodo se cierra en los calendarios sin excepción ese día', $aClosed === ['S:1', 'merged_63:0'], implode(',', $aClosed));
 $Expect('con feed_info, el periodo es el suyo', Calendars::publishedWindow(['feed_start_date' => '20261102', 'feed_end_date' => '20261104'], $aSpanCalendars) === ['2026-11-02', '2026-11-03', '2026-11-04']);
 
 // GTFS de otros operadores: cabeceras con BOM (Álavabus), sin calendar.txt (Tuvisa) y rótulos con el destino entre
