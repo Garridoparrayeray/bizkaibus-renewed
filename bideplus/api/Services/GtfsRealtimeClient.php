@@ -366,6 +366,7 @@ class GtfsRealtimeClient
         $sTripId = '';
         $sStartDate = null;
         $aStops = [];
+        $aBySequence = [];
         $iDelay = null;
         $sNextStopId = null;
         $iFirstStopDelay = null;
@@ -383,7 +384,12 @@ class GtfsRealtimeClient
                 }
             } elseif ($iField === 2) {
                 $aStop = self::parseStopTimeUpdate($Value);
-                if ($aStop !== null && $aStop['time'] !== null && $aStop['leaves'] !== null) {
+                if ($aStop !== null && $aStop['stopId'] === null) {
+                    // Solo con su orden en el viaje: lo traduce a parada TripDelayMatcher, que tiene el horario
+                    if ($aStop['time'] !== null) {
+                        $aBySequence[] = [$aStop['sequence'], $aStop['time']];
+                    }
+                } elseif ($aStop !== null && $aStop['time'] !== null && $aStop['leaves'] !== null) {
                     $aStops[] = [$aStop['stopId'], $aStop['time'], $aStop['leaves']];
                 } elseif ($aStop !== null && $aStop['time'] !== null) {
                     $aStops[] = [$aStop['stopId'], $aStop['time']];
@@ -398,10 +404,13 @@ class GtfsRealtimeClient
         if ($iDelay === null) {
             $iDelay = $iFirstStopDelay;
         }
-        if (empty($aStops) && !$bCanceled && $iDelay === null) {
+        if (empty($aStops) && empty($aBySequence) && !$bCanceled && $iDelay === null) {
             return null;
         }
         $aTrip = ['tripId' => $sTripId, 'stops' => $aStops];
+        if (!empty($aBySequence)) {
+            $aTrip['bySequence'] = $aBySequence;
+        }
         if ($sStartDate !== null) {
             $aTrip['startDate'] = $sStartDate;
         }
@@ -419,14 +428,18 @@ class GtfsRealtimeClient
 
     // Una parada del viaje: su hora prevista o, si no la trae, su retraso. Null si no trae ninguno o se la salta. Con
     // «leaves», la hora a la que sale si el feed la da al menos un minuto después de la de llegada (espera en la parada).
+    // Sin id de parada vale su orden en el viaje («sequence»: Kbus y Erandio, del CTB, solo mandan ese).
     private static function parseStopTimeUpdate(string $sUpdate): array|null
     {
         $sStopId = null;
+        $iSequence = null;
         $aArrival = null;
         $aDeparture = null;
         $iRelationship = 0;
         foreach (self::fields($sUpdate) as [$iField, $Value]) {
-            if ($iField === 2) {
+            if ($iField === 1) {
+                $iSequence = $Value;
+            } elseif ($iField === 2) {
                 $aArrival = self::event($Value);
             } elseif ($iField === 3) {
                 $aDeparture = self::event($Value);
@@ -440,7 +453,7 @@ class GtfsRealtimeClient
         if ($aEvent === null || ($aEvent['time'] === null && $aDeparture !== null && $aDeparture['time'] !== null)) {
             $aEvent = $aDeparture;
         }
-        if ($sStopId === null || $aEvent === null || $iRelationship === self::SKIPPED) {
+        if (($sStopId === null && $iSequence === null) || $aEvent === null || $iRelationship === self::SKIPPED) {
             return null;
         }
         if ($aEvent['time'] === null && $aEvent['delay'] === null) {
@@ -451,7 +464,7 @@ class GtfsRealtimeClient
             && $aDeparture['time'] - $aArrival['time'] >= self::WAIT_SECONDS) {
             $iLeaves = $aDeparture['time'];
         }
-        return ['stopId' => $sStopId, 'leaves' => $iLeaves] + $aEvent;
+        return ['stopId' => $sStopId, 'sequence' => $iSequence, 'leaves' => $iLeaves] + $aEvent;
     }
 
     private static function event(string $sEvent): array
