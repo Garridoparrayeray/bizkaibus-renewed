@@ -252,6 +252,12 @@ try {
     Store::pipeline([['SADD', 'bide:arrival:pending', 'aaaaaaaaaaaaaaaaaaaaaaaa']]);
     ArrivalAlerts::process($Sender);
     $Expect('caducado: un aviso que ya no está en el almacén sale de la lista', !in_array('aaaaaaaaaaaaaaaaaaaaaaaa', $Pending(), true));
+    // El de una red que ya no está en api/Networks se olvida: no se mira en otra red ni para a los demás.
+    $sGoneId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    Store::pipeline([['SET', 'bide:arrival:' . $sGoneId, json_encode(['id' => $sGoneId, 'network' => 'red-retirada', 'stopId' => '356',
+        'tripKey' => 'x', 'minutes' => 1440])], ['SADD', 'bide:arrival:pending', $sGoneId]]);
+    ArrivalAlerts::process($Sender);
+    $Expect('red retirada: su aviso se olvida', !in_array($sGoneId, $Pending(), true) && Store::pipeline([['GET', 'bide:arrival:' . $sGoneId]])[0] === null);
 
     $Expect('crear: vale un viaje con «~» en su clave, como los de Tuvisa', PushController::validId('5-L5ESP5_007~LAB-48300'));
     $Expect('crear: no vale una clave con espacios, barras o comillas', !PushController::validId('5 L5') && !PushController::validId('5/L5') && !PushController::validId('5"L5'));
@@ -484,6 +490,7 @@ try {
     Store::pipeline([['DEL', 'bide:notice:done']]);
     $Expect('aviso general: repartido una vez, este servidor ya no pregunta al almacén', NoticeAlerts::process($aNotice, $Sender) === ['skipped' => true] && count($aSent) === 3);
     $Expect('aviso general: el cuerpo se corta a 160 caracteres', mb_strlen(NoticeAlerts::message(['text' => ['es' => str_repeat('á', 400)]], 'es')['body']) === 160);
+    $Expect('aviso general: en francés, su título y su texto', NoticeAlerts::message(['text' => ['es' => 'Huelga', 'fr' => 'Grève']], 'fr') === ['title' => 'Avis de Bide+', 'body' => 'Grève', 'url' => '/', 'tag' => 'bide-notice']);
 
     $NoticeAgain();
     Store::pipeline([['SET', 'bide:notice:run', '1']]);

@@ -1,6 +1,7 @@
 <?php
 
-// Prepara la release «bases»: cada base comprimida con su huella en el nombre (<db>-<sha8>.sqlite.gz) y bases.json.
+// Prepara la release «bases»: cada base comprimida con su huella en el nombre (<db>-<sha8>.sqlite.gz) y bases.json,
+// con las líneas y paradas con servicio de cada red y su total (lo lee Plusa para las cifras de transparencia).
 // Uso: php scripts/prepare-databases.php --out=dir [--data=dir] [--except=slug] [--rebuilt=epoch] [--commit=sha]
 // --rebuilt es la hora de la última reconstrucción completa y --commit, lo desplegado; --except no se publica.
 
@@ -15,6 +16,20 @@ const PACKED_SUFFIX = '.sqlite.gz';
 const NAME_HASH_LENGTH = 8;
 const GZIP_MODE = 'wb6';
 const CHUNK_BYTES = 1048576;
+
+/**
+ * Líneas con algún viaje y paradas por las que pasa alguno (las mismas que enseña la app).
+ *
+ * @return array{lines: int, stops: int}
+ */
+function servedCounts(string $sSource): array
+{
+    $Db = new PDO('sqlite:' . $sSource, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $iLines = (int)$Db->query('SELECT COUNT(DISTINCT line_id) FROM service_journeys')->fetchColumn();
+    $iStops = (int)$Db->query('SELECT COUNT(DISTINCT stop_id) FROM journey_pattern_stops WHERE journey_pattern_id IN (SELECT DISTINCT journey_pattern_id FROM service_journeys)')->fetchColumn();
+
+    return ['lines' => $iLines, 'stops' => $iStops];
+}
 
 function gzipTo(string $sSource, string $sTarget): void
 {
@@ -50,13 +65,20 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     $sHash = hash_file('sha256', $sSource);
     $sFile = $aNetwork['db'] . '-' . substr($sHash, 0, NAME_HASH_LENGTH) . PACKED_SUFFIX;
     gzipTo($sSource, $sOut . '/' . $sFile);
-    $aNetworks[$sSlug] = ['db' => $aNetwork['db'], 'file' => $sFile, 'bytes' => filesize($sSource), 'sha256' => $sHash];
+    $aNetworks[$sSlug] = ['db' => $aNetwork['db'], 'file' => $sFile, 'bytes' => filesize($sSource), 'sha256' => $sHash] + servedCounts($sSource);
     echo sprintf("%-16s %6.1f MB -> %6.1f MB\n", $sSlug, filesize($sSource) / 1e6, filesize($sOut . '/' . $sFile) / 1e6);
 }
+$iGenerated = time();
 $aManifest = [
     'rebuilt' => (int)($aOptions['rebuilt'] ?? time()),
-    'generated' => time(),
+    'generated' => $iGenerated,
     'commit' => $aOptions['commit'] ?? '',
     'networks' => $aNetworks,
+    'totals' => [
+        'date' => gmdate('Y-m-d', $iGenerated),
+        'networks' => count($aNetworks),
+        'lines' => array_sum(array_column($aNetworks, 'lines')),
+        'stops' => array_sum(array_column($aNetworks, 'stops')),
+    ],
 ];
 file_put_contents($sOut . '/' . MANIFEST_FILE, json_encode($aManifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
