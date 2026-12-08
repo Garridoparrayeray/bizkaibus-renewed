@@ -744,10 +744,11 @@ se carga nada de fuera.
 
 ### Mapas
 
-- Leaflet 1.9.4 (`lib/leaflet-1.9.4/`) con teselas de OpenStreetMap (`https://{s}.tile.openstreetmap.org`) en
+- Leaflet 1.9.4 (`lib/leaflet-1.9.4/`) con teselas de OpenStreetMap (`https://tile.openstreetmap.org`) en
   `js/network-map.js` (`/mapa`) y `js/app/line-map.js` (mapa de una línea).
-- El mapa del viaje del planificador usa un mapa base propio: `/map-data/bizkaia.pmtiles` (vectorial, hecho por
-  `.github/scripts/mapa-base.sh`) con `lib/protomaps-leaflet` (`js/route/basemap.js`).
+- El mapa del viaje del planificador usa un mapa base propio: `/map-data/euskal-herria.pmtiles` (vectorial, hecho por
+  `.github/scripts/mapa-base.sh`) con `lib/protomaps-leaflet` (`js/route/basemap.js`). El mapa de la red lo usa si
+  dejan de llegar las teselas de OpenStreetMap.
 - `map-data/` (JSON de cada red para `/mapa`) lo genera `scripts/build-network-map.php`; no va en git.
 
 ## 14. Cabeceras, CSP y estadísticas en Vercel y en casa
