@@ -437,6 +437,17 @@ $Expect('un tren que espera en el origen con retraso (Renfe le da la segunda est
 $Expect('su ficha empieza en la estación de origen', ($MBeforeDeparture->liveTrip('A', [], 'J1')[0][0] ?? null) === 'A');
 $MOnPaper = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['B', 0]], 'delay' => 0]], new ServiceJourney($PdoRenfe), time() - (T0 - 300));
 $Expect('uno que aún no ha salido y solo repite su horario (retraso 0) sale con el horario, no en directo', $MOnPaper->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled' && $MOnPaper->liveTrip('A', [], 'J1') === null);
+
+// Kbus+ y Erandio+ (CTB): cada parada llega solo con su orden en el viaje, sin id; va a la del horario con ese orden
+$sBySequence = pbField(1, pbField(1, '2.0') . pbField(3, 1000))
+    . pbField(2, pbField(1, 'k1') . pbField(3, pbField(1, pbField(1, 'K1')) . pbField(2, pbField(1, 5) . pbField(2, pbField(2, 2000))) . pbField(2, pbField(1, 6) . pbField(3, pbField(2, 2100))) . pbField(2, pbStopTime('X', 2200))));
+$aBySequence = GtfsRealtimeClient::parseTripUpdates($sBySequence)['trips'];
+$Expect('lee aparte las paradas que solo traen su orden en el viaje (las que traen id, como siempre)', $aBySequence === [['tripId' => 'K1', 'stops' => [['X', 2200]], 'bySequence' => [[5, 2000], [6, 2100]]]], json_encode($aBySequence));
+$PdoRenfe->exec("INSERT INTO trip_aliases VALUES ('KBUS4', 'J4')");
+$iSequenceMidnight = time() - (T0 - 300);
+$MBySequence = new TripDelayMatcher([['tripId' => 'KBUS4', 'stops' => [], 'bySequence' => [[1, $iSequenceMidnight + T0 + 1920 + 300], [2, $iSequenceMidnight + T0 + 2040 + 300]]]], new ServiceJourney($PdoRenfe), $iSequenceMidnight);
+$aBySequenceOut = $MBySequence->enrich('B', [$RenfeRow('J4', 3)]);
+$Expect('un viaje que solo da el orden de sus paradas sale en directo en la suya, con su retraso (5 min)', $aBySequenceOut[0]['status'] === 'live' && $aBySequenceOut[0]['delaySeconds'] === 300 && $aBySequenceOut[0]['etaSeconds'] === T0 + 1920 + 300, json_encode($aBySequenceOut));
 $iPaperMidnight = time() - (T0 - 300);
 $MOnPaperTimes = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['A', $iPaperMidnight + T0], ['B', $iPaperMidnight + T0 + 120]]]], new ServiceJourney($PdoRenfe), $iPaperMidnight);
 $Expect('Euskotren: uno que aún no ha salido con sus horas de papel, también con el horario', $MOnPaperTimes->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled');
