@@ -129,6 +129,8 @@ return [
         'vehicle_positions_url' => 'https://data.ctb.eus/saeopendata/kbus/FeedVehicles.pb',
         'alerts_url' => 'https://data.ctb.eus/saeopendata/kbus/FeedAlerts.pb',
         'matching' => 'trip',
+        // CTB deja en el feed paradas por las que el bus ya ha pasado: la siguiente es la primera con hora por venir.
+        'keeps_passed_stops' => true,
         'cache_ttl_seconds' => 30,
         'http_timeout_seconds' => 8,
         'max_age_seconds' => 300,

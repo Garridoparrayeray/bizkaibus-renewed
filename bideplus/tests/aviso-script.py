@@ -32,9 +32,9 @@ def fails(env):
     return None
 
 
-GOOD = {'ACCION': 'publicar', 'TEXTO_ES': 'Huelga mañana: servicios mínimos', 'TEXTO_EU': 'Greba bihar', 'TEXTO_EN': '', 'ENLACE': 'https://www.bizkaia.eus/avisos', 'HORAS': '48', 'NOTIFICAR': 'true'}
+GOOD = {'ACCION': 'publicar', 'TEXTO_ES': 'Huelga mañana: servicios mínimos', 'TEXTO_EU': 'Greba bihar', 'TEXTO_EN': '', 'TEXTO_FR': 'Grève demain', 'ENLACE': 'https://www.bizkaia.eus/avisos', 'HORAS': '48', 'NOTIFICAR': 'true'}
 notice = aviso.build(GOOD, NOW)
-check('publicar: el texto, el enlace y los idiomas sin texto fuera', notice['text'] == {'es': 'Huelga mañana: servicios mínimos', 'eu': 'Greba bihar'} and notice['url'] == 'https://www.bizkaia.eus/avisos', notice)
+check('publicar: el texto, el enlace y los idiomas sin texto fuera', notice['text'] == {'es': 'Huelga mañana: servicios mínimos', 'eu': 'Greba bihar', 'fr': 'Grève demain'} and notice['url'] == 'https://www.bizkaia.eus/avisos', notice)
 check('publicar: caduca a las horas que se piden', notice['expiresAt'] == NOW + 48 * 3600)
 check('publicar: el identificador es la fecha y hora en UTC', notice['id'] == '20270115T080000Z', notice['id'])
 check('publicar: «notificar» solo con true', notice['notify'] is True and aviso.build({**GOOD, 'NOTIFICAR': 'false'}, NOW)['notify'] is False and aviso.build({**GOOD, 'NOTIFICAR': ''}, NOW)['notify'] is False)
@@ -55,7 +55,7 @@ check('una acción rara no vale', fails({**GOOD, 'ACCION': 'borrar'}) is not Non
 php = "require '" + ROOT + "api/autoload.php'; echo json_encode(Services\\Notice::fromArray(json_decode(stream_get_contents(STDIN), true), " + str(NOW) + "));"
 accepted = subprocess.run([PHP, '-r', php], input=json.dumps(notice), capture_output=True, text=True)
 parsed = json.loads(accepted.stdout or 'null')
-check('la app (Services\\Notice) acepta lo que escribe el script', parsed is not None and parsed['id'] == notice['id'] and parsed['notify'] is True and parsed['url'] == notice['url'], accepted.stdout + accepted.stderr)
+check('la app (Services\\Notice) acepta lo que escribe el script, también el francés', parsed is not None and parsed['id'] == notice['id'] and parsed['text'] == notice['text'] and parsed['notify'] is True and parsed['url'] == notice['url'], accepted.stdout + accepted.stderr)
 empty = subprocess.run([PHP, '-r', php], input='{}', capture_output=True, text=True)
 check('y con el aviso quitado, la app no tiene aviso', json.loads(empty.stdout or '0') is None, empty.stdout + empty.stderr)
 

@@ -1,6 +1,7 @@
 <?php
-// «¿A dónde vas?» del inicio: la tarjeta con origen y destino (sugerencias debajo de cada campo), las opciones debajo
-// («Cómo llegar»), la hoja de filtros y la pantalla del viaje elegido. Lo mueve js/route/main.js con el planificador.
+// «¿A dónde vas?» del inicio: la tarjeta con origen y destino (las sugerencias de cada campo se abren encima, sin
+// estirarla), las opciones debajo («Cómo llegar»), la hoja de filtros y la pantalla del viaje elegido. Lo mueve
+// js/route/main.js con el planificador.
 $sFiltersIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7H20M7 12H17M10 17H14"/></svg>';
 $sHomeNetworks = implode(',', \Core\Networks::defaultFavorites());
 ?>
@@ -14,16 +15,16 @@ $sHomeNetworks = implode(',', \Core\Networks::defaultFavorites());
                         <span class="planner-dot planner-dot--from" aria-hidden="true"></span>
                         <label class="bide-visually-hidden" for="from-input" data-i18n="menu.planner.fromLabel">Origen</label>
                         <input id="from-input" class="planner-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="from-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" maxlength="120" placeholder="Origen: parada, calle o sitio" data-i18n-attr="placeholder:menu.planner.fromPlaceholder">
+                        <ul id="from-list" class="planner-suggestions" role="listbox" data-i18n-attr="aria-label:route.fromList" hidden></ul>
                     </div>
                     <p id="from-error" class="planner-error" role="alert" hidden></p>
-                    <ul id="from-list" class="planner-suggestions" role="listbox" data-i18n-attr="aria-label:route.fromList" hidden></ul>
                     <div class="planner-place planner-place--to">
                         <span class="planner-dot planner-dot--to" aria-hidden="true"></span>
                         <label class="bide-visually-hidden" for="to-input" data-i18n="menu.planner.toLabel">Destino</label>
                         <input id="to-input" class="planner-input" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="120" placeholder="Destino: parada, calle o sitio" data-i18n-attr="placeholder:menu.planner.to">
+                        <ul id="to-list" class="planner-suggestions" role="listbox" data-i18n-attr="aria-label:route.toList" hidden></ul>
                     </div>
                     <p id="to-error" class="planner-error" role="alert" hidden></p>
-                    <ul id="to-list" class="planner-suggestions" role="listbox" data-i18n-attr="aria-label:route.toList" hidden></ul>
                     <button type="button" class="planner-swap" data-planner-swap data-i18n-attr="aria-label:menu.planner.swap" aria-label="Intercambiar origen y destino"><?= BIDE_ICONS['intercambiar'] ?></button>
                 </div>
                 <fieldset class="planner-when">

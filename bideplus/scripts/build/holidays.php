@@ -90,6 +90,10 @@ class Holidays
     {
         $aPaths = [];
         foreach (array_diff($aFallback['networks'], [$sSlug]) as $sNetwork) {
+            if (!\Core\Networks::exists($sNetwork)) {
+                fwrite(STDERR, "AVISO: $sNetwork, red de respaldo de los festivos, no está en api/Networks: no cuenta\n");
+                continue;
+            }
             $sPath = \Core\Networks::get($sNetwork)['db_path'];
             if (is_file($sPath)) {
                 $aPaths[] = $sPath;
