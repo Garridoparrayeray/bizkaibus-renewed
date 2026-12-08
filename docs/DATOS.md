@@ -122,7 +122,7 @@ muestra la app (`trip-updates`, `vehicle-positions` o `vehicle-monitoring`).
 
 | slug | Directo | Avisos |
 |---|---|---|
-| `bus` | SIRI VM `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions.xml` | SIRI SX de Moveuskadi (`…/moveuskadi/bizkaibus/siri_bizkaibus_situation_exchange.xml`); respaldo `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-service-alerts.xml` |
+| `bus` | SIRI VM `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions.xml`; si no responde, su copia en Moveuskadi (`…/moveuskadi/bizkaibus/siri_bizkaibus_vehicle_monitoring.xml`) | SIRI SX de Moveuskadi (`…/moveuskadi/bizkaibus/siri_bizkaibus_situation_exchange.xml`); respaldo `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-service-alerts.xml` |
 | `metro` | `https://ctb-gtfs-rt.s3.eu-south-2.amazonaws.com/metro-bilbao-trip-updates.pb` y `…/metro-bilbao-vehicle-positions.pb`; respaldo SIRI VM de Moveuskadi | SIRI SX de Moveuskadi y `https://cms.metrobilbao.eus/es/get/open_data/json/avisos/es` |
 | `euskotren`, `tranvia-bilbao`, `tranvia-vitoria` | `…/moveuskadi/euskotren/gtfsrt_euskotren_trip_updates.pb` | `…/moveuskadi/euskotren/siri_euskotren_situation_exchange.xml` |
 | `renfe` | `https://gtfsrt.renfe.com/trip_updates.pb` y `vehicle_positions.pb` | `https://gtfsrt.renfe.com/alerts.json` |
