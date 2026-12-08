@@ -584,13 +584,28 @@ body.page-map {
     flex: 1;
     min-height: 0;
 }
+    /* El mapa base propio (js/route/basemap.js, si no llegan las teselas de OSM) en grises claros */
     .network-map {
+        --map-land: #f3f3f1;
+        --map-water: #d9e1e6;
+        --map-green: #e6eae3;
+        --map-wood: #e0e5dd;
+        --map-urban: #ecebe8;
+        --map-sand: #f0eee8;
+        --map-building: #e1e0dc;
+        --map-road: #ffffff;
+        --map-road-casing: #dad9d5;
+        --map-path: #c3c1bb;
+        --map-steps: #c3c1bb;
+        --map-rail: #c9c9c5;
+        --map-label: #7a7a75;
+        --map-label-halo: #ffffff;
         position: absolute;
         inset: 0;
         background: var(--bide-bg);
     }
-        /* Mapa base apagado para que destaquen las líneas */
-        .network-map .leaflet-tile-pane {
+        /* Las teselas de OSM, apagadas para que destaquen las líneas */
+        .network-map .map-osm {
             filter: grayscale(1) contrast(.78) brightness(1.12);
         }
     .map-loading {

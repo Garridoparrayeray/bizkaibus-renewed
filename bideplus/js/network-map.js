@@ -2,6 +2,7 @@
 // parada. Los datos (/map-data/*.json) se generan con las bases en cada reconstrucción; aquí solo se dibujan.
 (() => {
     const DATA_URL = '/map-data/';
+    const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     // El mapa arranca vacío: las redes se ven al pulsar su filtro o al buscar una de sus líneas.
     const TRANSFER_METERS = 180;
     // Las paradas de bus, desde el zoom 15: más lejos llenan el centro de puntos y tapan las estaciones de tren.
@@ -1496,10 +1497,15 @@
         // Bizkaia y Gipuzkoa enteras; Renfe llega hasta León, pero eso no es lo que se busca al abrir el mapa.
         // zoomSnap de un cuarto: en el móvil Bizkaia y Gipuzkoa llenan la pantalla en vez de saltar un zoom entero hacia fuera.
         state.map = L.map('network-map', { zoomControl: true, preferCanvas: true, zoomSnap: 0.25, zoomDelta: 1 }).fitBounds([[42.83, -3.45], [43.45, -1.78]]);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        // El fondo: las teselas de OSM (apagadas) y, si dejan de llegar, el mapa base propio de Euskal Herria.
+        const tiles = {
             maxZoom: 19,
+            className: 'map-osm',
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
-        }).addTo(state.map);
+        };
+        import('/js/route/basemap.js')
+            .then((basemap) => basemap.addAreaBasemap(L, state.map, OSM_TILES, tiles))
+            .catch(() => L.tileLayer(OSM_TILES, tiles).addTo(state.map));
         state.map.on('zoomend', updateStopLayers);
         document.getElementById('map-panel-close').addEventListener('click', closePanel);
         document.addEventListener('keydown', (event) => {

@@ -34,8 +34,11 @@ jobs:
         spain/euskadi spain/comunidad_foral_de_navarra france/aquitaine/pyrenees_atlantiques
       MAPAS_ALREDEDOR: >-
         spain/cantabria spain/la_rioja spain/castilla_y_leon/burgos france/aquitaine/landes
-      # Los que tocan el recuadro de Bizkaia, para el mapa base del mapa del viaje (.github/scripts/mapa-base.sh).
-      MAPAS_FONDO: spain/euskadi spain/cantabria spain/castilla_y_leon/burgos
+      # Los que tocan el recuadro de Euskal Herria, para el mapa base (.github/scripts/mapa-base.sh).
+      MAPAS_FONDO: >-
+        spain/euskadi spain/comunidad_foral_de_navarra france/aquitaine/pyrenees_atlantiques spain/cantabria
+        spain/castilla_y_leon/burgos spain/castilla_y_leon/soria spain/la_rioja france/aquitaine/landes
+        spain/aragon/zaragoza spain/aragon/huesca
       MAR_ORIGEN: https://osmdata.openstreetmap.de/download/water-polygons-split-4326.zip
       DOMINIO_PRUEBA: bideplusmiamor.vercel.app
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -172,9 +175,9 @@ jobs:
             --osm="$(ls "$RUNNER_TEMP"/osm/*.osm.pbf | paste -sd, -)" \
             --near="$(ls "$RUNNER_TEMP"/osm/alrededor/*.osm.pbf | paste -sd, -)"
 
-      # El mapa base de Bizkaia (PMTiles) para el mapa del viaje, uno por semana de OSM. Va en el propio despliegue
-      # (map-data/): Vercel sirve los ficheros a trozos (Range) y es el mismo origen, sin CORS. Si falla, no se para:
-      # sin el fichero, el mapa usa las teselas de OSM. El mar (osmdata, 900 MB) se recorta una vez al año.
+      # El mapa base de Euskal Herria (PMTiles) para el mapa del viaje y el de la red, uno por semana de OSM. Va en el
+      # propio despliegue (map-data/): Vercel lo sirve a trozos (Range) y es el mismo origen, sin CORS. Si falla, no se
+      # para: sin el fichero, los mapas usan las teselas de OSM. El mar (osmdata, 900 MB) se recorta una vez al año.
       - name: Mapa base de esta semana
         id: fondo
         uses: actions/cache/restore@v4
@@ -182,7 +185,7 @@ jobs:
           path: ${{ runner.temp }}/fondo
           key: fondo-${{ steps.plan.outputs.clave }}-${{ steps.plan.outputs.fondo }}-${{ hashFiles('.github/scripts/mapa-base.sh') }}
 
-      - name: Mar de Bizkaia de este año
+      - name: Mar del mapa base de este año
         id: mar
         if: steps.fondo.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v4
@@ -213,13 +216,13 @@ jobs:
             curl -fsSL --retry 4 --retry-delay 15 -o "$RUNNER_TEMP/agua.zip" "$MAR_ORIGEN"
           fi
           INICIO=$(date +%s)
-          MAR_ZIP="$RUNNER_TEMP/agua.zip" .github/scripts/mapa-base.sh "$RUNNER_TEMP/fondo/bizkaia.pmtiles" \
+          MAR_ZIP="$RUNNER_TEMP/agua.zip" .github/scripts/mapa-base.sh "$RUNNER_TEMP/fondo/euskal-herria.pmtiles" \
             "$RUNNER_TEMP/mar/mar.geojson" "${aMapas[@]}"
           rm -f "$RUNNER_TEMP/agua.zip"
-          echo "### Mapa base: $(du -h "$RUNNER_TEMP/fondo/bizkaia.pmtiles" | cut -f1) en $(( $(date +%s) - INICIO )) s" \
+          echo "### Mapa base: $(du -h "$RUNNER_TEMP/fondo/euskal-herria.pmtiles" | cut -f1) en $(( $(date +%s) - INICIO )) s" \
             >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Guardar el mar de Bizkaia de este año
+      - name: Guardar el mar del mapa base de este año
         if: steps.hacer-fondo.outcome == 'success' && steps.mar.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
@@ -235,10 +238,10 @@ jobs:
 
       - name: Poner el mapa base en la app
         run: |
-          if [ -s "$RUNNER_TEMP/fondo/bizkaia.pmtiles" ]; then
-            cp "$RUNNER_TEMP/fondo/bizkaia.pmtiles" bideplus/map-data/
+          if [ -s "$RUNNER_TEMP/fondo/euskal-herria.pmtiles" ]; then
+            cp "$RUNNER_TEMP/fondo/euskal-herria.pmtiles" bideplus/map-data/
           else
-            echo "::warning::Sin mapa base: el mapa del viaje usa las teselas de OSM"
+            echo "::warning::Sin mapa base: el mapa del viaje y el de la red usan las teselas de OSM"
           fi
 
       # La misma puerta que producción, frente a las consultas del planificador de producción si las hay. Si no pasa,
@@ -368,8 +371,8 @@ jobs:
               FALLOS=1
             fi
           done
-          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-126' "$SITIO/map-data/bizkaia.pmtiles")
-          echo "prueba /map-data/bizkaia.pmtiles (Range) -> $CODE"
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H 'Range: bytes=0-126' "$SITIO/map-data/euskal-herria.pmtiles")
+          echo "prueba /map-data/euskal-herria.pmtiles (Range) -> $CODE"
           if [ "$CODE" != "206" ]; then
             echo "::warning::El mapa base no se sirve a trozos ($CODE): el mapa del viaje usa las teselas de OSM"
           fi

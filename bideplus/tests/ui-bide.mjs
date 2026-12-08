@@ -321,6 +321,8 @@ await go('/');
 check('menú: enlace al mapa de la red', await ev("!!document.querySelector('a.menu-map-link[href=\"/mapa\"]')"));
 await go('/mapa');
 check('mapa: carga vacio por defecto', await waitTrue("!!window.BideMap && window.BideMap.loaded().length === 0"));
+// De fondo, las teselas de OSM, apagadas; si no llegan, el mapa base propio (si el despliegue lo hizo).
+check('mapa: con su fondo', await waitTrue("!!document.querySelector('#network-map .map-osm img.leaflet-tile, #network-map canvas.leaflet-tile')", 15000));
 check('mapa: un filtro por red', (await ev("document.querySelectorAll('[data-map-network]').length")) === (await ev("fetch('/map-data/index.json').then(r => r.json()).then(d => d.networks.length)")));
 check('mapa: Metro separado en L1 y L2', await ev("fetch('/map-data/metro.json').then(r => r.json()).then(d => d.lines.map(l => l.code).join(',') === 'L1,L2')"));
 await ev("window.BideMap.selectLine('metro', 'L1')");
