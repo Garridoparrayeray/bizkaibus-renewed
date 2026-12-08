@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus: recalibrado de cada noche con los acumulados de casa (bin/trabajos.sh recalibrar)
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/infra/bideplus/bin/trabajos.sh recalibrar
+TimeoutStartSec=3h

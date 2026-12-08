@@ -36,7 +36,9 @@ declare(strict_types=1);
 
 require __DIR__ . '/../api/autoload.php';
 require __DIR__ . '/build/download.php';
+require __DIR__ . '/build/calendars.php';
 
+use Build\Calendars;
 use Build\Download;
 use Core\Color;
 use Core\Networks;
@@ -68,7 +70,6 @@ const NAP_API = 'https://nap.transportes.gob.es/api/Fichero/';
 const DEFAULT_COLOR = '#E30613';
 // Margen (en grados) alrededor de las paradas para la zona que comprueba tests/data-integrity.php.
 const BOUNDS_MARGIN = 0.2;
-const COVERAGE_DAYS = 14;
 // La app cuenta las horas con el reloj de Madrid: una red con otra hora (Canarias, Portugal) no cuadraría.
 const APP_TIMEZONE = 'Europe/Madrid';
 const ICON_SIZES = ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
@@ -1068,25 +1069,10 @@ function build(string|null $sSlug): void
     }
 }
 
-// Cuántos viajes circulan cada uno de los próximos días; los días sin ninguno, con un aviso.
+// Los próximos días sin ningún viaje, con un aviso (sin ninguno en todos, build-database.php ya no la construye).
 function coverage(array $aNetwork): void
 {
-    $Pdo = new PDO('sqlite:' . $aNetwork['db_path']);
-    $Day = Services\Calendar::todayMadrid();
-    $aEmpty = [];
-    for ($i = 0; $i < COVERAGE_DAYS; $i++) {
-        $Stmt = $Pdo->prepare('
-            SELECT COUNT(*) FROM service_journeys sj JOIN service_calendars sc ON sc.id = sj.calendar_id
-            WHERE ((sc.weekday_mask & :bit) != 0
-                OR EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = :d AND e.available = 1))
-              AND NOT EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = :d2 AND e.available = 0)
-        ');
-        $Stmt->execute(['bit' => Services\Calendar::weekdayBitFor($Day), 'd' => $Day->format('Y-m-d'), 'd2' => $Day->format('Y-m-d')]);
-        if ((int)$Stmt->fetchColumn() === 0) {
-            $aEmpty[] = $Day->format('Y-m-d');
-        }
-        $Day->modify('+1 day');
-    }
+    $aEmpty = Calendars::daysWithoutService(new PDO('sqlite:' . $aNetwork['db_path']), Services\Calendar::todayMadrid());
     if ($aEmpty !== []) {
         notice('días sin ningún viaje en las próximas dos semanas: ' . implode(', ', $aEmpty)
             . '. Si la red circula esos días, su GTFS está incompleto.');

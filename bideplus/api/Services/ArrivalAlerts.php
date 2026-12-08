@@ -242,7 +242,8 @@ class ArrivalAlerts
             if (is_string($aValues[$iIndex] ?? null)) {
                 $aAlert = json_decode($aValues[$iIndex], true);
             }
-            if (!is_array($aAlert)) {
+            // Uno de una red que ya no está en api/Networks no se puede mirar: se olvida.
+            if (!is_array($aAlert) || !Networks::exists($aAlert['network'] ?? null)) {
                 $aForget[] = $sId;
                 continue;
             }

@@ -1627,6 +1627,12 @@ html.bide body.page-menu .legal-close {
         height: 18px;
         stroke-width: 2.25;
     }
+/* Las fuentes de cada red en el aviso legal, en el inicio y en las apps: con el tamaño y el aire de sus párrafos */
+html.bide .legal-panel > .bide-sources {
+    margin: 0 0 12px;
+    font-size: calc(13.6px * var(--text-scale, 1));
+    line-height: 1.55;
+}
 
 /* ===== App instalada en el móvil ===== */
 @media (max-width: 1023px) {

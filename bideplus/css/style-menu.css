@@ -576,6 +576,7 @@ main {
             background: #EEF1EF;
         }
             .planner-place {
+                position: relative;
                 display: flex;
                 align-items: center;
                 gap: 10px;
@@ -741,11 +742,20 @@ main {
                 font-size: calc(14px * var(--text-scale, 1));
                 font-weight: 700;
             }
+            /* Por encima de lo que hay debajo del campo, como un desplegable: abrirla no estira la tarjeta */
             .planner-suggestions {
+                position: absolute;
+                top: calc(100% + 6px);
+                right: 0;
+                left: 0;
+                z-index: 30;
                 max-height: 320px;
                 margin: 0;
-                padding: 0 8px 8px;
+                padding: 8px;
                 overflow-y: auto;
+                border-radius: 16px;
+                background: #EEF1EF;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
                 list-style: none;
             }
                 .planner-suggestions li {

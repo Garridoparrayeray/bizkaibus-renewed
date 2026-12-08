@@ -127,10 +127,11 @@ function main(array $aArgv): void
         unlink($sPrevious);
         $sPrevious = null;
     }
-    if (file_exists($sOutput)) {
-        unlink($sOutput);
-    }
-    $Pdo = new PDO('sqlite:' . $sOutput);
+    // Se escribe al lado de la de destino y solo la sustituye si acaba bien: si se para a medias, la de antes sigue ahí
+    // y lo temporal se borra.
+    $sBuilding = $sOutput . '.construyendo-' . getmypid();
+    register_shutdown_function(fn() => removeFiles([$sBuilding, $sBuilding . '-journal', (string)$sPrevious]));
+    $Pdo = new PDO('sqlite:' . $sBuilding);
     $Pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $Pdo->exec('PRAGMA journal_mode = DELETE');
     $Pdo->exec('PRAGMA synchronous = OFF');
@@ -237,8 +238,31 @@ function main(array $aArgv): void
     printf("  trip_aliases:     %d\n", $aTotals['tripAliases']);
     printf("  shapes:           %d\n", $aTotals['shapes']);
 
+    // Un GTFS válido pero vacío, o sin servicio en los próximos días, no sustituye a la base de antes: esa red falla (en
+    // la noche, una opcional se queda con la de ayer) en vez de parar después todo el despliegue.
+    if (count(Calendars::daysWithoutService($Pdo, new DateTime())) === Calendars::COMING_DAYS) {
+        fwrite(STDERR, 'ERROR: ningún viaje en los próximos ' . Calendars::COMING_DAYS . " días (GTFS vacío o sin servicio). Build abortado.\n");
+        exit(1);
+    }
+
+    // Cerrada antes de moverla (en Windows no se puede mover un fichero abierto).
+    unset($InsertLine, $Pdo);
+    if (!rename($sBuilding, $sOutput)) {
+        fwrite(STDERR, "ERROR: no se ha podido poner la base nueva en $sOutput. Build abortado.\n");
+        exit(1);
+    }
     echo "\nDatabase written to: $sOutput\n";
     printf("File size: %.1f MB\n", filesize($sOutput) / 1024 / 1024);
+}
+
+// Borra los que haya (lo que deja una construcción que se para a medias).
+function removeFiles(array $aPaths): void
+{
+    foreach ($aPaths as $sPath) {
+        if (is_file($sPath)) {
+            unlink($sPath);
+        }
+    }
 }
 
 function parseArgs(array $aArgv): array

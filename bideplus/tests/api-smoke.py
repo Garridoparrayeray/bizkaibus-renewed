@@ -74,6 +74,12 @@ for name, cfg in NETS.items():
         dep = get(with_net(f'/api/stops/{sid}/departures?limit=8', s)) or {}
         if 'departures' not in dep:
             fails.append(f'{name}: departures sin campo departures ({sid})')
+        # ?limit tiene tope: uno enorme da lo mismo que el tope (40), no el día entero.
+        if st is stops[0]:
+            huge = get(with_net(f'/api/stops/{sid}/departures?limit=1000', s)) or {}
+            top = get(with_net(f'/api/stops/{sid}/departures?limit=40', s)) or {}
+            if len(huge.get('departures', [])) != len(top.get('departures', [])):
+                fails.append(f'{name}: departures con limit=1000 no se queda en el tope de 40 ({sid})')
         for line in (stop.get('lines') or [])[:2]:
             lid = enc(line['id'])
             get(with_net(f'/api/lines/{lid}', s))
