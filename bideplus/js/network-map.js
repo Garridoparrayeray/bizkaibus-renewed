@@ -128,8 +128,16 @@
 
     // ---------- carga ----------
 
-    async function loadNetwork(slug) {
-        if (state.networks[slug]) return state.networks[slug];
+    // Una sola descarga por red aunque se pulse su filtro varias veces mientras llega: con dos, la primera red quedaba
+    // dibujada en el mapa sin manera de quitarla.
+    const loads = new Map();
+    function loadNetwork(slug) {
+        if (state.networks[slug]) return Promise.resolve(state.networks[slug]);
+        if (!loads.has(slug)) loads.set(slug, fetchNetwork(slug).finally(() => loads.delete(slug)));
+        return loads.get(slug);
+    }
+
+    async function fetchNetwork(slug) {
         const response = await fetch(DATA_URL + slug + '.json');
         if (!response.ok) throw new Error('map-data ' + slug + ' ' + response.status);
         const data = await response.json();
@@ -141,7 +149,7 @@
                 }
             }
         }
-        const network = { slug, data, stopLines, lineLayers: [], stopLayer: L.layerGroup(), stopMarkers: {} };
+        const network = { slug, data, stopLines, lineLayers: [], runs: new Map(), stopLayer: L.layerGroup(), stopMarkers: {} };
         drawNetwork(network);
         state.networks[slug] = network;
         return network;
@@ -179,14 +187,32 @@
     // ---------- tramos compartidos ----------
     // Donde van juntas líneas de distinto color (el tronco del metro, Renfe y Euskotren, Bizkaibus y Bilbobus por la
     // Gran Vía), cada una va en su carril, una al lado de otra: el tramo sale bicolor, tricolor o con los que haga falta.
+    // Celdas de 12 m mirando las 8 de alrededor: muestrear cada 20 m basta para ver que dos trazados van juntos.
     const SHARE_CELL_M = 12;
-    const SHARE_STEP_M = 12;
+    const SHARE_STEP_M = 20;
     const SHARE_MIN_RUN_M = 90;
     const METERS_PER_LAT = 110540;
     const METERS_PER_LON = 111320 * Math.cos(43.2 * Math.PI / 180);
 
+    // Solo en Euskal Herria (con margen) se buscan tramos compartidos: lejos (Renfe hasta León, SNCF hasta Burdeos) cada
+    // línea va sola, y recorrer esos trazados cada 12 m dejaba el móvil parado más de 10 s al encender la red.
+    const LANES_BOX = { south: 41.8, west: -3.7, north: 43.7, east: -0.6 };
+    // Los tramos ya calculados de cada red, por juego de redes encendidas: al volver a encender o apagar no se rehacen.
+    const RUNS_CACHE_SIZE = 6;
+    // El cálculo cede el turno al navegador cada SLICE_MS: el mapa nunca se queda parado mientras se hacen los tramos.
+    const SLICE_MS = 12;
+    // «Cargando líneas…» solo si el cálculo pasa de LOADING_DELAY_MS (lo rápido no parpadea).
+    const LOADING_DELAY_MS = 250;
+
     const toMeters = (point) => [point[1] * METERS_PER_LON, point[0] * METERS_PER_LAT];
-    const cellKey = (gx, gy) => (gx + 600000) * 1000000 + gy;
+    const inLanesBox = (point) => point[0] >= LANES_BOX.south && point[0] <= LANES_BOX.north
+        && point[1] >= LANES_BOX.west && point[1] <= LANES_BOX.east;
+    // La celda como número pequeño (entero de la máquina) contado desde la esquina de LANES_BOX: con claves enormes, cada
+    // búsqueda en el índice creaba un número en memoria y era varias veces más lenta.
+    const CELL_X0 = Math.floor(LANES_BOX.west * METERS_PER_LON / SHARE_CELL_M) - 2;
+    const CELL_Y0 = Math.floor(LANES_BOX.south * METERS_PER_LAT / SHARE_CELL_M) - 2;
+    const CELL_ROW = 32768;
+    const cellKey = (gx, gy) => (gx - CELL_X0) * CELL_ROW + (gy - CELL_Y0);
 
     // La parte de un tramo de length metros que queda a distance metros de su principio (0 en un tramo de largo 0).
     function shareOf(distance, length) {
@@ -194,7 +220,28 @@
         return 0;
     }
 
-    // Recorre un trazado y llama a visit(x, y, metros desde el principio) cada step metros. Devuelve lo que mide.
+    // La parte [desde, hasta] (de 0 a 1) del tramo de a a b que cae dentro de LANES_BOX; null si no entra.
+    function boxPart(a, b) {
+        let from = 0;
+        let to = 1;
+        const limits = [[0, LANES_BOX.south, LANES_BOX.north], [1, LANES_BOX.west, LANES_BOX.east]];
+        for (const [axis, low, high] of limits) {
+            const delta = b[axis] - a[axis];
+            if (Math.abs(delta) < 1e-12) {
+                if (a[axis] < low || a[axis] > high) return null;
+                continue;
+            }
+            const t1 = (low - a[axis]) / delta;
+            const t2 = (high - a[axis]) / delta;
+            from = Math.max(from, Math.min(t1, t2));
+            to = Math.min(to, Math.max(t1, t2));
+        }
+        if (from > to) return null;
+        return [from, to];
+    }
+
+    // Recorre un trazado y llama a visit(x, y, metros desde el principio, fuera) cada step metros dentro de LANES_BOX;
+    // lo de fuera, de una vez y con fuera = true (al salir y al final de cada tramo). Devuelve lo que mide.
     function walkPath(path, step, visit) {
         let total = 0;
         let next = 0;
@@ -202,18 +249,31 @@
             const [ax, ay] = toMeters(path[i - 1]);
             const [bx, by] = toMeters(path[i]);
             const length = Math.hypot(bx - ax, by - ay);
-            while (next <= total + length) {
+            const part = boxPart(path[i - 1], path[i]);
+            if (!part) {
+                total += length;
+                visit(bx, by, total, true);
+                next = total + step;
+                continue;
+            }
+            next = Math.max(next, total + part[0] * length);
+            while (next <= total + part[1] * length) {
                 const share = shareOf(next - total, length);
-                visit(ax + (bx - ax) * share, ay + (by - ay) * share, next);
+                visit(ax + (bx - ax) * share, ay + (by - ay) * share, next, false);
                 next += step;
+            }
+            if (part[1] < 1) {
+                visit(bx, by, total + length, true);
+                next = total + length + step;
             }
             total += length;
         }
         return total;
     }
 
-    // Por qué celdas pasa cada color de las redes encendidas de un tipo; null si todas sus líneas son del mismo color.
-    function shareIndex(networks) {
+    // Por qué celdas pasa cada color de las redes encendidas de un tipo; null si todas sus líneas son del mismo color y
+    // undefined si un refresco más nuevo deja viejo este (job).
+    async function shareIndex(networks, job) {
         const colorIds = new Map();
         for (const network of networks) {
             for (const line of network.data.lines) {
@@ -226,7 +286,9 @@
             for (const line of network.data.lines) {
                 const id = colorIds.get(line.color);
                 for (const pattern of line.patterns) {
-                    walkPath(pattern.path, SHARE_STEP_M / 2, (x, y) => {
+                    if (await job.rest()) return undefined;
+                    walkPath(pattern.path, SHARE_STEP_M, (x, y, distance, outside) => {
+                        if (outside) return;
                         const key = cellKey(Math.floor(x / SHARE_CELL_M), Math.floor(y / SHARE_CELL_M));
                         const list = cells.get(key);
                         if (!list) cells.set(key, [id]);
@@ -242,21 +304,40 @@
     // de SHARE_MIN_RUN_M (un cruce) se quedan con los colores del de antes.
     function sharedRuns(path, index, ownId) {
         const runs = [];
-        const total = walkPath(path, SHARE_STEP_M, (x, y, distance) => {
-            const gx = Math.floor(x / SHARE_CELL_M);
-            const gy = Math.floor(y / SHARE_CELL_M);
-            const near = new Set([ownId]);
-            for (let i = -1; i <= 1; i++) {
-                for (let j = -1; j <= 1; j++) {
-                    for (const id of index.cells.get(cellKey(gx + i, gy + j)) || []) near.add(id);
+        const ownKey = String(ownId);
+        const near = [];
+        const total = walkPath(path, SHARE_STEP_M, (x, y, distance, outside) => {
+            // Casi siempre la línea va sola: entonces ni conjuntos ni textos nuevos, solo comparar con el tramo de antes.
+            near.length = 0;
+            if (!outside) {
+                const gx = Math.floor(x / SHARE_CELL_M);
+                const gy = Math.floor(y / SHARE_CELL_M);
+                for (let i = -1; i <= 1; i++) {
+                    for (let j = -1; j <= 1; j++) {
+                        const list = index.cells.get(cellKey(gx + i, gy + j));
+                        if (!list) continue;
+                        for (const id of list) {
+                            if (id !== ownId && !near.includes(id)) near.push(id);
+                        }
+                    }
                 }
             }
-            const ids = [...near].sort((a, b) => a - b);
-            const key = ids.join(',');
+            let key = ownKey;
+            if (near.length) {
+                near.push(ownId);
+                near.sort((a, b) => a - b);
+                key = near.join(',');
+            }
             const last = runs[runs.length - 1];
-            if (last && last.key === key) last.to = distance;
-            else if (last) runs.push({ from: last.to, to: distance, key, ids });
-            else runs.push({ from: 0, to: distance, key, ids });
+            if (last && last.key === key) {
+                last.to = distance;
+                return;
+            }
+            let ids = [ownId];
+            if (near.length) ids = near.slice();
+            let from = 0;
+            if (last) from = last.to;
+            runs.push({ from, to: distance, key, ids });
         });
         const merged = [];
         for (const run of runs) {
@@ -350,87 +431,172 @@
         });
     }
 
+    // Los trozos de los recorridos de una red con las redes encendidas de su tipo (key): [{ line, latlngs, lanes, lane }],
+    // o null si un refresco más nuevo deja viejo este (job). El índice de celdas (indexFor) solo se hace si alguna red
+    // no tiene ya sus trozos para ese juego de redes.
+    async function runsOf(network, key, indexFor, job) {
+        const cached = network.runs.get(key);
+        if (cached) return cached;
+        const index = await indexFor();
+        if (index === undefined) return null;
+        const runs = [];
+        for (const line of network.data.lines) {
+            for (const pattern of line.patterns) {
+                if (await job.rest()) return null;
+                if (!index) {
+                    runs.push({ line, latlngs: pattern.path, lanes: 1, lane: 0 });
+                    continue;
+                }
+                const ownId = index.colorIds.get(line.color);
+                for (const run of sharedRuns(pattern.path, index, ownId)) {
+                    const latlngs = slicePath(pattern.path, run.from, run.to);
+                    if (latlngs.length > 1) runs.push({ line, latlngs, lanes: run.ids.length, lane: run.ids.indexOf(ownId) });
+                }
+            }
+        }
+        network.runs.set(key, runs);
+        if (network.runs.size > RUNS_CACHE_SIZE) network.runs.delete(network.runs.keys().next().value);
+        return runs;
+    }
+
     // Las capas de las líneas de una red: un trozo por tramo, cada uno en su carril si el tramo es compartido.
-    function buildLines(network, index) {
+    function buildLines(network, runs) {
         const bus = isBus(network.slug);
         const style = lineStyle(bus);
         const layers = [];
-        for (const line of network.data.lines) {
-            let ownId = 0;
-            if (index) ownId = index.colorIds.get(line.color);
-            for (const pattern of line.patterns) {
-                let runs = [{ ids: [ownId], latlngs: pattern.path }];
-                if (index) {
-                    runs = sharedRuns(pattern.path, index, ownId)
-                        .map((run) => ({ ids: run.ids, latlngs: slicePath(pattern.path, run.from, run.to) }))
-                        .filter((run) => run.latlngs.length > 1);
-                }
-                for (const run of runs) {
-                    const lanes = run.ids.length;
-                    const lane = run.ids.indexOf(ownId);
-                    let offset = 0;
-                    if (lanes > 1) offset = (lane - (lanes - 1) / 2) * style.weight * sideOf(run.latlngs);
-                    // Tren, metro y tranvía con un borde blanco debajo de todo el tramo (lo pone el primer carril).
-                    if (!bus && lane === 0) {
-                        const casing = new OffsetLine(run.latlngs, {
-                            renderer: state.renderer, color: '#ffffff', weight: lanes * style.weight + 3, opacity: 0.9,
-                            lineCap: 'round', lineJoin: 'round', interactive: false,
-                        });
-                        Object.assign(casing, { __casing: true, __bus: bus, __line: line });
-                        layers.push(casing);
-                    }
-                    // En un tramo compartido los extremos van rectos: redondos, cada carril pisaría al de al lado.
-                    let lineCap = 'round';
-                    if (lanes > 1) lineCap = 'butt';
-                    const polyline = new OffsetLine(run.latlngs, {
-                        renderer: state.renderer, color: line.color, weight: style.weight, opacity: style.opacity,
-                        lineCap, lineJoin: 'round', offset,
-                    });
-                    polyline.bindTooltip(asText(`${line.code} · ${line.name}`), { sticky: true, direction: 'top' });
-                    polyline.on('click', () => selectLine(network.slug, line));
-                    Object.assign(polyline, { __line: line, __bus: bus });
-                    layers.push(polyline);
-                }
+        for (const run of runs) {
+            const line = run.line;
+            const lanes = run.lanes;
+            const lane = run.lane;
+            let offset = 0;
+            if (lanes > 1) offset = (lane - (lanes - 1) / 2) * style.weight * sideOf(run.latlngs);
+            // Tren, metro y tranvía con un borde blanco debajo de todo el tramo (lo pone el primer carril).
+            if (!bus && lane === 0) {
+                const casing = new OffsetLine(run.latlngs, {
+                    renderer: state.renderer, color: '#ffffff', weight: lanes * style.weight + 3, opacity: 0.9,
+                    lineCap: 'round', lineJoin: 'round', interactive: false,
+                });
+                Object.assign(casing, { __casing: true, __bus: bus, __line: line });
+                layers.push(casing);
             }
+            // En un tramo compartido los extremos van rectos: redondos, cada carril pisaría al de al lado.
+            let lineCap = 'round';
+            if (lanes > 1) lineCap = 'butt';
+            const polyline = new OffsetLine(run.latlngs, {
+                renderer: state.renderer, color: line.color, weight: style.weight, opacity: style.opacity,
+                lineCap, lineJoin: 'round', offset,
+            });
+            polyline.bindTooltip(asText(`${line.code} · ${line.name}`), { sticky: true, direction: 'top' });
+            polyline.on('click', () => selectLine(network.slug, line));
+            Object.assign(polyline, { __line: line, __bus: bus });
+            layers.push(polyline);
         }
         return layers;
     }
 
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const refreshTurn = new Map([[true, 0], [false, 0]]);
+    const busy = { count: 0, timer: 0 };
+
+    // Un refresco de un tipo de líneas: rest() cede el turno al navegador si toca y dice si otro más nuevo lo ha dejado
+    // viejo (se pulsó otro filtro mientras se calculaba).
+    function refreshJob(bus) {
+        const turn = refreshTurn.get(bus) + 1;
+        refreshTurn.set(bus, turn);
+        const clock = { until: performance.now() + SLICE_MS };
+        return {
+            async rest() {
+                if (performance.now() >= clock.until) {
+                    await pause();
+                    clock.until = performance.now() + SLICE_MS;
+                }
+                return refreshTurn.get(bus) !== turn;
+            },
+        };
+    }
+
+    function setBusy(delta) {
+        const loading = document.getElementById('map-loading');
+        busy.count += delta;
+        clearTimeout(busy.timer);
+        if (busy.count > 0) {
+            busy.timer = setTimeout(() => {
+                loading.hidden = false;
+            }, LOADING_DELAY_MS);
+            return;
+        }
+        loading.hidden = true;
+    }
+
     // Rehace las líneas de un tipo (tren o autobús) con las redes encendidas y vuelve a apilar: autobuses, trenes,
-    // paradas y la línea elegida, por ese orden.
-    function refreshLines(bus) {
+    // paradas y la línea elegida, por ese orden. Mientras calcula se ven las de antes; false si otro lo dejó viejo.
+    async function refreshLines(bus) {
+        const job = refreshJob(bus);
         const loaded = Object.values(state.networks).filter((network) => isBus(network.slug) === bus);
         const visible = loaded.filter((network) => state.visible.has(network.slug));
-        const index = shareIndex(visible);
+        const key = visible.map((network) => network.slug).sort().join(',');
+        const built = { index: null };
+        const indexFor = () => {
+            if (!built.index) built.index = shareIndex(visible, job);
+            return built.index;
+        };
+        const runsBySlug = new Map();
+        for (const network of visible) {
+            const runs = await runsOf(network, key, indexFor, job);
+            if (!runs) return false;
+            runsBySlug.set(network.slug, runs);
+        }
         for (const network of loaded) {
             for (const layer of network.lineLayers) state.map.removeLayer(layer);
             network.lineLayers = [];
-            if (state.visible.has(network.slug)) network.lineLayers = buildLines(network, index);
+            if (runsBySlug.has(network.slug)) network.lineLayers = buildLines(network, runsBySlug.get(network.slug));
         }
         restack();
         refreshStations();
+        return true;
+    }
+
+    // Los toques seguidos en los filtros se juntan: las líneas de cada tipo se rehacen una vez, en el siguiente fotograma.
+    const pendingRefresh = new Set();
+    async function flushRefresh() {
+        const types = [...pendingRefresh];
+        pendingRefresh.clear();
+        setBusy(1);
+        try {
+            const done = await Promise.all(types.map(refreshLines));
+            if (done.some(Boolean)) highlightSelection();
+        } finally {
+            setBusy(-1);
+        }
+    }
+    function scheduleRefresh(bus) {
+        if (!pendingRefresh.size) requestAnimationFrame(flushRefresh);
+        pendingRefresh.add(bus);
+    }
+
+    // Lo que ya está en el mapa solo se pasa delante (en el lienzo es reordenar, sin volver a proyectar): quitarlo y
+    // ponerlo de nuevo recalculaba todas las líneas y paradas encendidas en cada filtro.
+    function toFront(layer) {
+        if (state.map.hasLayer(layer)) layer.bringToFront();
+        else layer.addTo(state.map);
     }
 
     function restack() {
         const visible = Object.values(state.networks).filter((network) => state.visible.has(network.slug));
         for (const bus of [true, false]) {
             const layers = visible.filter((network) => isBus(network.slug) === bus).flatMap((network) => network.lineLayers);
-            for (const layer of [...layers.filter((l) => l.__casing), ...layers.filter((l) => !l.__casing)]) {
-                state.map.removeLayer(layer);
-                layer.addTo(state.map);
-            }
+            for (const layer of [...layers.filter((l) => l.__casing), ...layers.filter((l) => !l.__casing)]) toFront(layer);
         }
-        for (const network of Object.values(state.networks)) state.map.removeLayer(network.stopLayer);
         updateStopLayers();
-        if (state.selectionLayer) {
-            state.map.removeLayer(state.selectionLayer);
-            state.selectionLayer.addTo(state.map);
+        for (const network of visible) {
+            if (state.map.hasLayer(network.stopLayer)) network.stopLayer.eachLayer((marker) => marker.bringToFront());
         }
+        if (state.selectionLayer) state.selectionLayer.eachLayer((layer) => layer.bringToFront());
     }
 
     function showNetwork(slug) {
         if (!state.networks[slug]) return;
-        refreshLines(isBus(slug));
+        scheduleRefresh(isBus(slug));
     }
 
     function updateStopLayers() {
@@ -1093,11 +1259,13 @@
     function buildPresets() {
         const presets = document.getElementById('map-presets');
         presets.replaceChildren();
-        const allRail = el('button', 'map-preset', t('map.allRail'));
-        allRail.type = 'button';
-        allRail.id = 'map-all-rail';
-        allRail.addEventListener('click', showAllRail);
-        presets.appendChild(allRail);
+        for (const [group, key] of [['rail', 'map.allRail'], ['bus', 'map.allBus']]) {
+            const button = el('button', 'map-preset', t(key));
+            button.type = 'button';
+            button.id = 'map-all-' + group;
+            button.addEventListener('click', () => showAllOf(group));
+            presets.appendChild(button);
+        }
         const clearBtn = el('button', 'map-preset', t('map.clearAll'));
         clearBtn.id = 'map-clear-all';
         clearBtn.type = 'button';
@@ -1106,9 +1274,10 @@
         presets.appendChild(clearBtn);
     }
 
-    async function showAllRail() {
-        const rail = state.index.filter((info) => groupOf(info) === 'rail' && !state.visible.has(info.slug));
-        await Promise.all(rail.map((info) => toggleNetwork(info.slug, true)));
+    // Todas las redes de un grupo de una vez: se cargan a la vez y las líneas se dibujan juntas al acabar.
+    async function showAllOf(group) {
+        const infos = state.index.filter((info) => groupOf(info) === group && !state.visible.has(info.slug));
+        await Promise.all(infos.map((info) => toggleNetwork(info.slug, true)));
     }
 
     // Pestañas de la hoja en el móvil; en el ordenador se ven todos los grupos seguidos.
@@ -1359,6 +1528,10 @@
 
     // Para las pruebas de interfaz: abrir una línea o una parada sin tener que acertar con el ratón en el lienzo.
     window.BideMap = {
+        // Si aún se están calculando y dibujando líneas (los filtros recién pulsados).
+        drawing: () => busy.count > 0 || pendingRefresh.size > 0,
+        // Cuántos trozos de línea de una red hay dibujados.
+        drawnLines: (slug) => (state.networks[slug] || { lineLayers: [] }).lineLayers.length,
         selectLine: async (slug, lineId) => {
             if (!state.visible.has(slug)) {
                 await toggleNetwork(slug, true);
