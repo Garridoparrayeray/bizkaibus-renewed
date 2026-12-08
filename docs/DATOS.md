@@ -324,14 +324,24 @@ sustituye el flujo que las crea.
       "db": "<db>",
       "file": "<db>-<8 primeros caracteres de la huella>.sqlite.gz",
       "bytes": <tamaño de la base sin comprimir>,
-      "sha256": "<huella SHA-256 de la base sin comprimir>"
+      "sha256": "<huella SHA-256 de la base sin comprimir>",
+      "lines": <líneas con algún viaje>,
+      "stops": <paradas por las que pasa algún viaje>
     }
+  },
+  "totals": {
+    "date": "<día (UTC) en que se hizo, AAAA-MM-DD>",
+    "networks": <redes publicadas>,
+    "lines": <suma de lines>,
+    "stops": <suma de stops>
   }
 }
 ```
 
 - `rebuilt` es la hora de la última reconstrucción **completa y sin fallos**. Solo cambia en esas.
 - `commit` es el commit desplegado.
+- `totals` son las cifras que enseña Plusa en su página de transparencia: las lee cada mañana de la release, así que
+  una red nueva entra sola en cuanto se publica.
 - Cada fichero lleva su huella en el nombre, así que una base igual no se vuelve a subir, y quien lee el `bases.json`
   de ayer sigue encontrando sus ficheros mientras se sube el nuevo.
 
