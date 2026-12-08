@@ -165,7 +165,25 @@ $Expect('sin datos en vivo la ETA es el horario', matcher($aLive, $iGps)->etaFor
 /* ------------------------------------------------------------------ */
 $Section('Bizkaibus: fuente de los buses en directo');
 $aBusConfig = \Core\Networks::get('bus');
-$Expect('los buses en directo salen solo del feed GPS SIRI de Open Data Bizkaia (posicion y hora del dato), sin el feed de trip-updates', str_starts_with($aBusConfig['siri']['vehicle_monitoring_url'], 'https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions') && !isset($aBusConfig['siri']['vehicle_monitoring_fallback_url']));
+$Expect('los buses en directo salen del feed GPS SIRI del CTB (posicion y hora del dato), sin el feed de trip-updates', str_starts_with($aBusConfig['siri']['vehicle_monitoring_url'], 'https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions'));
+$Expect('su reserva es la copia del mismo feed GPS en Moveuskadi, no el de trip-updates del CTB (daba «En hora» a todos)', ($aBusConfig['siri']['vehicle_monitoring_fallback_url'] ?? '') === 'https://opendata.euskadi.eus/transport/moveuskadi/bizkaibus/siri_bizkaibus_vehicle_monitoring.xml');
+// Si el del CTB no responde, los buses salen de la reserva (aquí, un fichero con un bus).
+$sFallbackXml = sys_get_temp_dir() . '/bideplus_vm_reserva_' . getmypid() . '.xml';
+file_put_contents($sFallbackXml, '<?xml version="1.0"?><Siri xmlns="http://www.siri.org.uk/siri"><ServiceDelivery><VehicleMonitoringDelivery>'
+    . '<VehicleActivity><RecordedAtTime>' . DATE_WEEKDAY . 'T17:39:41+01:00</RecordedAtTime><MonitoredVehicleJourney>'
+    . '<VehicleLocation><Longitude>-2.963542</Longitude><Latitude>43.282227</Latitude></VehicleLocation>'
+    . '<LocationRecordedAtTime>' . DATE_WEEKDAY . 'T17:39:41+01:00</LocationRecordedAtTime>'
+    . '<VehicleJourneyRef>trp_A3411_804_OP9FIN_61200_O9FI3411_341103_12</VehicleJourneyRef><VehicleRef>1102</VehicleRef>'
+    . '<MonitoredCall><StopPointRef>162</StopPointRef><VisitNumber>26</VisitNumber></MonitoredCall></MonitoredVehicleJourney></VehicleActivity>'
+    . '</VehicleMonitoringDelivery></ServiceDelivery></Siri>');
+$aFallbackNetwork = ['network' => 'prueba_reserva_' . getmypid(), 'siri' => ['vehicle_monitoring_url' => 'http://127.0.0.1:1/caido.xml',
+    'vehicle_monitoring_fallback_url' => 'file://' . $sFallbackXml, 'http_timeout_seconds' => 2, 'cache_ttl_seconds' => 25]];
+$aFromFallback = (new SiriVehicleMonitoringClient($aFallbackNetwork))->fetchActiveTrips();
+$Expect('con el del CTB caído, el bus sale de la reserva', count($aFromFallback) === 1, json_encode(array_keys($aFromFallback)));
+foreach ([$sFallbackXml, sys_get_temp_dir() . '/bizkaibusplus_siri_vm_' . $aFallbackNetwork['network'] . '.json',
+    sys_get_temp_dir() . '/bideplus_feed_memory_' . $aFallbackNetwork['network'] . '.json'] as $sFallbackFile) {
+    @unlink($sFallbackFile);
+}
 
 $Section('Lurraldebus: lectura del feed en directo');
 $sLurSiri = '<?xml version="1.0"?><Siri xmlns="http://www.siri.org.uk/siri"><ServiceDelivery><VehicleMonitoringDelivery>'
