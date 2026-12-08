@@ -429,6 +429,12 @@ Las tres redes con motor (`bus`, `lurraldebus`, `bilbobus`) usan `Engine\<Motor>
 la ficha tiene `engine`, su `live` incluye `vehicle-monitoring` y la clase existe (`Core\Live`). Las demás usan el
 emparejador de su `gtfs_rt.matching`; sin directo, `ScheduleOnlyMatcher`.
 
+Renfe (`renfe`) tiene también `engine`, pero es un motor de horas por viaje: va por `TripDelayMatcher` como las demás
+GTFS-Realtime y, a los trenes que solo traen un retraso, `Core\Live::engineTimes` les da las horas de
+`Engine\Renfe\Live::times`, desde el último paso real del tren por una estación (los apunta el cron, abajo). Sin
+almacén, sin pasos o sin `segment-drifts.json`, siguen con el retraso de Renfe. Cómo se mide y por qué, en
+`engine/renfe/README.md` del repositorio privado.
+
 ### `/api/live/record`: la llamada del cron
 
 Un servicio de cron externo llama cada minuto a `https://www.bideplus.eus/api/live/record` con la clave de la
@@ -440,7 +446,8 @@ servicio puede lanzar también flujos de GitHub con `repository_dispatch` ([FLUJ
 1. Sin `BIDE_CRON_SECRET` en el servidor, o con una clave que no coincide, contesta `404` (a propósito, para no dar
    pistas). La clave vale como `?key=<clave>` o como `Authorization: Bearer <clave>` y se compara con `hash_equals`.
 2. Sin almacén configurado, `503` con `store not configured`.
-3. `Live::recordAll()`: graba los pasos de todas las redes con motor.
+3. `Live::recordAll()`: graba los pasos de todas las redes con motor (en Renfe, las estaciones en las que ve parado
+   cada tren: `bide:renfe:pasos:<día>`, un hash que caduca a las 36 h).
 4. `CronHeartbeat::beat()`: el latido.
 5. `ArrivalAlerts`, `IncidentAlerts`, `UpdateAlerts` y `NoticeAlerts`, cada una protegida (`safely`): si una falla,
    las demás siguen.
@@ -541,7 +548,7 @@ monitores. Una red sin directo contesta `404` con `{error: 'This network has no 
 | `clockShifted` | viajes cuyo reloj del feed se corrigió (`FeedClock`, la hora local de Álavabus) | — |
 | `copiesSchedule`, `contradictsVehicles` | el feed copia el horario, o sus horas contradicen al GPS (`FeedTrust`) | `false` |
 | `live`, `cancelled` | viajes con directo y cancelados | — |
-| `compared`, `offOperator` | llegadas comparadas con la hora del operador y las que se apartan 2 min o más | `offOperator` ≤ 15 % de `compared` (si `compared` ≥ 10) |
+| `compared`, `offOperator` | llegadas comparadas con la hora del operador y las que se apartan 2 min o más; no cuentan las horas del motor de Renfe | `offOperator` ≤ 15 % de `compared` (si `compared` ≥ 10) |
 | `delayMinutes` | `{median, p95, min, max}` | mediana ≤ 30, p95 ≤ 60 (si `live` ≥ 5) |
 | `trainSource`, `trains` | solo con `PlatformMatcher`: `trip-updates` o `siri-arrivals`, y trenes | `siri-arrivals` da aviso |
 | `error`, `scheduled`, `oftenEmpty`, `operatorDelays`, `reducedService`, `publishedUntil`, `cronSeconds`, `cronEverySeconds`, `ms` | como en las redes con motor | — |
