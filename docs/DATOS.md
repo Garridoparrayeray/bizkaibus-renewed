@@ -21,7 +21,7 @@ aprende del directo vive en releases de GitHub y en el repositorio privado del m
 | Bases de horarios | Un SQLite por red | `bideplus/data/<db>.sqlite` en el despliegue; comprimidas en la release «bases» | «Rebuild schedule data», cada noche | No, salvo `data/villavesas.sqlite` |
 | Planificador | Paquetes de horarios, tablas de andar, lugares | `bideplus/planificador/` y `bideplus/docs/` en el despliegue; release «planificador» | «Rebuild schedule data» | No |
 | Mapa de la red | Líneas, recorridos y paradas para `/mapa` | `bideplus/map-data/<red>.json` | `scripts/build-network-map.php`, en cada despliegue | No |
-| Mapa base | Teselas vectoriales de Bizkaia | `bideplus/map-data/bizkaia.pmtiles` | `.github/scripts/mapa-base.sh`, caché semanal | No |
+| Mapa base | Teselas vectoriales de Euskal Herria | `bideplus/map-data/euskal-herria.pmtiles` | `.github/scripts/mapa-base.sh`, caché semanal | No |
 | Horarios sin conexión | El horario de cada red para el móvil | `bideplus/offline-data/<red>.json` | `scripts/build-offline-data.php`, en cada despliegue | No |
 | Sitemaps | Índice y uno por red | `bideplus/sitemap-index.xml`, `bideplus/sitemaps/*.xml` | `scripts/build-sitemap.php`; commit tras desplegar | Sí |
 | Estado de los sitemaps | Huella y fecha de cada URL | `bideplus/scripts/sitemap-lastmod.json` | Igual | Sí |
@@ -122,7 +122,7 @@ muestra la app (`trip-updates`, `vehicle-positions` o `vehicle-monitoring`).
 
 | slug | Directo | Avisos |
 |---|---|---|
-| `bus` | SIRI VM `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions.xml` | SIRI SX de Moveuskadi (`…/moveuskadi/bizkaibus/siri_bizkaibus_situation_exchange.xml`); respaldo `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-service-alerts.xml` |
+| `bus` | SIRI VM `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-vehicle-positions.xml`; si no responde, su copia en Moveuskadi (`…/moveuskadi/bizkaibus/siri_bizkaibus_vehicle_monitoring.xml`) | SIRI SX de Moveuskadi (`…/moveuskadi/bizkaibus/siri_bizkaibus_situation_exchange.xml`); respaldo `https://ctb-siri.s3.eu-south-2.amazonaws.com/bizkaibus-service-alerts.xml` |
 | `metro` | `https://ctb-gtfs-rt.s3.eu-south-2.amazonaws.com/metro-bilbao-trip-updates.pb` y `…/metro-bilbao-vehicle-positions.pb`; respaldo SIRI VM de Moveuskadi | SIRI SX de Moveuskadi y `https://cms.metrobilbao.eus/es/get/open_data/json/avisos/es` |
 | `euskotren`, `tranvia-bilbao`, `tranvia-vitoria` | `…/moveuskadi/euskotren/gtfsrt_euskotren_trip_updates.pb` | `…/moveuskadi/euskotren/siri_euskotren_situation_exchange.xml` |
 | `renfe` | `https://gtfsrt.renfe.com/trip_updates.pb` y `vehicle_positions.pb` | `https://gtfsrt.renfe.com/alerts.json` |
@@ -180,7 +180,7 @@ script usa las clases de `bideplus/scripts/build/` (no es un script de shell): `
 | `scripts/build-sitemap.php` | Bases y `scripts/sitemap-lastmod.json` | `sitemap-index.xml`, `sitemaps/<red>.xml`, `sitemaps/bide.xml` | Cada noche, con `--save-state` |
 | `scripts/build-planner.php` | Bases, motor y mapas de OSM | `planificador/` y `docs/` | Cada noche (ver 4) |
 | `scripts/published-schedule.php` | Bases | Tabla de caducidad; sale con 1 si hay error | Al final de cada noche |
-| `.github/scripts/mapa-base.sh` | Mapas de OSM y mar | `map-data/bizkaia.pmtiles` | Cada noche si no está en la caché semanal (ver 9) |
+| `.github/scripts/mapa-base.sh` | Mapas de OSM y mar | `map-data/euskal-herria.pmtiles` | Cada noche si no está en la caché semanal (ver 9) |
 
 Los que salen solo de las fichas (no de las bases): `build-networks-js.php` (`js/networks.js`),
 `build-networks-css.php` (`css/style-networks.css`), `build-404.php` (`404.html`, `404-eu.html`, `404-en.html`,
@@ -771,19 +771,24 @@ casa cuando no llega a R2 ([FLUJOS.md](FLUJOS.md), sección 4.6). Cómo lo recog
 
 ### 9.1 El mapa base
 
-`bideplus/map-data/bizkaia.pmtiles` es el fondo del mapa del viaje (`bideplus/js/route/basemap.js`, con
-`lib/protomaps-leaflet`). Fuera de su recuadro, o si no carga, el mapa usa las teselas de OpenStreetMap. El mapa de la
-red (`/mapa`) y el de cada línea usan siempre las teselas de OpenStreetMap.
+`bideplus/map-data/euskal-herria.pmtiles` es el fondo del mapa del viaje y del mapa de la red (`/mapa`), con
+`bideplus/js/route/basemap.js` y `lib/protomaps-leaflet`:
+
+- En el viaje, si el viaje no cabe entero en su recuadro, o si no carga, el mapa usa las teselas de OpenStreetMap.
+- En `/mapa`, las teselas de OpenStreetMap y, si dejan de llegar (4 fallidas y más fallidas que cargadas), el mapa
+  base. No va siempre: el mapa base lo dibuja el móvil, y al acercar y arrastrar costaba unas diez veces más.
+
+El mapa de cada línea usa siempre las teselas de OpenStreetMap.
 
 Lo hace `.github/scripts/mapa-base.sh`:
 
-- Recuadro `-3.52,42.92,-2.34,43.51` (Bizkaia con unos 5 km de margen), zoom 8 a 15.
+- Recuadro `-3.52,41.86,-0.65,43.60` (Euskadi, Nafarroa e Iparralde con unos 5 km de margen), zoom 6 a 15.
 - Capas: agua, usos del suelo, ríos, edificios, carreteras, tren y lugares.
 - Necesita `osmium-tool`, `gdal-bin` y `tippecanoe`. El mar sale de `water-polygons-split-4326.zip` (osmdata), en la
   variable `MAR_ZIP`.
 
 ```bash
-.github/scripts/mapa-base.sh salida.pmtiles mar.geojson euskadi-latest.osm.pbf
+.github/scripts/mapa-base.sh salida.pmtiles mar.geojson euskadi-latest.osm.pbf comunidad_foral_de_navarra-latest.osm.pbf …
 ```
 
 Esa orden va desde la raíz del repositorio. No baja los mapas: necesita los `.osm.pbf` ya bajados.
@@ -791,10 +796,11 @@ Esa orden va desde la raíz del repositorio. No baja los mapas: necesita los `.o
 En la noche:
 
 - Los mapas salen de `OSM_ORIGEN` (`https://download.openstreetmap.fr/extracts/europe`), los de `MAPAS_FONDO`
-  (euskadi, cantabria, burgos).
+  (euskadi, navarra, pyrenees_atlantiques y, por las esquinas del recuadro, cantabria, burgos, soria, la_rioja, landes,
+  zaragoza y huesca).
 - El mapa base se guarda en la caché de Actions una semana; el mar recortado, un año («El mar (osmdata, 900 MB) se
   recorta una vez al año»).
-- Si falla, no para nada: «Sin mapa base: el mapa del viaje usa las teselas de OSM».
+- Si falla, no para nada: «Sin mapa base: el mapa del viaje y el de la red usan las teselas de OSM».
 
 Los mapas de OSM también dan al planificador las tablas de andar, los lugares y las calles del mapa
 (`MAPAS_OSM`: euskadi, navarra, pyrenees_atlantiques; `MAPAS_ALREDEDOR`: cantabria, la_rioja, burgos, landes, que

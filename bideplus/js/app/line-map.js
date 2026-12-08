@@ -35,7 +35,7 @@ function ensureLineMap() {
     // attributionControl activo a propósito: la licencia ODbL de OpenStreetMap
     // exige que la atribución sea visible, no solo estar puesta en el string.
     mapState.map = L.map('line-map', { zoomControl: false });
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
     }).addTo(mapState.map);
