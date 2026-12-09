@@ -9,6 +9,8 @@ return [
     'alternate_names' => ['Bideplus', 'Bide Plus'],
     // El verde de Bide+: sale como --bide-green en css/style-networks.css y lo usan todas las hojas de estilos.
     'brand_color' => '#01573C',
+    // Y su verde claro (--bide-green-light): el de la ciudad y el «+» en la pantalla de carga de Bizkaibus+.
+    'brand_color_light' => '#9CCD64',
     'locale' => 'es_ES',
     // La red que se abre en «/» y cuyas direcciones no llevan ?red= (una de api/Networks).
     'default_network' => 'bus',

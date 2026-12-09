@@ -69,7 +69,7 @@
             tile.classList.add('is-launching');
             setTimeout(function () {
                 window.location.href = tile.href;
-                if (window.bideSplash) window.bideSplash.arm();
+                if (window.bideSplash) window.bideSplash.arm(tile.href);
             }, LAUNCH_MS);
         });
     });

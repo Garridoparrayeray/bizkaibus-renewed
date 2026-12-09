@@ -12,6 +12,7 @@ class Networks
 
     private static array|null $aAll = null;
     private static string|null $sDefault = null;
+    private static array|null $aLocalConfig = null;
 
     // La red por defecto (default_network en api/Config/site.php): se abre en «/» y sus direcciones no llevan ?red=.
     // Si esa red no existe, la primera.
@@ -54,8 +55,44 @@ class Networks
     // «Tus redes» por defecto (las del inicio y las del planificador mientras no se han elegido).
     public static function defaultFavorites(): array
     {
-        $aMain = array_filter(self::all(), fn($aNetwork) => ($aNetwork['scope'] ?? 'main') !== 'local');
+        $aMain = array_filter(self::all(), fn($aNetwork) => !self::isLocal($aNetwork));
         return array_slice(array_keys($aMain), 0, self::DEFAULT_FAVORITES);
+    }
+
+    // Una red local (los autobuses urbanos de un pueblo): la que lleva su comarca en la clave local.
+    public static function isLocal(array $aNetwork): bool
+    {
+        return isset($aNetwork['local']);
+    }
+
+    // api/Config/local-packs.php: territories y packs, todos, tengan redes o no.
+    public static function localConfig(): array
+    {
+        self::$aLocalConfig ??= require __DIR__ . '/../Config/local-packs.php';
+        return self::$aLocalConfig;
+    }
+
+    // Las comarcas con alguna red, en el orden de la configuración, cada una con sus redes (sus slugs) en el orden del
+    // registro. Una red con una comarca que no existe no sale (tests/code-quality.php lo avisa).
+    public static function localPacks(): array
+    {
+        $aPacks = self::localConfig()['packs'];
+        foreach ($aPacks as $sId => $aPack) {
+            $aPacks[$sId]['networks'] = [];
+        }
+        foreach (array_filter(self::all(), [self::class, 'isLocal']) as $sSlug => $aNetwork) {
+            if (isset($aPacks[$aNetwork['local']['pack']])) {
+                $aPacks[$aNetwork['local']['pack']]['networks'][] = $sSlug;
+            }
+        }
+        return array_filter($aPacks, fn($aPack) => $aPack['networks'] !== []);
+    }
+
+    // Los territorios de esas comarcas, en el orden de la configuración.
+    public static function localTerritories(): array
+    {
+        $aUsed = array_column(self::localPacks(), 'territory');
+        return array_filter(self::localConfig()['territories'], fn($sId) => in_array($sId, $aUsed, true), ARRAY_FILTER_USE_KEY);
     }
 
     public static function exists(string|null $sSlug): bool
@@ -162,17 +199,6 @@ class Networks
             return isset($aNetwork['reduced_service']['live']);
         }
         return true;
-    }
-
-    // El logo con su «+» de la pantalla de carga de una red (icons-<red>/splash.svg), o null: sin él, la pantalla lleva
-    // el logo y el nombre de la cabecera de la app.
-    public static function splashLogoPath(array $aNetwork): string|null
-    {
-        $sPath = __DIR__ . '/../../' . $aNetwork['brand']['icons'] . '/splash.svg';
-        if (is_file($sPath)) {
-            return $sPath;
-        }
-        return null;
     }
 
     // Las marcas de las redes para los buscadores (la del mapa o el nombre sin el «+»), separadas por comas.

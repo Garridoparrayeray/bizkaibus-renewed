@@ -35,6 +35,7 @@ class Journeys
         $iSkippedUnknownTrip = 0;
         $iSkippedUnknownRoute = 0;
         $iSkippedDuplicateTrip = 0;
+        $iSkippedShortTrip = 0;
 
         foreach (Gtfs::streamStopTimesByTrip($Zip, $aKnownStops) as $sTripId => $aBuffer) {
             if (isset($aSeenTripIds[$sTripId])) {
@@ -53,6 +54,11 @@ class Journeys
             }
             if (!isset($aRoutes[$aTrip['routeId']])) {
                 $iSkippedUnknownRoute++;
+                continue;
+            }
+            // Un viaje de una sola parada no lleva a ningún sitio: es una errata del GTFS.
+            if (count($aBuffer) < 2) {
+                $iSkippedShortTrip++;
                 continue;
             }
 
@@ -365,6 +371,9 @@ class Journeys
         }
         if ($iSkippedUnknownRoute > 0) {
             fwrite(STDERR, "  WARNING: $iSkippedUnknownRoute stop_times groups skipped (route_id not found in routes.txt)\n");
+        }
+        if ($iSkippedShortTrip > 0) {
+            fwrite(STDERR, "  WARNING: $iSkippedShortTrip trips with a single stop skipped\n");
         }
         if ($iSkippedDuplicateTrip > 0) {
             fwrite(STDERR, "  WARNING: $iSkippedDuplicateTrip duplicate/non-contiguous trip_id groups skipped\n");
