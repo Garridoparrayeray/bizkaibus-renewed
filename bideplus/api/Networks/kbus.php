@@ -19,9 +19,6 @@ return [
         'logomark' => '<img src="/icons-kbus/glyph.png" alt="Kbus+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-kbus/icon-192.png" alt="Kbus+" aria-hidden="true">',
         'tile_color' => '#189743',
-        // En la esquina de su tarjeta, el símbolo sin fondo (glyph.png, en blanco): el fondo de su icono no es el de
-        // la tarjeta y dejaba una mancha.
-        'tile_mark' => 'glyph',
         'swatch_color' => '#189743',
         'palette' => [
             'bg' => '#eef2f0',

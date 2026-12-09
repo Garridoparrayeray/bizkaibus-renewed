@@ -4,7 +4,6 @@
     "bus": {
         "kind": "bus",
         "icons": "icons-pro",
-        "tileMark": null,
         "themeColor": "#01573C",
         "title": [
             "BizkaiBus",
@@ -97,7 +96,6 @@
     "metro": {
         "kind": "metro",
         "icons": "icons-metro",
-        "tileMark": null,
         "themeColor": "#C8102E",
         "title": [
             "METRO",
@@ -175,7 +173,6 @@
     "euskotren": {
         "kind": "train",
         "icons": "icons-euskotren",
-        "tileMark": null,
         "themeColor": "#003F8C",
         "title": [
             "EUSKOTREN",
@@ -253,7 +250,6 @@
     "renfe": {
         "kind": "train",
         "icons": "icons-renfe",
-        "tileMark": null,
         "themeColor": "#74349A",
         "title": [
             "RENFE",
@@ -332,7 +328,6 @@
     "lurraldebus": {
         "kind": "bus",
         "icons": "icons-lurraldebus",
-        "tileMark": null,
         "themeColor": "#2A9AB2",
         "title": [
             "LURRALDEBUS",
@@ -406,7 +401,6 @@
     "tranvia-bilbao": {
         "kind": "tram",
         "icons": "icons-tranvia-bilbao",
-        "tileMark": null,
         "themeColor": "#4EB848",
         "title": [
             "TRANVÍA",
@@ -492,7 +486,6 @@
     "tranvia-vitoria": {
         "kind": "tram",
         "icons": "icons-tranvia-vitoria",
-        "tileMark": null,
         "themeColor": "#60AE27",
         "title": [
             "TRANVÍA",
@@ -578,7 +571,6 @@
     "bilbobus": {
         "kind": "bus",
         "icons": "icons-bilbobus",
-        "tileMark": null,
         "themeColor": "#C0362C",
         "title": [
             "BILBOBUS",
@@ -665,7 +657,6 @@
     "tuvisa": {
         "kind": "bus",
         "icons": "icons-tuvisa",
-        "tileMark": null,
         "themeColor": "#00755B",
         "title": [
             "TUVISA",
@@ -743,7 +734,6 @@
     "dbus": {
         "kind": "bus",
         "icons": "icons-dbus",
-        "tileMark": null,
         "themeColor": "#0141AD",
         "title": [
             "DBUS",
@@ -821,7 +811,6 @@
     "alavabus": {
         "kind": "bus",
         "icons": "icons-alavabus",
-        "tileMark": null,
         "themeColor": "#A8034F",
         "title": [
             "ÁLAVABUS",
@@ -913,7 +902,6 @@
     "launion": {
         "kind": "bus",
         "icons": "icons-launion",
-        "tileMark": null,
         "themeColor": "#30609D",
         "title": [
             "LA UNIÓN",
@@ -1000,7 +988,6 @@
     "renfe-ld": {
         "kind": "train",
         "icons": "icons-renfe-ld",
-        "tileMark": null,
         "themeColor": "#74349A",
         "title": [
             "RENFE LD",
@@ -1078,7 +1065,6 @@
     "txiktxak": {
         "kind": "bus",
         "icons": "icons-txiktxak",
-        "tileMark": null,
         "themeColor": "#268991",
         "title": [
             "TXIK TXAK",
@@ -1156,7 +1142,6 @@
     "sncf": {
         "kind": "train",
         "icons": "icons-sncf",
-        "tileMark": "glyph",
         "themeColor": "#AA147E",
         "title": [
             "SNCF",
@@ -1234,7 +1219,6 @@
     "villavesas": {
         "kind": "bus",
         "icons": "icons-villavesas",
-        "tileMark": "glyph",
         "themeColor": "#006634",
         "title": [
             "VILLAVESAS",
@@ -1308,7 +1292,6 @@
     "kbus": {
         "kind": "bus",
         "icons": "icons-kbus",
-        "tileMark": "glyph",
         "themeColor": "#189743",
         "title": [
             "KBUS",
@@ -1392,7 +1375,6 @@
     "erandio": {
         "kind": "bus",
         "icons": "icons-erandio",
-        "tileMark": null,
         "themeColor": "#AC3D3E",
         "title": [
             "ERANDIO",
@@ -1476,7 +1458,6 @@
     "lejoan": {
         "kind": "bus",
         "icons": "icons-lejoan",
-        "tileMark": null,
         "themeColor": "#00747A",
         "title": [
             "LEJOAN",
@@ -1556,7 +1537,6 @@
     "irunbus": {
         "kind": "bus",
         "icons": "icons-irunbus",
-        "tileMark": null,
         "themeColor": "#FF4537",
         "title": [
             "IRUNBUS",
@@ -1636,7 +1616,6 @@
     "errenteria": {
         "kind": "bus",
         "icons": "icons-errenteria",
-        "tileMark": "glyph",
         "themeColor": "#048942",
         "title": [
             "ERRENTERIA",
@@ -1716,7 +1695,6 @@
     "oiartzun": {
         "kind": "bus",
         "icons": "icons-oiartzun",
-        "tileMark": "glyph",
         "themeColor": "#588102",
         "title": [
             "OIARTZUN",
@@ -1796,7 +1774,6 @@
     "hernani": {
         "kind": "bus",
         "icons": "icons-hernani",
-        "tileMark": null,
         "themeColor": "#231f20",
         "title": [
             "HERNANI",
@@ -1876,7 +1853,6 @@
     "lasarte": {
         "kind": "bus",
         "icons": "icons-lasarte",
-        "tileMark": null,
         "themeColor": "#D10101",
         "title": [
             "LASARTE",
@@ -1956,7 +1932,6 @@
     "zarautz": {
         "kind": "bus",
         "icons": "icons-zarautz",
-        "tileMark": "glyph",
         "themeColor": "#577f2a",
         "title": [
             "ZARAUTZ",
@@ -2036,7 +2011,6 @@
     "eibar": {
         "kind": "bus",
         "icons": "icons-eibar",
-        "tileMark": "glyph",
         "themeColor": "#1C2F6D",
         "title": [
             "EIBAR",
@@ -2116,7 +2090,6 @@
     "arrasate": {
         "kind": "bus",
         "icons": "icons-arrasate",
-        "tileMark": null,
         "themeColor": "#6E4282",
         "title": [
             "ARRASATE",
@@ -2196,7 +2169,6 @@
     "onati": {
         "kind": "bus",
         "icons": "icons-onati",
-        "tileMark": "glyph",
         "themeColor": "#28454F",
         "title": [
             "OÑATI",
@@ -2276,7 +2248,6 @@
     "etxebarri": {
         "kind": "bus",
         "icons": "icons-etxebarri",
-        "tileMark": null,
         "themeColor": "#2745AF",
         "title": [
             "ETXEBARRI",
@@ -2356,7 +2327,6 @@
     "bermeo": {
         "kind": "bus",
         "icons": "icons-bermeo",
-        "tileMark": null,
         "themeColor": "#014171",
         "title": [
             "BERMEO",
@@ -2436,7 +2406,6 @@
     "artxanda": {
         "kind": "train",
         "icons": "icons-artxanda",
-        "tileMark": null,
         "themeColor": "#E30613",
         "title": [
             "ARTXANDA",
