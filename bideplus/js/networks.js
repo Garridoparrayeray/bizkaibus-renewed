@@ -4,6 +4,7 @@
     "bus": {
         "kind": "bus",
         "icons": "icons-pro",
+        "glyph": false,
         "themeColor": "#01573C",
         "title": [
             "BizkaiBus",
@@ -96,6 +97,7 @@
     "metro": {
         "kind": "metro",
         "icons": "icons-metro",
+        "glyph": false,
         "themeColor": "#C8102E",
         "title": [
             "METRO",
@@ -173,6 +175,7 @@
     "euskotren": {
         "kind": "train",
         "icons": "icons-euskotren",
+        "glyph": false,
         "themeColor": "#003F8C",
         "title": [
             "EUSKOTREN",
@@ -250,6 +253,7 @@
     "renfe": {
         "kind": "train",
         "icons": "icons-renfe",
+        "glyph": true,
         "themeColor": "#74349A",
         "title": [
             "RENFE",
@@ -328,6 +332,7 @@
     "lurraldebus": {
         "kind": "bus",
         "icons": "icons-lurraldebus",
+        "glyph": true,
         "themeColor": "#2A9AB2",
         "title": [
             "LURRALDEBUS",
@@ -401,6 +406,7 @@
     "tranvia-bilbao": {
         "kind": "tram",
         "icons": "icons-tranvia-bilbao",
+        "glyph": true,
         "themeColor": "#4EB848",
         "title": [
             "TRANVÍA",
@@ -486,6 +492,7 @@
     "tranvia-vitoria": {
         "kind": "tram",
         "icons": "icons-tranvia-vitoria",
+        "glyph": true,
         "themeColor": "#60AE27",
         "title": [
             "TRANVÍA",
@@ -571,6 +578,7 @@
     "bilbobus": {
         "kind": "bus",
         "icons": "icons-bilbobus",
+        "glyph": true,
         "themeColor": "#C0362C",
         "title": [
             "BILBOBUS",
@@ -657,6 +665,7 @@
     "tuvisa": {
         "kind": "bus",
         "icons": "icons-tuvisa",
+        "glyph": true,
         "themeColor": "#00755B",
         "title": [
             "TUVISA",
@@ -734,6 +743,7 @@
     "dbus": {
         "kind": "bus",
         "icons": "icons-dbus",
+        "glyph": true,
         "themeColor": "#0141AD",
         "title": [
             "DBUS",
@@ -811,6 +821,7 @@
     "alavabus": {
         "kind": "bus",
         "icons": "icons-alavabus",
+        "glyph": true,
         "themeColor": "#A8034F",
         "title": [
             "ÁLAVABUS",
@@ -902,6 +913,7 @@
     "launion": {
         "kind": "bus",
         "icons": "icons-launion",
+        "glyph": true,
         "themeColor": "#30609D",
         "title": [
             "LA UNIÓN",
@@ -988,6 +1000,7 @@
     "renfe-ld": {
         "kind": "train",
         "icons": "icons-renfe-ld",
+        "glyph": true,
         "themeColor": "#74349A",
         "title": [
             "RENFE LD",
@@ -1065,6 +1078,7 @@
     "txiktxak": {
         "kind": "bus",
         "icons": "icons-txiktxak",
+        "glyph": true,
         "themeColor": "#268991",
         "title": [
             "TXIK TXAK",
@@ -1142,6 +1156,7 @@
     "sncf": {
         "kind": "train",
         "icons": "icons-sncf",
+        "glyph": true,
         "themeColor": "#AA147E",
         "title": [
             "SNCF",
@@ -1219,6 +1234,7 @@
     "villavesas": {
         "kind": "bus",
         "icons": "icons-villavesas",
+        "glyph": true,
         "themeColor": "#006634",
         "title": [
             "VILLAVESAS",
@@ -1292,6 +1308,7 @@
     "kbus": {
         "kind": "bus",
         "icons": "icons-kbus",
+        "glyph": true,
         "themeColor": "#189743",
         "title": [
             "KBUS",
@@ -1375,6 +1392,7 @@
     "erandio": {
         "kind": "bus",
         "icons": "icons-erandio",
+        "glyph": true,
         "themeColor": "#AC3D3E",
         "title": [
             "ERANDIO",
@@ -1458,6 +1476,7 @@
     "lejoan": {
         "kind": "bus",
         "icons": "icons-lejoan",
+        "glyph": true,
         "themeColor": "#00747A",
         "title": [
             "LEJOAN",
@@ -1537,6 +1556,7 @@
     "irunbus": {
         "kind": "bus",
         "icons": "icons-irunbus",
+        "glyph": false,
         "themeColor": "#FF4537",
         "title": [
             "IRUNBUS",
@@ -1616,6 +1636,7 @@
     "errenteria": {
         "kind": "bus",
         "icons": "icons-errenteria",
+        "glyph": true,
         "themeColor": "#048942",
         "title": [
             "ERRENTERIA",
@@ -1695,6 +1716,7 @@
     "oiartzun": {
         "kind": "bus",
         "icons": "icons-oiartzun",
+        "glyph": true,
         "themeColor": "#588102",
         "title": [
             "OIARTZUN",
@@ -1774,6 +1796,7 @@
     "hernani": {
         "kind": "bus",
         "icons": "icons-hernani",
+        "glyph": true,
         "themeColor": "#231f20",
         "title": [
             "HERNANI",
@@ -1853,6 +1876,7 @@
     "lasarte": {
         "kind": "bus",
         "icons": "icons-lasarte",
+        "glyph": true,
         "themeColor": "#D10101",
         "title": [
             "LASARTE",
@@ -1932,6 +1956,7 @@
     "zarautz": {
         "kind": "bus",
         "icons": "icons-zarautz",
+        "glyph": true,
         "themeColor": "#577f2a",
         "title": [
             "ZARAUTZ",
@@ -2011,6 +2036,7 @@
     "eibar": {
         "kind": "bus",
         "icons": "icons-eibar",
+        "glyph": true,
         "themeColor": "#1C2F6D",
         "title": [
             "EIBAR",
@@ -2090,6 +2116,7 @@
     "arrasate": {
         "kind": "bus",
         "icons": "icons-arrasate",
+        "glyph": true,
         "themeColor": "#6E4282",
         "title": [
             "ARRASATE",
@@ -2169,6 +2196,7 @@
     "onati": {
         "kind": "bus",
         "icons": "icons-onati",
+        "glyph": true,
         "themeColor": "#28454F",
         "title": [
             "OÑATI",
@@ -2248,6 +2276,7 @@
     "etxebarri": {
         "kind": "bus",
         "icons": "icons-etxebarri",
+        "glyph": true,
         "themeColor": "#2745AF",
         "title": [
             "ETXEBARRI",
@@ -2327,6 +2356,7 @@
     "bermeo": {
         "kind": "bus",
         "icons": "icons-bermeo",
+        "glyph": true,
         "themeColor": "#014171",
         "title": [
             "BERMEO",
@@ -2406,6 +2436,7 @@
     "artxanda": {
         "kind": "train",
         "icons": "icons-artxanda",
+        "glyph": true,
         "themeColor": "#E30613",
         "title": [
             "ARTXANDA",

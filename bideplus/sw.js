@@ -124,6 +124,8 @@ const SHELL_FILES = [
     // Los iconos de cada red salen de su configuración (js/networks.js): una red nueva no hay que añadirla aquí. Los de
     // las redes locales no: se guardan al verlos, solo los de las comarcas activadas.
     ...BideNetworks.slugs.filter((slug) => !BideNetworks.get(slug).local).flatMap((slug) => ['/' + BideNetworks.get(slug).icons + '/icon-192.png', '/' + BideNetworks.get(slug).icons + '/icon-512.png']),
+    // El símbolo de la esquina de su tarjeta (menu.php), cuando lo tiene.
+    ...BideNetworks.slugs.filter((slug) => !BideNetworks.get(slug).local && BideNetworks.get(slug).glyph).map((slug) => '/' + BideNetworks.get(slug).icons + '/glyph.png'),
 ];
 const SHELL_PATHS = new Set(SHELL_FILES.filter((file) => file !== '/'));
 
