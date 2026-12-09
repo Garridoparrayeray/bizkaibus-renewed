@@ -437,6 +437,17 @@ $Expect('un tren que espera en el origen con retraso (Renfe le da la segunda est
 $Expect('su ficha empieza en la estación de origen', ($MBeforeDeparture->liveTrip('A', [], 'J1')[0][0] ?? null) === 'A');
 $MOnPaper = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['B', 0]], 'delay' => 0]], new ServiceJourney($PdoRenfe), time() - (T0 - 300));
 $Expect('uno que aún no ha salido y solo repite su horario (retraso 0) sale con el horario, no en directo', $MOnPaper->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled' && $MOnPaper->liveTrip('A', [], 'J1') === null);
+
+// Kbus+ y Erandio+ (CTB): cada parada llega solo con su orden en el viaje, sin id; va a la del horario con ese orden
+$sBySequence = pbField(1, pbField(1, '2.0') . pbField(3, 1000))
+    . pbField(2, pbField(1, 'k1') . pbField(3, pbField(1, pbField(1, 'K1')) . pbField(2, pbField(1, 5) . pbField(2, pbField(2, 2000))) . pbField(2, pbField(1, 6) . pbField(3, pbField(2, 2100))) . pbField(2, pbStopTime('X', 2200))));
+$aBySequence = GtfsRealtimeClient::parseTripUpdates($sBySequence)['trips'];
+$Expect('lee aparte las paradas que solo traen su orden en el viaje (las que traen id, como siempre)', $aBySequence === [['tripId' => 'K1', 'stops' => [['X', 2200]], 'bySequence' => [[5, 2000], [6, 2100]]]], json_encode($aBySequence));
+$PdoRenfe->exec("INSERT INTO trip_aliases VALUES ('KBUS4', 'J4')");
+$iSequenceMidnight = time() - (T0 - 300);
+$MBySequence = new TripDelayMatcher([['tripId' => 'KBUS4', 'stops' => [], 'bySequence' => [[1, $iSequenceMidnight + T0 + 1920 + 300], [2, $iSequenceMidnight + T0 + 2040 + 300]]]], new ServiceJourney($PdoRenfe), $iSequenceMidnight);
+$aBySequenceOut = $MBySequence->enrich('B', [$RenfeRow('J4', 3)]);
+$Expect('un viaje que solo da el orden de sus paradas sale en directo en la suya, con su retraso (5 min)', $aBySequenceOut[0]['status'] === 'live' && $aBySequenceOut[0]['delaySeconds'] === 300 && $aBySequenceOut[0]['etaSeconds'] === T0 + 1920 + 300, json_encode($aBySequenceOut));
 $iPaperMidnight = time() - (T0 - 300);
 $MOnPaperTimes = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['A', $iPaperMidnight + T0], ['B', $iPaperMidnight + T0 + 120]]]], new ServiceJourney($PdoRenfe), $iPaperMidnight);
 $Expect('Euskotren: uno que aún no ha salido con sus horas de papel, también con el horario', $MOnPaperTimes->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled');
@@ -1541,17 +1552,19 @@ $Expect('horario de línea: la de ayer va con el de ayer a las 24:30, la de hoy 
 $Section('Pantalla de carga de cada app');
 require_once __DIR__ . '/../api/Views/bide-components.php';
 $sNetworksCss = (string)file_get_contents(__DIR__ . '/../css/style-networks.css');
+$sSplashesJs = (string)file_get_contents(__DIR__ . '/../js/splashes.js');
 foreach (\Core\Networks::all() as $sSplashSlug => $aSplashNetwork) {
     $sSplash = bideAppSplash($aSplashNetwork, $sSplashSlug);
-    $bLogo = \Core\Networks::splashLogoPath($aSplashNetwork) !== null;
     $bSpins = substr_count($sSplash, 'splash-spin') === 1;
-    $bOwnBackground = !$bLogo || str_contains($sNetworksCss, ".splash--$sSplashSlug {");
-    $sKind = 'logo con su nombre';
-    if ($bLogo) {
-        $sKind = 'solo su logo';
-    }
-    $Expect("$sSplashSlug: pantalla de carga con $sKind, un solo «+» que gira y su fondo en el CSS", $bSpins && $bOwnBackground && str_contains($sSplash, 'aria-hidden="true"'));
+    // Sus colores van con ella (no con la página): al ir a esta red desde otra, sale con los suyos (js/splash.js).
+    $bOwnColors = str_contains($sSplash, ' splash--' . $sSplashSlug . '"') && str_contains($sNetworksCss, ".splash--$sSplashSlug {");
+    $bInSplashesJs = str_contains($sSplashesJs, json_encode($sSplash, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $bLockup = str_contains($sSplash, 'class="splash splash--lockup ') && str_contains($sSplash, 'class="splash-title"');
+    $Expect("$sSplashSlug: pantalla de carga con su logo y su nombre, un solo «+» que gira, sus colores en el CSS y en js/splashes.js",
+        $bLockup && $bSpins && $bOwnColors && $bInSplashesJs && str_contains($sSplash, 'aria-hidden="true"'));
 }
+$Expect('Bide+: su pantalla de carga en js/splashes.js, para ir al inicio desde una red',
+    str_contains($sSplashesJs, json_encode(bideMenuSplash(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
 $Expect('Renfe: «Cercanías» debajo del nombre en la pantalla de carga', str_contains(bideAppSplash(\Core\Networks::get('renfe'), 'renfe'), '<span class="splash-city">CERCANÍAS</span>'));
 $Expect('Tranvía Bilbao: la ciudad debajo, como en la cabecera', str_contains(bideAppSplash(\Core\Networks::get('tranvia-bilbao'), 'tranvia-bilbao'), '<span class="splash-city">BILBAO</span>'));
 

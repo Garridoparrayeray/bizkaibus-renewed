@@ -14,11 +14,16 @@
 //       [--license="CC-BY 4.0"]
 //       [--trip-updates=https://…pb]
 //       [--vehicle-positions=https://…pb] [--alerts=https://…pb] [--matching=trip|stops] [--platform-matching]
-//       [--si] [--sin-datos]
+//       [--pack=ezkerraldea] [--region=Bizkaia] [--country=FR] [--si] [--sin-datos]
 //   php scripts/new-network.php --rehacer=getxo
 // --si no pregunta nada (lo sacado del GTFS y las opciones); sin terminal, tampoco. --sin-datos solo escribe la ficha y
-// los iconos. --rehacer, después de retocar la ficha o los iconos (icons-<red>/icon.svg y glyph.svg): vuelve a dibujar
-// los PNG, a construir todo y a validarla.
+// los iconos. --pack la hace red local (los autobuses urbanos de un pueblo, --city) de esa comarca de
+// api/Config/local-packs.php: sale en Ajustes › Redes locales y, con su comarca activada, en el inicio y sin conexión.
+// Sin --color, el de su GTFS; si no trae (o trae el blanco), el de su comarca y, sin comarca, el rojo de Bide+.
+// --region y --country, su territorio y su país (ISO 3166) en los datos estructurados (seo; con --pack, los de su
+// comarca; sin --country, ES).
+// --rehacer, después de retocar la ficha o los iconos (icons-<red>/icon.svg y glyph.svg): vuelve a dibujar los PNG, a
+// construir todo y a validarla.
 //
 // Con horas previstas (--trip-updates) la red sale en directo: retrasos, vehículos en el mapa (--vehicle-positions) e
 // incidencias (--alerts, que también valen solas). Con solo posiciones, también: el retraso de cada viaje lo estima la
@@ -35,6 +40,7 @@ require __DIR__ . '/build/calendars.php';
 
 use Build\Calendars;
 use Build\Download;
+use Core\Color;
 use Core\Networks;
 
 const ROOT = __DIR__ . '/..';
@@ -60,10 +66,8 @@ const LICENSES = [
 ];
 const DATA_GOUV_API = 'https://www.data.gouv.fr/api';
 const NAP_API = 'https://nap.transportes.gob.es/api/Fichero/';
-// Sin route_color en el GTFS: el rojo de Bide+.
+// Sin color en el GTFS ni comarca (las redes locales llevan el de la suya): el rojo de Bide+.
 const DEFAULT_COLOR = '#E30613';
-const MIN_CONTRAST = 3.0;
-const LUMINANCE_WEIGHTS = [0.2126, 0.7152, 0.0722];
 // Margen (en grados) alrededor de las paradas para la zona que comprueba tests/data-integrity.php.
 const BOUNDS_MARGIN = 0.2;
 // La app cuenta las horas con el reloj de Madrid: una red con otra hora (Canarias, Portugal) no cuadraría.
@@ -112,7 +116,8 @@ function ask(string $sQuestion, string $sDefault, bool $bAsk): string
 function options(): array
 {
     $aLong = ['slug:', 'name:', 'color:', 'gtfs:', 'kind:', 'city:', 'city-eu:', 'city-fr:', 'operator:', 'license:',
-        'trip-updates:', 'vehicle-positions:', 'alerts:', 'matching:', 'platform-matching', 'sin-datos', 'si',
+        'trip-updates:', 'vehicle-positions:', 'alerts:', 'matching:', 'platform-matching', 'pack:', 'region:', 'country:', 'sin-datos',
+        'si',
         'rehacer:'];
     $aOptions = getopt('', $aLong);
     if (isset($aOptions['rehacer'])) {
@@ -191,11 +196,11 @@ function readGtfs(string $sUrl): array
     $aLats = array_map(fn($aStop) => (float)$aStop['stop_lat'], $aStops);
     $aLons = array_map(fn($aStop) => (float)$aStop['stop_lon'], $aStops);
     $iWithHeadsign = count(array_filter($aTrips, fn($aTrip) => trim($aTrip['trip_headsign'] ?? '') !== ''));
-    $sColor = mostCommon(array_map(fn($aRoute) => strtoupper(trim($aRoute['route_color'] ?? '')), $aRoutes), '');
-    if (preg_match('/^[0-9A-F]{6}$/', $sColor)) {
-        $sColor = '#' . $sColor;
-    } else {
-        $sColor = DEFAULT_COLOR;
+    // El blanco es el fondo por defecto del GTFS, no un color de la red: como si no trajera ninguno (null).
+    $sRouteColor = mostCommon(array_map(fn($aRoute) => strtoupper(trim($aRoute['route_color'] ?? '')), $aRoutes), '');
+    $sColor = null;
+    if (preg_match('/^[0-9A-F]{6}$/', $sRouteColor) && $sRouteColor !== 'FFFFFF') {
+        $sColor = '#' . $sRouteColor;
     }
     return [
         'agency' => trim($aAgencies[0]['agency_name'] ?? ''),
@@ -333,9 +338,9 @@ function plain(string $sText): string
     return strtolower(trim((string)iconv('UTF-8', 'ASCII//TRANSLIT', $sText)));
 }
 
-// Los festivos de la red (gtfs.holidays) si su ciudad está en un calendario laboral de api/Config/holidays.php, con las
-// redes de su territorio como respaldo; null si no está.
-function holidays(string $sCity): array|null
+// Los festivos de la red (gtfs.holidays): los de su ciudad en un calendario de api/Config/holidays.php, por su nombre
+// en castellano o en euskera; si no tiene propios, los de su territorio ($sRegion). null si no está en ninguno.
+function holidays(string $sCity, string $sRegion): array|null
 {
     if ($sCity === '') {
         return null;
@@ -344,22 +349,35 @@ function holidays(string $sCity): array|null
     foreach ($aConfig['calendars'] as $sName => $aCalendar) {
         $sBody = fetch(str_replace('{year}', date('Y'), $aCalendar['url']));
         $aRows = json_decode(preg_replace('/^\xEF\xBB\xBF/', '', (string)$sBody), true);
+        $bRegionFound = false;
         foreach ((array)$aRows as $aRow) {
-            if (plain((string)($aRow[$aCalendar['municipality']] ?? '')) !== plain($sCity)) {
-                continue;
+            // El calendario los publica con espacios al final («Barakaldo  »): Build\Holidays los compara sin ellos.
+            $sTerritory = trim((string)($aRow[$aCalendar['territory']] ?? ''));
+            $bRegionFound = $bRegionFound || ($sRegion !== '' && $sTerritory === $sRegion);
+            $aNames = [plain((string)($aRow[$aCalendar['municipality']] ?? '')), plain((string)($aRow[$aCalendar['municipality_eu']] ?? ''))];
+            if (in_array(plain($sCity), $aNames, true)) {
+                return holidaySettings($sName, $sTerritory, trim((string)$aRow[$aCalendar['municipality']]));
             }
-            $sTerritory = $aRow[$aCalendar['territory']];
-            $aBackups = [];
-            foreach (Networks::all() as $sSlug => $aNetwork) {
-                if (($aNetwork['gtfs']['holidays']['territory'] ?? null) === $sTerritory) {
-                    $aBackups[] = $sSlug;
-                }
-            }
-            return ['calendar' => $sName, 'territory' => $sTerritory, 'municipality' => $aRow[$aCalendar['municipality']],
-                'fallback' => ['networks' => $aBackups, 'quorum' => min(2, count($aBackups))]];
+        }
+        if ($bRegionFound) {
+            return holidaySettings($sName, $sRegion, $sCity);
         }
     }
     return null;
+}
+
+// gtfs.holidays de un calendario, un territorio y un municipio, con las redes de ese territorio como respaldo. Las
+// redes locales no: sus festivos son los de su pueblo, no los del territorio.
+function holidaySettings(string $sCalendar, string $sTerritory, string $sMunicipality): array
+{
+    $aBackups = [];
+    foreach (Networks::all() as $sSlug => $aNetwork) {
+        if (!Networks::isLocal($aNetwork) && ($aNetwork['gtfs']['holidays']['territory'] ?? null) === $sTerritory) {
+            $aBackups[] = $sSlug;
+        }
+    }
+    return ['calendar' => $sCalendar, 'territory' => $sTerritory, 'municipality' => $sMunicipality,
+        'fallback' => ['networks' => $aBackups, 'quorum' => min(2, count($aBackups))]];
 }
 
 // Lo que pide la ficha: las opciones, lo sacado del GTFS y, en una terminal, lo que se conteste.
@@ -380,12 +398,18 @@ function settings(array $aOptions): array
     $aSet['city-eu'] = ask('Su nombre en euskera', $aOptions['city-eu'] ?? $aSet['city'], $bAsk);
     $aSet['city-fr'] = ask('Su nombre en francés', $aOptions['city-fr'] ?? $aSet['city'], $bAsk);
     $aSet['kind'] = ask('Tipo (' . implode(', ', KINDS) . ')', $aOptions['kind'] ?? $aGtfs['kind'], $bAsk);
-    $aSet['color'] = strtoupper(ask('Color principal', $aOptions['color'] ?? $aGtfs['color'], $bAsk));
+    $aSet['pack'] = $aOptions['pack'] ?? '';
+    $aPack = localPack($aSet);
+    $sColor = $aOptions['color'] ?? $aGtfs['color'] ?? $aPack['color'] ?? DEFAULT_COLOR;
+    $aSet['color'] = strtoupper(ask('Color principal', $sColor, $bAsk));
     foreach (array_keys(GTFS_RT_FEEDS) as $sFeed) {
         $aSet[$sFeed] = ask('Feed GTFS-Realtime ' . $sFeed . ' (vacío si no hay)', $aOptions[$sFeed] ?? '', $bAsk);
     }
     $aSet['matching'] = $aOptions['matching'] ?? 'trip';
     $aSet['platform-matching'] = isset($aOptions['platform-matching']);
+    $aTerritory = Networks::localConfig()['territories'][$aPack['territory'] ?? ''] ?? null;
+    $aSet['region'] = ask('Territorio (Bizkaia, Gipuzkoa, Araba/Álava, Navarra…; vacío si no)', $aOptions['region'] ?? $aTerritory['names']['es'] ?? '', $bAsk);
+    $aSet['country'] = $aOptions['country'] ?? $aTerritory['country'] ?? 'ES';
     if (!preg_match('/^[a-z][a-z0-9-]{1,30}$/', $aSet['slug'])) {
         fail('Nombre interno: minúsculas, números y guiones (por ejemplo, getxo o tranvia-vitoria).');
     }
@@ -404,35 +428,19 @@ function settings(array $aOptions): array
             . 'sobre su horario (live = [\'vehicle-positions\']).');
     }
     $aSet['license'] = license($aOptions, $aGtfs, $bAsk);
-    $aSet['holidays'] = holidays($aSet['city']);
+    $aSet['holidays'] = holidays($aSet['city'], $aSet['region']);
     if ($aSet['holidays'] === null) {
-        notice('su ciudad no está en ningún calendario laboral (api/Config/holidays.php): sin gtfs.holidays, los festivos '
-            . 'van como diga su GTFS.');
+        notice('ni su ciudad ni su territorio están en ningún calendario laboral (api/Config/holidays.php): sin '
+            . 'gtfs.holidays, los festivos van como diga su GTFS.');
     }
     return $aSet;
-}
-
-// Contraste (WCAG) de un color con el blanco, el de los textos sobre él.
-function contrastWithWhite(string $sColor): float
-{
-    $dLuminance = 0.0;
-    foreach (sscanf($sColor, '#%02x%02x%02x') as $i => $iChannel) {
-        $dChannel = $iChannel / 255;
-        if ($dChannel <= 0.03928) {
-            $dChannel = $dChannel / 12.92;
-        } else {
-            $dChannel = (($dChannel + 0.055) / 1.055) ** 2.4;
-        }
-        $dLuminance += LUMINANCE_WEIGHTS[$i] * $dChannel;
-    }
-    return 1.05 / ($dLuminance + 0.05);
 }
 
 // Un color claro (amarillo, verde lima) se oscurece hasta que el texto blanco se lea encima (3:1, texto grande).
 function readableColor(string $sColor): string
 {
     $sOut = $sColor;
-    for ($i = 1; contrastWithWhite($sOut) < MIN_CONTRAST && $i <= 20; $i++) {
+    for ($i = 1; Color::contrastWithWhite($sOut) < Color::MIN_CONTRAST && $i <= 20; $i++) {
         $sOut = strtoupper(mix($sColor, '#000000', $i * 0.05));
     }
     if ($sOut !== $sColor) {
@@ -701,6 +709,10 @@ function texts(array $aSet, array $aLive): array
             'dataLimits' => $aData[$sLang][2],
             'attribution' => $aAttribution[$sLang],
         ];
+        // Una red local, con su pueblo en cada idioma (Ajustes › Redes locales y el inicio, y su buscador).
+        if ($aSet['pack'] !== '') {
+            $aTexts[$sLang] = ['name' => $sName, 'town' => $aCity[$sLang]] + $aTexts[$sLang];
+        }
         if ($bLive) {
             $aTexts[$sLang] = ['liveSource' => $aSource[$sLang]] + $aTexts[$sLang];
         }
@@ -805,22 +817,28 @@ function config(array $aSet): string
         $aLive[] = 'vehicle-positions';
     }
     $aTexts = texts($aSet, $aLive);
-    $aSeoWhat = ['Horarios', 'por línea y parada'];
-    if ($aLive !== []) {
-        $aSeoWhat = ['Horarios y tiempo real', 'en tiempo real por línea y parada'];
-    }
     $sWhere = '';
     if ($aSet['city'] !== '') {
         $sWhere = ' en ' . $aSet['city'];
     }
-    $sOf = preposition('de', $aSet['operator'], 'es');
+    [$sSeoTitle, $sSeoDescription] = seoTexts($aSet['name'], preposition('de', $aSet['operator'], 'es'), $sWhere, $aLive !== []);
     $sAlt = htmlspecialchars($aSet['name'], ENT_QUOTES);
+    // Debajo del nombre, su pueblo; nada si el nombre ya es el pueblo (Errenteria+ en Errenteria).
+    $sTitleCity = mb_strtoupper($aSet['city']);
+    if (plain(rtrim($aSet['name'], '+')) === plain($aSet['city'])) {
+        $sTitleCity = '';
+    }
     // En la cabecera, la marca en blanco (glyph.png) si se ha podido dibujar; si no, el icono entero.
     $sLogomark = '<img class="is-icon" src="/icons-' . $sSlug . '/icon-192.png" alt="' . $sAlt . '" aria-hidden="true">';
     if (is_file(ROOT . '/icons-' . $sSlug . '/glyph.png')) {
         $sLogomark = '<img src="/icons-' . $sSlug . '/glyph.png" alt="' . $sAlt . '" aria-hidden="true">';
     }
     [$dLatMin, $dLatMax, $dLonMin, $dLonMax] = $aSet['bounds'];
+    // Con territorio, el país de los datos estructurados (en ISO 3166); sin él, ninguno de los dos.
+    $sCountry = '';
+    if ($aSet['region'] !== '') {
+        $sCountry = $aSet['country'];
+    }
     $aGtfs = [];
     if ($aSet['holidays'] !== null) {
         $aGtfs['holidays'] = $aSet['holidays'];
@@ -832,11 +850,16 @@ function config(array $aSet): string
         'order' => nextOrder(),
         'db' => $sSlug,
         'kind' => $aSet['kind'],
+    ];
+    if ($aSet['pack'] !== '') {
+        $aConfig['local'] = ['pack' => $aSet['pack']];
+    }
+    $aConfig += [
         'added' => (new DateTime('now', new DateTimeZone(APP_TIMEZONE)))->format('Y-m-d'),
         'brand' => [
             'icons' => 'icons-' . $sSlug,
             'theme_color' => $aSet['color'],
-            'title' => [mb_strtoupper(rtrim($aSet['name'], '+')), mb_strtoupper($aSet['city'])],
+            'title' => [mb_strtoupper(rtrim($aSet['name'], '+')), $sTitleCity],
             'logomark' => $sLogomark,
             'card_logomark' => '<img src="/icons-' . $sSlug . '/icon-192.png" alt="' . $sAlt . '" aria-hidden="true">',
             'tile_color' => $aSet['color'],
@@ -844,11 +867,10 @@ function config(array $aSet): string
             'palette' => palette($aSet['color']),
         ],
         'texts' => $aTexts,
-        'seo' => [
-            'title' => $aSet['name'] . ' · ' . $aSeoWhat[0] . ' ' . $sOf . $sWhere . ' | Bide+',
-            'description' => 'Consulta los ' . mb_strtolower($aSeoWhat[0]) . ' ' . $sOf . $sWhere . ' '
-                . $aSeoWhat[1] . '.',
-        ],
+        'seo' => array_filter(['region' => $aSet['region'], 'country' => $sCountry, 'operator' => $aSet['operator'],
+            'title' => $sSeoTitle,
+            'description' => $sSeoDescription,
+        ], fn($sValue) => $sValue !== ''),
         'attribution' => $aTexts['es']['attribution'],
         'checks' => ['bounds' => [round($dLatMin - BOUNDS_MARGIN, 2), round($dLatMax + BOUNDS_MARGIN, 2),
             round($dLonMin - BOUNDS_MARGIN, 2), round($dLonMax + BOUNDS_MARGIN, 2)]],
@@ -871,6 +893,9 @@ function config(array $aSet): string
     // Con horas previstas el directo es fiable: el servicio reducido por el directo, con los valores de la red más
     // parecida (todas usan los mismos: 6 paradas, 20 min, el 60 % sin pasar durante 15 min).
     $aComments = [];
+    if (isset($aConfig['local'])) {
+        $aComments['local'] = 'Su comarca (api/Config/local-packs.php), para Ajustes › Redes locales y el inicio; su pueblo, en texts (town).';
+    }
     $aReduced = likest($aSet, $aLive, 'reduced_service.live');
     if (in_array('trip-updates', $aLive, true) && $aReduced !== null) {
         $aConfig['reduced_service'] = ['live' => $aReduced['value']];
@@ -904,6 +929,23 @@ function config(array $aSet): string
     }
     return "<?php\n\n// Creada con scripts/new-network.php. Revisa los textos (sobre todo los de euskera y francés) y, tras cualquier\n"
         . "// cambio, php scripts/new-network.php --rehacer=$sSlug.\nreturn " . $sPhp . ";\n";
+}
+
+// Con --pack, su comarca de api/Config/local-packs.php (su territorio y su color); sin él, null. Una comarca que no
+// está ahí o una red local sin pueblo (--city) no siguen.
+function localPack(array $aSet): array|null
+{
+    if ($aSet['pack'] === '') {
+        return null;
+    }
+    $aConfig = Networks::localConfig();
+    if (!isset($aConfig['packs'][$aSet['pack']])) {
+        fail('--pack: una comarca de api/Config/local-packs.php (' . implode(', ', array_keys($aConfig['packs'])) . ').');
+    }
+    if ($aSet['city'] === '') {
+        fail('--pack va con --city: el pueblo de la red.');
+    }
+    return $aConfig['packs'][$aSet['pack']];
 }
 
 // Lanza scripts de scripts/ con sus argumentos, uno detrás de otro; para si alguno falla.
@@ -963,7 +1005,44 @@ function renderIcons(string $sSlug): void
     }
 }
 
-// Icono provisional: la inicial de la red y su «+» en blanco sobre su color (icon.svg) y en negro (glyph.svg).
+// El título y la descripción para los buscadores, con todo lo que quepa: el título, de 60 caracteres como mucho, y la
+// descripción, de 120 a 155 (tests/seo-check.py).
+function seoTexts(string $sName, string $sOf, string $sWhere, bool $bLive): array
+{
+    $sWhat = 'Horarios';
+    $sDescription = 'Consulta los horarios ' . $sOf . $sWhere . ' por línea y parada';
+    // Lo que se añade, por orden; de cada parte, la versión más larga que quepa.
+    $aMore = [[', con el horario completo de cada línea', ', con el horario de cada línea'],
+        [' y las próximas salidas desde cada parada', ' y las próximas salidas']];
+    if ($bLive) {
+        $sWhat = 'Horarios y tiempo real';
+        $sDescription = 'Consulta los horarios ' . $sOf . $sWhere . ' y cuándo llega el próximo en tiempo real, por línea y parada';
+        $aMore = [[', con el horario completo de cada línea', ', con el horario de cada línea'], [' y todas sus paradas']];
+    }
+    foreach ($aMore as $aOptions) {
+        foreach ($aOptions as $sMore) {
+            if (mb_strlen($sDescription . $sMore) < 155) {
+                $sDescription .= $sMore;
+                break;
+            }
+        }
+    }
+    $sTitle = $sName . ' · ' . $sWhat . ' ' . $sOf . $sWhere;
+    if (mb_strlen($sTitle) > 60) {
+        $sTitle = $sName . ' · ' . $sWhat . ' ' . $sOf;
+    }
+    if (mb_strlen($sTitle) > 60) {
+        $sTitle = $sName . ' · ' . $sWhat;
+    }
+    if (mb_strlen($sTitle . ' | Bide+') <= 60) {
+        $sTitle .= ' | Bide+';
+    }
+    return [$sTitle, $sDescription . '.'];
+}
+
+// Icono provisional: la inicial de la red y su «+» en blanco sobre su color (icon.svg) y en negro (glyph.svg). El «+»
+// va ladeado −8°, como en el logo de Bide+ y en el de todas las redes. glyph.svg, recortado a lo que ocupa la marca,
+// para que llene su sitio en la cabecera y en la pantalla de carga.
 function makeIcons(string $sSlug, string $sName, string $sColor): void
 {
     $sDir = ROOT . '/icons-' . $sSlug;
@@ -972,10 +1051,12 @@ function makeIcons(string $sSlug, string $sName, string $sColor): void
     }
     $sLetter = htmlspecialchars(mb_strtoupper(mb_substr(trim($sName), 0, 1)));
     $sMark = '<text x="226" y="372" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="300" font-weight="700">'
-        . $sLetter . '</text><rect x="354" y="113" width="104" height="30" rx="5"/><rect x="391" y="76" width="30" height="104" rx="5"/>';
+        . $sLetter . '</text><g transform="rotate(-8 406 128)"><rect x="354" y="113" width="104" height="30" rx="5"/>'
+        . '<rect x="391" y="76" width="30" height="104" rx="5"/></g>';
     $sSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">';
     file_put_contents($sDir . '/icon.svg', $sSvg . '<rect width="512" height="512" rx="112" fill="' . $sColor . '"/><g fill="#FFFFFF">' . $sMark . '</g></svg>' . "\n");
-    file_put_contents($sDir . '/glyph.svg', $sSvg . '<g fill="#000000">' . $sMark . '</g></svg>' . "\n");
+    $sGlyph = str_replace('viewBox="0 0 512 512"', 'viewBox="100 40 370 370"', $sSvg);
+    file_put_contents($sDir . '/glyph.svg', $sGlyph . '<g fill="#000000">' . $sMark . '</g></svg>' . "\n");
     renderIcons($sSlug);
 }
 

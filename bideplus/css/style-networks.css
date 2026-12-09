@@ -1,8 +1,9 @@
 /* Generado por scripts/build-networks-css.php: no lo edites a mano. */
 
-/* ===== El verde de Bide+ (brand_color de api/Config/site.php) ===== */
+/* ===== Los verdes de Bide+ (brand_color y brand_color_light de api/Config/site.php) ===== */
 :root {
     --bide-green: #01573C;
+    --bide-green-light: #9CCD64;
 }
 
 /* ===== Ficha de cada red en el inicio ===== */
@@ -31,7 +32,7 @@
     --c: #C0362C;
 }
 .tile--tuvisa {
-    --c: #00796B;
+    --c: #00755B;
 }
 .tile--dbus {
     --c: #0141AD;
@@ -49,42 +50,181 @@
     --c: #268991;
 }
 .tile--sncf {
-    --c: #0C131F;
+    --c: #AA147E;
 }
 .tile--villavesas {
-    --c: #0A7A3E;
+    --c: #006634;
+}
+.tile--kbus {
+    --c: #189743;
+}
+.tile--erandio {
+    --c: #AC3D3E;
+}
+.tile--lejoan {
+    --c: #00747A;
+}
+.tile--irunbus {
+    --c: #FF4537;
+}
+.tile--errenteria {
+    --c: #048942;
+}
+.tile--oiartzun {
+    --c: #588102;
+}
+.tile--hernani {
+    --c: #231f20;
+}
+.tile--lasarte {
+    --c: #D10101;
+}
+.tile--zarautz {
+    --c: #577f2a;
+}
+.tile--eibar {
+    --c: #1C2F6D;
+}
+.tile--arrasate {
+    --c: #6E4282;
+}
+.tile--onati {
+    --c: #28454F;
+}
+.tile--etxebarri {
+    --c: #2745AF;
+}
+.tile--bermeo {
+    --c: #014171;
+}
+.tile--artxanda {
+    --c: #E30613;
 }
 
-/* ===== Fondo de la pantalla de carga de las redes con logo propio ===== */
+/* ===== Colores de la pantalla de carga de cada red ===== */
+.splash--bus {
+    --primary: var(--bide-green);
+    --primary-light: var(--bide-green-light);
+}
+.splash--metro {
+    --primary: #C8102E;
+    --primary-light: #FF8A80;
+}
+.splash--euskotren {
+    --primary: #003F8C;
+    --primary-light: #5B9BD5;
+}
+.splash--renfe {
+    --primary: #74349A;
+    --primary-light: #B98BD1;
+}
 .splash--lurraldebus {
-    background: #2A9AB2;
+    --primary: #1E7C95;
+    --primary-light: #8DC63F;
+}
+.splash--tranvia-bilbao {
+    --primary: #2F7A2A;
+    --primary-light: #D8F5C8;
+}
+.splash--tranvia-vitoria {
+    --primary: #3B7D23;
+    --primary-light: #ECFAE2;
 }
 .splash--bilbobus {
-    background: #C0362C;
+    --primary: #C0362C;
+    --primary-light: #e3a5a0;
 }
 .splash--tuvisa {
-    background: #00796B;
+    --primary: #00755B;
+    --primary-light: #8cc1b5;
 }
 .splash--dbus {
-    background: #0141AD;
+    --primary: #0141AD;
+    --primary-light: #8daada;
 }
 .splash--alavabus {
-    background: #A8034F;
+    --primary: #A8034F;
+    --primary-light: #d88eb0;
 }
 .splash--launion {
-    background: #30609D;
+    --primary: #30609D;
+    --primary-light: #a2b7d3;
 }
 .splash--renfe-ld {
-    background: #74349A;
+    --primary: #74349A;
+    --primary-light: #B98BD1;
 }
 .splash--txiktxak {
-    background: #268991;
+    --primary: #268991;
+    --primary-light: #8cc7cc;
 }
 .splash--sncf {
-    background: #0C131F;
+    --primary: #AA147E;
+    --primary-light: #d995c5;
 }
 .splash--villavesas {
-    background: #0A7A3E;
+    --primary: #006634;
+    --primary-light: #8cbaa4;
+}
+.splash--kbus {
+    --primary: #189743;
+    --primary-light: #97d0aa;
+}
+.splash--erandio {
+    --primary: #AC3D3E;
+    --primary-light: #daa8a8;
+}
+.splash--lejoan {
+    --primary: #00747A;
+    --primary-light: #8cc0c3;
+}
+.splash--irunbus {
+    --primary: #FF4537;
+    --primary-light: #ffaba5;
+}
+.splash--errenteria {
+    --primary: #048942;
+    --primary-light: #9ae1ea;
+}
+.splash--oiartzun {
+    --primary: #588102;
+    --primary-light: #bcde74;
+}
+.splash--hernani {
+    --primary: #231f20;
+    --primary-light: #5db32b;
+}
+.splash--lasarte {
+    --primary: #D10101;
+    --primary-light: #ea8d8d;
+}
+.splash--zarautz {
+    --primary: #577f2a;
+    --primary-light: #b6db8c;
+}
+.splash--eibar {
+    --primary: #1C2F6D;
+    --primary-light: #2686c4;
+}
+.splash--arrasate {
+    --primary: #6E4282;
+    --primary-light: #beaac7;
+}
+.splash--onati {
+    --primary: #28454F;
+    --primary-light: #00aeef;
+}
+.splash--etxebarri {
+    --primary: #2745AF;
+    --primary-light: #ef7b79;
+}
+.splash--bermeo {
+    --primary: #014171;
+    --primary-light: #8daabf;
+}
+.splash--artxanda {
+    --primary: #E30613;
+    --primary-light: #f28f95;
 }
 
 /* ===== Cuadradito de cada red en Bide+ ===== */
@@ -110,7 +250,7 @@ html.bide .bide-swatch--bilbobus {
     background: #C0362C;
 }
 html.bide .bide-swatch--tuvisa {
-    background: #00796B;
+    background: #00755B;
 }
 html.bide .bide-swatch--dbus {
     background: #0141AD;
@@ -128,10 +268,55 @@ html.bide .bide-swatch--txiktxak {
     background: #268991;
 }
 html.bide .bide-swatch--sncf {
-    background: #0C131F;
+    background: #AA147E;
 }
 html.bide .bide-swatch--villavesas {
-    background: #0A7A3E;
+    background: #006634;
+}
+html.bide .bide-swatch--kbus {
+    background: #189743;
+}
+html.bide .bide-swatch--erandio {
+    background: #AC3D3E;
+}
+html.bide .bide-swatch--lejoan {
+    background: #00747A;
+}
+html.bide .bide-swatch--irunbus {
+    background: #FF4537;
+}
+html.bide .bide-swatch--errenteria {
+    background: #048942;
+}
+html.bide .bide-swatch--oiartzun {
+    background: #588102;
+}
+html.bide .bide-swatch--hernani {
+    background: #231f20;
+}
+html.bide .bide-swatch--lasarte {
+    background: #D10101;
+}
+html.bide .bide-swatch--zarautz {
+    background: #577f2a;
+}
+html.bide .bide-swatch--eibar {
+    background: #1C2F6D;
+}
+html.bide .bide-swatch--arrasate {
+    background: #6E4282;
+}
+html.bide .bide-swatch--onati {
+    background: #28454F;
+}
+html.bide .bide-swatch--etxebarri {
+    background: #2745AF;
+}
+html.bide .bide-swatch--bermeo {
+    background: #014171;
+}
+html.bide .bide-swatch--artxanda {
+    background: #E30613;
 }
 
 /* ===== Paleta de la app de cada red ===== */
@@ -213,15 +398,15 @@ html.is-bilbobus {
     --backdrop: rgba(19, 5, 4, .5);
 }
 html.is-tuvisa {
-    --bg: #eef1f1;
-    --border: #d3dad9;
-    --primary: #00796B;
-    --primary-light: #8cc3bc;
-    --primary-dark: #004b42;
-    --primary-tint: #ebf4f3;
-    --text: #1c2323;
-    --text-secondary: #586261;
-    --backdrop: rgba(0, 12, 11, .5);
+    --bg: #eef1f0;
+    --border: #d3dad8;
+    --primary: #00755B;
+    --primary-light: #8cc1b5;
+    --primary-dark: #004938;
+    --primary-tint: #ebf4f2;
+    --text: #1c2322;
+    --text-secondary: #586260;
+    --backdrop: rgba(0, 12, 9, .5);
 }
 html.is-dbus {
     --bg: #eef0f3;
@@ -279,24 +464,212 @@ html.is-txiktxak {
     --backdrop: rgba(0, 20, 22, .5);
 }
 html.is-sncf {
-    --bg: #eeeeef;
-    --border: #d3d4d4;
-    --primary: #0C131F;
-    --primary-light: #92959a;
-    --primary-dark: #070c13;
-    --primary-tint: #ececed;
-    --text: #1d1d1e;
-    --text-secondary: #595a5b;
-    --backdrop: rgba(1, 2, 3, .5);
+    --bg: #f3eef1;
+    --border: #ddd4da;
+    --primary: #AA147E;
+    --primary-light: #d995c5;
+    --primary-dark: #690c4e;
+    --primary-tint: #f8ecf5;
+    --text: #261d24;
+    --text-secondary: #665a62;
+    --backdrop: rgba(17, 2, 13, .5);
 }
 html.is-villavesas {
-    --bg: #eef1f0;
-    --border: #d3dad6;
-    --primary: #0A7A3E;
-    --primary-light: #91c3a8;
-    --primary-dark: #064c26;
-    --primary-tint: #ebf4f0;
-    --text: #1d2420;
-    --text-secondary: #59625d;
-    --backdrop: rgba(1, 12, 6, .5);
+    --bg: #eef1ef;
+    --border: #d3d9d6;
+    --primary: #006634;
+    --primary-light: #8cbaa4;
+    --primary-dark: #003f20;
+    --primary-tint: #ebf3ef;
+    --text: #1c221f;
+    --text-secondary: #58605c;
+    --backdrop: rgba(0, 10, 5, .5);
+}
+html.is-kbus {
+    --bg: #eef2f0;
+    --border: #d4dcd7;
+    --primary: #189743;
+    --primary-light: #97d0aa;
+    --primary-dark: #0f5e2a;
+    --primary-tint: #edf7f0;
+    --text: #1e2520;
+    --text-secondary: #5a645e;
+    --backdrop: rgba(2, 15, 7, .5);
+}
+html.is-erandio {
+    --bg: #f3eff0;
+    --border: #ddd6d6;
+    --primary: #AC3D3E;
+    --primary-light: #daa8a8;
+    --primary-dark: #6b2626;
+    --primary-tint: #f8eff0;
+    --text: #272020;
+    --text-secondary: #665d5d;
+    --backdrop: rgba(17, 6, 6, .5);
+}
+html.is-lejoan {
+    --bg: #eef1f1;
+    --border: #d3dada;
+    --primary: #00747A;
+    --primary-light: #8cc0c3;
+    --primary-dark: #00484c;
+    --primary-tint: #ebf4f4;
+    --text: #1c2324;
+    --text-secondary: #586262;
+    --backdrop: rgba(0, 12, 12, .5);
+}
+html.is-irunbus {
+    --bg: #f5f0ef;
+    --border: #e2d7d6;
+    --primary: #FF4537;
+    --primary-light: #ffaba5;
+    --primary-dark: #9e2b22;
+    --primary-tint: #fff0ef;
+    --text: #2c2020;
+    --text-secondary: #6d5e5d;
+    --backdrop: rgba(26, 7, 6, .5);
+}
+html.is-errenteria {
+    --bg: #eef2f0;
+    --border: #d3dbd7;
+    --primary: #048942;
+    --primary-light: #9ae1ea;
+    --primary-dark: #025529;
+    --primary-tint: #ebf6f0;
+    --text: #1c2420;
+    --text-secondary: #59635e;
+    --backdrop: rgba(0, 14, 7, .5);
+}
+html.is-oiartzun {
+    --bg: #f0f2ee;
+    --border: #d8dad3;
+    --primary: #588102;
+    --primary-light: #bcde74;
+    --primary-dark: #375001;
+    --primary-tint: #f2f5eb;
+    --text: #21241c;
+    --text-secondary: #5f6358;
+    --backdrop: rgba(9, 13, 0, .5);
+}
+html.is-hernani {
+    --bg: #efefef;
+    --border: #d5d4d4;
+    --primary: #231f20;
+    --primary-light: #5db32b;
+    --primary-dark: #161314;
+    --primary-tint: #ededed;
+    --text: #1e1e1e;
+    --text-secondary: #5b5b5b;
+    --backdrop: rgba(4, 3, 3, .5);
+}
+html.is-lasarte {
+    --bg: #f4eeee;
+    --border: #dfd3d3;
+    --primary: #D10101;
+    --primary-light: #ea8d8d;
+    --primary-dark: #820101;
+    --primary-tint: #fbebeb;
+    --text: #291c1c;
+    --text-secondary: #695858;
+    --backdrop: rgba(21, 0, 0, .5);
+}
+html.is-zarautz {
+    --bg: #f0f1ef;
+    --border: #d8dad5;
+    --primary: #577f2a;
+    --primary-light: #b6db8c;
+    --primary-dark: #364f1a;
+    --primary-tint: #f2f5ee;
+    --text: #21241f;
+    --text-secondary: #5f625c;
+    --backdrop: rgba(9, 13, 4, .5);
+}
+html.is-eibar {
+    --bg: #eeeff1;
+    --border: #d4d5d9;
+    --primary: #1C2F6D;
+    --primary-light: #2686c4;
+    --primary-dark: #111d44;
+    --primary-tint: #edeef3;
+    --text: #1e1f23;
+    --text-secondary: #5b5c61;
+    --backdrop: rgba(3, 5, 11, .5);
+}
+html.is-arrasate {
+    --bg: #f1f0f2;
+    --border: #d9d7da;
+    --primary: #6E4282;
+    --primary-light: #beaac7;
+    --primary-dark: #442951;
+    --primary-tint: #f3f0f5;
+    --text: #232024;
+    --text-secondary: #615e63;
+    --backdrop: rgba(11, 7, 13, .5);
+}
+html.is-onati {
+    --bg: #eff0f0;
+    --border: #d5d7d7;
+    --primary: #28454F;
+    --primary-light: #00aeef;
+    --primary-dark: #192b31;
+    --primary-tint: #eef0f1;
+    --text: #1f2021;
+    --text-secondary: #5c5e5f;
+    --backdrop: rgba(4, 7, 8, .5);
+}
+html.is-etxebarri {
+    --bg: #eff0f3;
+    --border: #d5d7dd;
+    --primary: #2745AF;
+    --primary-light: #ef7b79;
+    --primary-dark: #182b6d;
+    --primary-tint: #eef0f9;
+    --text: #1f2027;
+    --text-secondary: #5b5e66;
+    --backdrop: rgba(4, 7, 18, .5);
+}
+html.is-bermeo {
+    --bg: #eef0f1;
+    --border: #d3d6d9;
+    --primary: #014171;
+    --primary-light: #8daabf;
+    --primary-dark: #012846;
+    --primary-tint: #ebf0f4;
+    --text: #1c2023;
+    --text-secondary: #585e61;
+    --backdrop: rgba(0, 7, 11, .5);
+}
+html.is-artxanda {
+    --bg: #f4eeee;
+    --border: #e0d3d4;
+    --primary: #E30613;
+    --primary-light: #f28f95;
+    --primary-dark: #8d040c;
+    --primary-tint: #fdebec;
+    --text: #2a1d1d;
+    --text-secondary: #6a595a;
+    --backdrop: rgba(23, 1, 2, .5);
+}
+
+/* ===== Color de cada comarca de redes locales ===== */
+.bide-pack--ezkerraldea {
+    --pack: #7E3428;
+}
+.bide-pack--eskuinaldea {
+    --pack: #245C4A;
+}
+.bide-pack--kostaldea {
+    --pack: #3C4C86;
+}
+.bide-pack--bilbo-inguruak {
+    --pack: #6A4A2A;
+}
+.bide-pack--bidasoa {
+    --pack: #2B4F7E;
+}
+.bide-pack--donostialdea {
+    --pack: #1E5E62;
+}
+.bide-pack--deba {
+    --pack: #4E5A22;
 }

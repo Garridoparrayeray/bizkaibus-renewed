@@ -565,17 +565,6 @@ main {
             letter-spacing: -0.01em;
             color: #fff;
         }
-        .planner-soon {
-            flex: none;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: #E7EBE9;
-            color: #4A5650;
-            font-size: calc(12px * var(--text-scale, 1));
-            font-weight: 800;
-            letter-spacing: .06em;
-            text-transform: uppercase;
-        }
     .planner-body {
         display: flex;
         flex-direction: column;
@@ -1915,7 +1904,10 @@ html.route-trip-open body {
         }
         .nets-edit:focus-visible,
         .nets-all:focus-visible,
-        .tile-pin:focus-visible {
+        .tile-pin:focus-visible,
+        .locals-chip:focus-visible,
+        .locals-add:focus-visible,
+        .local-tile:focus-visible {
             outline: 3px solid var(--ink);
             outline-offset: 2px;
         }
@@ -2079,23 +2071,121 @@ html.is-standalone .nets-toast {
             }
 }
 
-/* Redes locales: el botón para añadir las urbanas de cada pueblo (apagado mientras no haya ninguna) */
-.nets-local {
-    gap: 10px;
+/* ===== Redes locales: chips de las comarcas activadas y una fila de fichas con el color de la elegida ===== */
+.locals {
+    margin-top: 28px;
 }
-    .nets-local > span:first-child {
-        margin-right: auto;
+.locals-chips,
+.locals-row {
+    display: flex;
+    margin: 0 -16px;
+    padding: 2px 16px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+    .locals-chips::-webkit-scrollbar,
+    .locals-row::-webkit-scrollbar {
+        display: none;
     }
-    .nets-local:disabled {
-        background: #F4F6F5;
-        color: #6B7770;
-        cursor: default;
+.locals-chips {
+    gap: 8px;
+    margin-bottom: 12px;
+}
+    .locals-chip,
+    .locals-add {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid #C9D3CE;
+        border-radius: 999px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: calc(14px * var(--text-scale, 1));
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
     }
-        .nets-local:disabled svg {
-            display: none;
+        .locals-chip[aria-pressed="true"] {
+            border-color: transparent;
+            background: var(--pack);
+            color: #fff;
         }
-#tiles-local {
-    margin-top: 12px;
+    .locals-add {
+        padding: 0 14px;
+        border: 1.5px dashed #A9BBB1;
+        color: var(--bide-green);
+    }
+        .locals-add > svg {
+            width: 16px;
+            height: 16px;
+        }
+.locals-row {
+    gap: 10px;
+    list-style: none;
+}
+    .locals-row > li {
+        flex: none;
+    }
+.local-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 162px;
+    height: 150px;
+    padding: 14px;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--c);
+    color: #fff;
+    text-decoration: none;
+}
+    .local-tile-big {
+        position: absolute;
+        right: -4px;
+        bottom: -26px;
+        font-size: 110px;
+        font-weight: 800;
+        line-height: 1;
+        color: rgba(255, 255, 255, .13);
+    }
+    .local-tile-mark {
+        position: relative;
+        display: block;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+    }
+    .local-tile-txt {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+        .local-tile-txt > strong {
+            font-size: calc(18px * var(--text-scale, 1));
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            line-height: 1.1;
+        }
+        .local-tile-txt > span {
+            font-size: calc(13px * var(--text-scale, 1));
+            opacity: .92;
+        }
+@media (min-width: 720px) {
+    .locals-chips,
+    .locals-row {
+        margin-right: 0;
+        margin-left: 0;
+        padding-right: 4px;
+        padding-left: 4px;
+        flex-wrap: wrap;
+    }
 }
 
 /* «Nuevo» bajo la flecha: junto a ella tapaba el icono de la red en las fichas estrechas */

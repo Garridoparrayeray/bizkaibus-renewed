@@ -111,6 +111,12 @@ const BideOffline = (() => {
         }
     }
 
+    // Las redes locales, solo con su comarca activada (Ajustes › Redes locales): sin ella, ni se guardan ni se quedan.
+    function wanted(slug) {
+        if (typeof BideNetworks === 'undefined') return true;
+        return BideNetworks.isActive(slug);
+    }
+
     // Por defecto se guardan todas, salvo con el ahorro de datos del móvil activado.
     function savesAll() {
         if (chosen()) return false;
@@ -144,8 +150,13 @@ const BideOffline = (() => {
         let updated = false;
         let failed = false;
         for (const network of index.networks || []) {
-            const kept = list[network.slug];
-            if ((kept && kept.generated !== network.generated) || (!kept && all)) {
+            // Se vuelve a mirar cada vez: mientras tanto se ha podido activar o desactivar una comarca.
+            const kept = saved()[network.slug];
+            if (kept && !wanted(network.slug)) {
+                await remove(network.slug).catch(() => {});
+                continue;
+            }
+            if ((kept && kept.generated !== network.generated) || (!kept && all && wanted(network.slug))) {
                 await save(network.slug).then(() => {
                     updated = true;
                 }).catch(() => {
@@ -699,6 +710,7 @@ const BideOffline = (() => {
 
     return {
         supported,
+        normalize,
         saved,
         save,
         remove,

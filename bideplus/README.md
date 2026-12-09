@@ -21,6 +21,21 @@ Apps de horarios de transporte de Euskadi y alrededores (una por red, en la tabl
 | **Txik Txak+** | Horarios y tiempo real de los autobuses de Iparralde | Syndicat des Mobilités Pays Basque-Adour, vía transport.data.gouv.fr (Open Database License, ODbL 1.0) |
 | **SNCF+** | Horarios y tiempo real de los trenes de Iparralde | SNCF, vía transport.data.gouv.fr (Open Database License, ODbL 1.0) |
 | **Villavesas+** | Horarios de las villavesas de la Comarca de Pamplona | Mancomunidad de la Comarca de Pamplona (TCC), vía el Punto de Acceso Nacional de Transporte Multimodal (Licencia de datos abiertos del Ministerio de Transportes y Movilidad Sostenible) |
+| **Kbus+** | Horarios y tiempo real de Kbus en Barakaldo | Kbus / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
+| **Erandio+** | Horarios y tiempo real de Erandio Busa en Erandio | Erandio Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
+| **Lejoan+** | Horarios de Lejoan Busa en Leioa | Lejoan Busa / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0) |
+| **Irunbus+** | Horarios de Irunbus en Irun | Irunbus / Open Data Euskadi, vía Moveuskadi (CC-BY 4.0) |
+| **Errenteria+** | Horarios de Errenteria Urbanoa en Errenteria | Errenteria Urbanoa, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Oiartzun+** | Horarios de Xorrola en Oiartzun | Xorrola, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Hernani+** | Horarios de Hernaniko Hiribusa en Hernani | Hernaniko Hiribusa, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Lasarte+** | Horarios de Muittu Manttangorri en Lasarte-Oria | Muittu Manttangorri, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Zarautz+** | Horarios de Zarauzko Hiribusa en Zarautz | Zarauzko Hiribusa, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Eibar+** | Horarios de Udalbus en Eibar | Udalbus, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Arrasate+** | Horarios de Arrasateko Hiribusa en Arrasate | Arrasateko Hiribusa, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Oñati+** | Horarios de Oñatiko Herribusa en Oñati | Oñatiko Herribusa, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Etxebarri+** | Horarios de EtxeBarriBus en Etxebarri | EtxeBarriBus, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Bermeo+** | Horarios de Bermibusa en Bermeo | Bermibusa, vía opendata.euskadi.eus (CC-BY 4.0) |
+| **Artxanda+** | Horarios del Funicular de Artxanda en Bilbao | Funicular de Artxanda, vía opendata.euskadi.eus (CC-BY 4.0) |
 <!-- /apps -->
 
 ## Licencia

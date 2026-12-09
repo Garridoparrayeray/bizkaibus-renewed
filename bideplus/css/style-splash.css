@@ -28,7 +28,7 @@
         animation: plus-spin .8s ease-in-out infinite;
     }
 
-/* ===== Pantalla de carga de cada app: su logo y su nombre, o solo su logo, con el «+» girando ===== */
+/* ===== Pantalla de carga de cada app: su logo y su nombre, con el «+» girando ===== */
 .splash--lockup {
     background: var(--primary);
 }
@@ -49,8 +49,8 @@
             height: 100%;
         }
         .splash-logomark > img {
-            width: 72%;
-            height: 72%;
+            width: 90%;
+            height: 90%;
             margin: auto;
             object-fit: contain;
             filter: brightness(0) invert(1);
@@ -86,11 +86,6 @@
     stroke: var(--primary-light);
     stroke-width: 1.4;
     stroke-linejoin: round;
-}
-.splash--logo > svg {
-    display: block;
-    width: min(230px, 60vw);
-    height: min(230px, 60vw);
 }
 
 @keyframes plus-spin {
