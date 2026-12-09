@@ -111,6 +111,7 @@ const SHELL_FILES = [
     '/js/menu-lang.js',
     '/js/bide-mode.js',
     '/js/notification-open.js',
+    '/js/visit.js',
     '/js/bide.js',
     '/css/style-bide.css',
     '/manifest-bide.json',

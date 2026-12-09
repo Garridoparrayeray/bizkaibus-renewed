@@ -124,6 +124,7 @@ $aJsonLd = [
     <script src="/js/theme.js"></script>
     <script src="/js/bide-mode.js"></script>
     <script defer src="/js/notification-open.js"></script>
+    <script defer src="/js/visit.js"></script>
     <script defer src="/js/i18n.js"></script>
     <script defer src="/js/linkify.js"></script>
     <script defer src="/js/notice.js"></script>
