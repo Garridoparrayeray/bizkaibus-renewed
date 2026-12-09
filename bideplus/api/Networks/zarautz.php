@@ -19,6 +19,9 @@ return [
         'logomark' => '<img src="/icons-zarautz/glyph.png" alt="Zarautz+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-zarautz/icon-192.png" alt="Zarautz+" aria-hidden="true">',
         'tile_color' => '#577f2a',
+        // En la esquina de su tarjeta, el símbolo sin fondo (glyph.png, en blanco): el fondo de su icono no es el de
+        // la tarjeta y dejaba una mancha.
+        'tile_mark' => 'glyph',
         'swatch_color' => '#577f2a',
         'palette' => [
             'bg' => '#f0f1ef',

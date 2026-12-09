@@ -19,6 +19,9 @@ return [
         'logomark' => '<img src="/icons-onati/glyph.png" alt="Oñati+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-onati/icon-192.png" alt="Oñati+" aria-hidden="true">',
         'tile_color' => '#28454F',
+        // En la esquina de su tarjeta, el símbolo sin fondo (glyph.png, en blanco): el fondo de su icono no es el de
+        // la tarjeta y dejaba una mancha.
+        'tile_mark' => 'glyph',
         'swatch_color' => '#28454F',
         'palette' => [
             'bg' => '#eff0f0',
