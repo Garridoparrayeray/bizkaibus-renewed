@@ -328,6 +328,8 @@ check('mapa: Metro separado en L1 y L2', await ev("fetch('/map-data/metro.json')
 await ev("window.BideMap.selectLine('metro', 'L1')");
 check('mapa: el esquema de la L1 lista sus paradas', await waitTrue("!document.getElementById('map-panel').hidden && document.querySelectorAll('.map-schematic li').length > 20"));
 check('mapa: la L1 muestra transbordos (Abando)', await ev("[...document.querySelectorAll('.map-schematic li')].some(li => /Abando/.test(li.textContent) && li.querySelectorAll('.map-chip').length > 0)"));
+// Al bajar por la lista, la cabecera (con la X) se queda arriba y la lista pasa por debajo, no por debajo de la X sola.
+check('mapa: al bajar por la lista, la cabecera y su X se quedan arriba', await ev("(() => { const body = document.getElementById('map-panel-body'); body.scrollTop = body.scrollHeight; const head = document.querySelector('.map-panel-head').getBoundingClientRect(); const x = document.getElementById('map-panel-close').getBoundingClientRect(); const top = document.getElementById('map-panel').getBoundingClientRect().top; const ok = body.scrollTop > 0 && Math.abs(head.top - top) < 2 && x.top >= head.top && x.bottom <= head.bottom; body.scrollTop = 0; return ok; })()"));
 await ev("document.getElementById('map-panel-close').click()");
 check('mapa: el panel se cierra', await ev("document.getElementById('map-panel').hidden"));
 check('mapa: el selector tiene las líneas de todas las redes', await ev("document.querySelectorAll('#map-line optgroup').length === document.querySelectorAll('[data-map-network]').length && document.querySelectorAll('#map-line option').length > 100"));
