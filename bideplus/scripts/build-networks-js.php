@@ -24,6 +24,8 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     $aOut[$sSlug] = [
         'kind' => $aNetwork['kind'],
         'icons' => $aNetwork['brand']['icons'],
+        // Tiene su símbolo sin fondo (glyph.png): va en la esquina de su tarjeta y el service worker lo guarda.
+        'glyph' => is_file(__DIR__ . '/../' . $aNetwork['brand']['icons'] . '/glyph.png'),
         'themeColor' => $aNetwork['brand']['theme_color'],
         'title' => $aNetwork['brand']['title'],
         'favoritesKey' => $aNetwork['db'] . '_favorites',
