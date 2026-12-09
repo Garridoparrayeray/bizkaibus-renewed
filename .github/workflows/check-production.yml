@@ -130,7 +130,10 @@ jobs:
               code=$(curl -s -o net.json -w '%{http_code}' "$BASE/$dir/$r.json")
               size=$(wc -c < net.json)
               echo "/$dir/$r.json -> $code ($size bytes)"
-              [ "$code" = "200" ] && [ "$size" -gt 1000 ] || { echo "::error::/$dir/$r.json vacío o sin servir"; fail=1; }
+              # Basta con que sea un JSON con paradas: una red pequeña (el funicular de Artxanda, 2 estaciones) pesa
+              # menos de 1 KB.
+              [ "$code" = "200" ] && python3 -c "import json, sys; sys.exit(not json.load(open('net.json')).get('stops'))" 2>/dev/null \
+                || { echo "::error::/$dir/$r.json vacío, sin paradas o sin servir"; fail=1; }
             done
           done
           python3 -c "import json; d = json.load(open('net.json')); print('  último horario:', d.get('generated'), '| viajes:', len(d.get('trips', [])))" || fail=1
