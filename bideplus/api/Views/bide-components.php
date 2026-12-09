@@ -188,12 +188,8 @@ function bideResearch(): string
 function bideUpcoming(): string
 {
     $sHtml = '<section class="bide-card bide-upcoming"><h3 data-i18n="bide.upcoming.title">Próximamente</h3>';
-    $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.local.title">Más redes locales</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
-    $sHtml .= '<p data-i18n="bide.upcoming.local.text">Llegarán los autobuses urbanos de más pueblos de Euskal Herria, cada uno con su logo y su «+», dentro de su comarca en Ajustes › Redes locales.</p>';
-    $sHtml .= '<ul class="bide-upcoming-list">';
-    $sHtml .= '<li data-i18n="bide.upcoming.local.1">El Puente Bizkaia (Puente Colgante), con su horario.</li>';
-    $sHtml .= '<li data-i18n="bide.upcoming.local.2">Horario oficial de cada red; el tiempo real, solo donde el operador lo publique.</li>';
-    $sHtml .= '</ul></section>';
+    $sHtml .= '<p class="bide-upcoming-head"><strong data-i18n="bide.upcoming.x.title">Proyecto X</strong><span class="bide-upcoming-badge" data-i18n="bide.upcoming.badge">En desarrollo</span></p>';
+    $sHtml .= '<p data-i18n="bide.upcoming.x.text">Una guía entre redes… Todavía no podemos contar más.</p></section>';
     return $sHtml;
 }
 
