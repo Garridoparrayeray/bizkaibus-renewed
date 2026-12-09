@@ -1971,9 +1971,10 @@ html.bide .legal-panel > .bide-sources {
             padding: 0;
             border: none;
         }
+        /* Tres columnas: con las redes locales son 31 apps */
         html.bide :is(body.page-app .app-footer, body.page-menu .menu-footer) .bide-apps-links {
             display: grid;
-            grid-template-columns: repeat(2, auto);
+            grid-template-columns: repeat(3, auto);
             gap: 7px 28px;
             align-content: start;
         }
