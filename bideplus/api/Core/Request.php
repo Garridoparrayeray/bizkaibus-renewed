@@ -54,6 +54,18 @@ class Request
         return $this->aJsonBody;
     }
 
+    // La IP de quien llama: la que pone el proxy delante (Vercel, o Cloudflare en casa, que nginx deja en REMOTE_ADDR).
+    public static function clientAddress(): string
+    {
+        $sForwarded = trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+        foreach ([(string)($_SERVER['HTTP_X_REAL_IP'] ?? ''), $sForwarded, (string)($_SERVER['REMOTE_ADDR'] ?? '')] as $sAddress) {
+            if ($sAddress !== '') {
+                return $sAddress;
+            }
+        }
+        return 'desconocido';
+    }
+
     public function header(string $sName): string|null
     {
         $sValue = $_SERVER['HTTP_' . strtoupper(str_replace('-', '_', $sName))] ?? null;

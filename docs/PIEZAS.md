@@ -204,6 +204,8 @@ mucho `LIVE` (10 s) aunque la ruta tenga más (`Cache::$iEmptyFailures`).
 | GET | `/status` | `RealtimeController::status` | estado del directo (sección 9) | 30 |
 | GET | `/live/record` | `LiveRecordController::record` | tarea del cron (sección 8) | no-store |
 | GET | `/live/history` (`line`, `date`, `key`) | `LiveRecordController::history` | pasos grabados de un día | no-store |
+| POST | `/visit` | `VisitsController::record` | suma la visita a los usuarios únicos del día y del mes (`js/visit.js`); contesta 204 | no-store |
+| GET | `/visits` (`key`) | `VisitsController::summary` | usuarios únicos de los últimos 30 días y 13 meses, con la clave del cron | no-store |
 | GET | `/planner/live` (`legs`) | `PlannerController::live` | retrasos para el planificador (sección 11) | 10 |
 | GET | `/push/key` | `PushController::key` | clave pública VAPID | 86400 (`no-store` sin claves) |
 | POST | `/push/arrival` | `PushController::createArrival` | crea un «Avísame cuando llegue» | — |
