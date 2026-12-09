@@ -243,5 +243,7 @@ $aJsonLd = [
     <script type="module" src="/js/settings.js"></script>
     <script type="module" src="/js/route/main.js"></script>
     <script type="module" src="/lib/plusa-footer/plusa-footer.js"></script>
+    <!-- Estadisticas propias sin cookies (bideplus-trends, ver Aviso legal) -->
+    <script defer src="https://bideplus-trends.garridoparrayeraytx.workers.dev/s.js"></script>
 </body>
 </html>
