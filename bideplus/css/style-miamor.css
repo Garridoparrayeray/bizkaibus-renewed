@@ -114,9 +114,6 @@
     :root.is-miamor a.tile {
         background: linear-gradient(to bottom left, #f472b6 0%, #ec4899 40%, var(--primary) 75%);
     }
-    :root.is-miamor .tile .mark {
-        display: none;
-    }
 :root.is-miamor .menu-map-link > svg:first-child {
     color: var(--bide-green);
 }

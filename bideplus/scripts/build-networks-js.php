@@ -24,8 +24,6 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     $aOut[$sSlug] = [
         'kind' => $aNetwork['kind'],
         'icons' => $aNetwork['brand']['icons'],
-        // 'glyph': en la esquina de su tarjeta va glyph.png (menu.php), que el service worker guarda también.
-        'tileMark' => $aNetwork['brand']['tile_mark'] ?? null,
         'themeColor' => $aNetwork['brand']['theme_color'],
         'title' => $aNetwork['brand']['title'],
         'favoritesKey' => $aNetwork['db'] . '_favorites',

@@ -17,9 +17,6 @@ return [
         'logomark' => '<img src="/icons-sncf/glyph.png" alt="SNCF+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-sncf/icon-192.png" alt="SNCF+" aria-hidden="true">',
         'tile_color' => '#AA147E',
-        // En la esquina de su tarjeta, el símbolo sin fondo (glyph.png, en blanco): el fondo de su icono no es el de
-        // la tarjeta y dejaba una mancha.
-        'tile_mark' => 'glyph',
         'swatch_color' => '#AA147E',
         'palette' => [
             'bg' => '#f3eef1',

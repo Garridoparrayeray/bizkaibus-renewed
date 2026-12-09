@@ -147,23 +147,6 @@ main {
         border-radius: 16px;
         object-fit: cover;
     }
-    .tile .mark {
-        position: absolute;
-        right: -26px;
-        bottom: -30px;
-        width: 150px;
-        height: 150px;
-        object-fit: contain;
-        opacity: .25;
-        -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
-        mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
-        z-index: -1;
-        pointer-events: none;
-    }
-    /* El símbolo sin fondo en blanco (brand.tile_mark de la red): para los iconos cuyo fondo no es el de su tarjeta */
-    .tile .mark--glyph {
-        filter: brightness(0) invert(1);
-    }
     .tile .go {
         position: absolute;
         top: 16px;
@@ -331,7 +314,6 @@ main {
             border-color: #C9C5BB;
             background: #FAF9F6;
         }
-        [data-view="list"] .tile .mark,
         [data-view="list"] .tile .go {
             display: none;
         }

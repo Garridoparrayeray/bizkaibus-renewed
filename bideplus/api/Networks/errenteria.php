@@ -19,9 +19,6 @@ return [
         'logomark' => '<img src="/icons-errenteria/glyph.png" alt="Errenteria+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-errenteria/icon-192.png" alt="Errenteria+" aria-hidden="true">',
         'tile_color' => '#048942',
-        // En la esquina de su tarjeta, el símbolo sin fondo (glyph.png, en blanco): el fondo de su icono no es el de
-        // la tarjeta y dejaba una mancha.
-        'tile_mark' => 'glyph',
         'swatch_color' => '#048942',
         'palette' => [
             'bg' => '#eef2f0',
