@@ -67,6 +67,7 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
     <script src="/js/boot.js"></script>
     <script src="/js/bide-mode.js"></script>
     <script defer src="/js/notification-open.js"></script>
+    <script defer src="/js/visit.js"></script>
     <link rel="stylesheet" href="/css/style-bide.css">
     <link rel="stylesheet" href="/css/style-networks.css">
     <link rel="stylesheet" href="/css/style-miamor.css">

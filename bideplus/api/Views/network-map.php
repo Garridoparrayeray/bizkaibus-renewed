@@ -63,6 +63,7 @@ $aJsonLd = [
     <script src="/js/planner-link.js" defer></script>
     <script src="/js/network-map.js" defer></script>
     <script src="/js/lang-offer.js" defer></script>
+    <script src="/js/visit.js" defer></script>
     <script type="application/ld+json"><?= json_encode($aJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body class="page-map">

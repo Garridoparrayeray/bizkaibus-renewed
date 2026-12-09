@@ -25,6 +25,7 @@ use Controllers\LiveRecordController;
 use Controllers\PushController;
 use Controllers\AppController;
 use Controllers\PlannerController;
+use Controllers\VisitsController;
 
 $Req = new Request();
 
@@ -62,6 +63,11 @@ $Router->get('/status', [$Realtime, 'status'], CacheSeconds::STATUS);
 $LiveRecord = new LiveRecordController();
 $Router->get('/live/record', [$LiveRecord, 'record']);
 $Router->get('/live/history', [$LiveRecord, 'history']);
+
+// Usuarios únicos: cada página avisa (js/visit.js) y el recuento se lee con la clave del cron.
+$Visits = new VisitsController();
+$Router->post('/visit', [$Visits, 'record']);
+$Router->get('/visits', [$Visits, 'summary']);
 
 $Planner = new PlannerController();
 $Router->get('/planner/live', [$Planner, 'live'], CacheSeconds::LIVE);
