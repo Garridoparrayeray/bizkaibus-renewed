@@ -388,5 +388,7 @@ if ($aContent['type'] === 'line') {
     <script defer src="/js/sw-register.js"></script>
     <script defer src="/js/lang-offer.js"></script>
     <script defer src="/_vercel/insights/script.js"></script>
+    <!-- Estadisticas propias sin cookies (bideplus-trends, ver Aviso legal) -->
+    <script defer src="https://bideplus-trends.garridoparrayeraytx.workers.dev/s.js"></script>
 </body>
 </html>
