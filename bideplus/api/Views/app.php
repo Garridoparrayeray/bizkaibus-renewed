@@ -55,6 +55,7 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
     <link rel="stylesheet" href="/fonts/fonts.css">
     <link rel="stylesheet" href="/css/style-splash.css">
     <script src="/js/splash.js"></script>
+    <script defer src="/js/splashes.js"></script>
     <script defer src="/js/i18n.js"></script>
     <script defer src="/js/linkify.js"></script>
     <script defer src="/js/notice.js"></script>

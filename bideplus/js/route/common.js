@@ -144,19 +144,5 @@ export const namesOf = (legs, query) => {
     return endNames(legs, sFrom, sTo);
 };
 
-// Textos con singular y plural: { one, many }, con {n} y lo que se añada.
-const COUNTS = {
-    stops: ['route.ride.stops.one', 'route.ride.stops.many'],
-    options: ['route.summary.one', 'route.summary.many'],
-};
-
-export const countText = (sCount, iCount, vars) => {
-    let sKey = COUNTS[sCount][1];
-    if (iCount === 1) {
-        sKey = COUNTS[sCount][0];
-    }
-    return I18n.t(sKey, Object.assign({ n: iCount }, vars));
-};
-
 // Los tramos en vehículo de una opción.
 export const ridesIn = (legs) => legs.filter((leg) => leg.kind === 'ride');

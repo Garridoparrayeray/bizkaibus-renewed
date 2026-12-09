@@ -53,8 +53,11 @@ html.bide .bide-wordmark {
     letter-spacing: -0.02em;
     color: var(--bide-green);
 }
+    /* El «+» ladeado −8°, como en el logo de Bide+ y en los de todas las redes. */
     html.bide .bide-wordmark > span {
+        display: inline-block;
         color: var(--bide-red);
+        transform: rotate(-8deg);
     }
 
 html.bide .bide-seg {
@@ -90,6 +93,12 @@ html.bide .bide-seg {
             background: var(--bide-green);
             color: #fff;
         }
+    html.bide .bide-seg-fill {
+        display: grid;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+        width: 100%;
+    }
     html.bide body.page-app .bide-seg > button {
         color: var(--primary);
     }
@@ -142,7 +151,8 @@ html.bide .bide-lang {
 html.bide :is(.bide-tab, .bide-rail-item, .bide-seg button, .bide-fav, .bide-card-link, .bide-view-back, .nearby-btn, .pill, .bide-install-accept):active {
     transform: scale(.95);
 }
-html.bide :focus-visible {
+html.bide :focus-visible,
+html.bide .bide-locals-search:focus-within {
     outline: 3px solid var(--bide-green);
     outline-offset: 2px;
 }
@@ -616,28 +626,6 @@ html.bide .bide-offline-list {
     html.bide .bide-offline-item + .bide-offline-item {
         border-top: 1px solid var(--bide-line);
     }
-        html.bide .bide-offline-item > label {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            min-height: 52px;
-            cursor: pointer;
-        }
-        html.bide .bide-offline-text {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            align-items: center;
-            gap: 2px 10px;
-        }
-            html.bide .bide-offline-text > strong {
-                font-size: calc(15.2px * var(--text-scale, 1));
-            }
-            html.bide .bide-offline-detail {
-                grid-column: 2;
-                color: var(--bide-muted);
-                font-size: calc(12.8px * var(--text-scale, 1));
-            }
     html.bide .bide-offline-unsupported {
         color: var(--bide-muted);
         font-size: calc(14.4px * var(--text-scale, 1));
@@ -661,6 +649,120 @@ html.bide .bide-offline-list {
                 background: var(--bide-line);
                 color: var(--bide-muted);
                 cursor: default;
+            }
+/* ===== Fila con interruptor: su texto (con su color delante y un detalle debajo) y el interruptor a la derecha ===== */
+html.bide .bide-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    cursor: pointer;
+}
+    html.bide .bide-switch-text {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 2px 10px;
+        min-width: 0;
+    }
+        html.bide .bide-switch-text > strong {
+            font-size: calc(15.2px * var(--text-scale, 1));
+        }
+        html.bide .bide-switch-detail {
+            grid-column: 2;
+            color: var(--bide-muted);
+            font-size: calc(12.8px * var(--text-scale, 1));
+        }
+/* ===== Ajustes › Redes locales: buscador, territorios y una ficha por comarca con su interruptor ===== */
+html.bide .bide-locals-link > span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+}
+    html.bide .bide-locals-link > span > small {
+        color: var(--bide-muted);
+        font-size: calc(13.6px * var(--text-scale, 1));
+        font-weight: 600;
+    }
+html.bide .bide-locals-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    margin: 12px 0;
+    padding: 0 16px;
+    border: 1px solid var(--bide-line);
+    border-radius: 16px;
+    background: var(--bide-surface);
+    color: var(--bide-muted);
+}
+    html.bide .bide-locals-search > svg {
+        flex: none;
+        width: 20px;
+        height: 20px;
+    }
+    html.bide .bide-locals-search > input {
+        flex: 1 1 auto;
+        min-width: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--bide-ink);
+        font: inherit;
+        font-size: calc(15.2px * var(--text-scale, 1));
+    }
+html.bide .bide-locals-packs {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0 8px;
+    padding: 0;
+    list-style: none;
+}
+    html.bide .bide-pack-mark {
+        display: flex;
+        grid-row: span 2;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: var(--pack);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+    }
+    html.bide .bide-pack .bide-toggle:checked {
+        background: var(--pack);
+    }
+    html.bide .bide-pack-nets {
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid var(--bide-line);
+        list-style: none;
+    }
+        html.bide .bide-pack-nets > li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-top: 10px;
+            font-size: calc(14.4px * var(--text-scale, 1));
+        }
+            html.bide .bide-pack-nets > li > img {
+                flex: none;
+                width: 28px;
+                height: 28px;
+                border-radius: 8px;
+            }
+            html.bide .bide-pack-nets > li > strong {
+                flex: 1;
+            }
+            html.bide .bide-pack-nets > li > span {
+                color: var(--bide-muted);
+                font-size: calc(12.8px * var(--text-scale, 1));
+                text-align: right;
             }
 html.bide .bide-toggle {
     position: relative;
@@ -742,11 +844,6 @@ html.bide .bide-faq-item {
 html.bide .bide-feedback {
     gap: 10px;
 }
-    html.bide .bide-feedback-types {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        width: 100%;
-    }
     html.bide .bide-feedback-field {
         position: relative;
         display: block;
@@ -1091,7 +1188,9 @@ html.bide .bide-install {
         color: var(--bide-green);
     }
         html.bide .bide-install-icon > span {
+            display: inline-block;
             color: var(--bide-red);
+            transform: rotate(-8deg);
         }
     html.bide .bide-install-text {
         display: flex;

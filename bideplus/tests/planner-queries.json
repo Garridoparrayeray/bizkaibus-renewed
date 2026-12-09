@@ -1,5 +1,5 @@
 {
-  "about": "Consultas fijas que tests/planner-check.php hace al planificador antes de cada despliegue (lat,lon). Las de «network» van solo en esa red (--only) y tienen que usarla; «places» busca por nombre en el índice de lugares.",
+  "about": "Consultas fijas que tests/planner-check.php hace al planificador antes de cada despliegue (lat,lon). Las de «network» van solo en esa red (--only) y tienen que usarla (la red que no tiene la suya aquí la saca de su base); «places» busca por nombre en el índice de lugares.",
   "queries": [
     {
       "id": "irun-bilbao-08",

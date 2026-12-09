@@ -5,9 +5,12 @@
     const section = document.getElementById('tr');
     const favList = document.getElementById('tiles-fav');
     const restList = document.getElementById('tiles-rest');
+    // Las redes locales de comarcas sin activar esperan aquí, sin verse (Ajustes › Redes locales).
     const localList = document.getElementById('tiles-local');
-    const localButton = document.getElementById('nets-local');
-    const localSoon = document.getElementById('nets-local-soon');
+    const locals = document.getElementById('locals');
+    const localsEmpty = document.getElementById('locals-empty');
+    const localsManage = document.getElementById('locals-manage');
+    const SHOWN_PACK_KEY = 'bide-local-pack-shown';
     const editButton = document.getElementById('nets-edit');
     const allButton = document.getElementById('nets-all');
     const allCount = document.getElementById('nets-all-count');
@@ -21,12 +24,9 @@
     let undoFavorites = null;
     const items = Array.from(favList.children);
     const order = items.map(slugOf);
-    const localSlugs = items.filter(function (item) {
-        return item.getAttribute('data-scope') === 'local';
-    }).map(slugOf);
     let editing = false;
     let open = false;
-    let localOpen = false;
+    let shownPack = null;
 
     function slugOf(item) {
         return item.querySelector('a.tile').getAttribute('data-app');
@@ -37,7 +37,7 @@
         return window.I18n.t(key, vars);
     }
 
-    function readFavorites() {
+    function readSaved() {
         let saved = null;
         try {
             saved = JSON.parse(localStorage.getItem(KEY));
@@ -53,21 +53,33 @@
         });
     }
 
+    // Las locales, solo con su comarca activada.
+    function readFavorites() {
+        return readSaved().filter(function (slug) {
+            return BideNetworks.isActive(slug);
+        });
+    }
+
+    // Las de comarcas desactivadas siguen guardadas detrás: vuelven a salir al activarlas.
     function saveFavorites(favorites) {
+        const parked = readSaved().filter(function (slug) {
+            return !BideNetworks.isActive(slug);
+        });
         try {
-            localStorage.setItem(KEY, JSON.stringify(favorites));
+            localStorage.setItem(KEY, JSON.stringify(favorites.concat(parked)));
         } catch (e) {
             return;
         }
     }
 
     function render() {
+        const active = BideNetworks.activeSlugs();
         const favorites = readFavorites();
         const rest = order.filter(function (slug) {
-            return !favorites.includes(slug) && !localSlugs.includes(slug);
+            return active.includes(slug) && !favorites.includes(slug);
         });
-        const local = localSlugs.filter(function (slug) {
-            return !favorites.includes(slug);
+        const parked = order.filter(function (slug) {
+            return !active.includes(slug);
         });
         favorites.forEach(function (slug) {
             favList.appendChild(items[order.indexOf(slug)]);
@@ -75,14 +87,10 @@
         rest.forEach(function (slug) {
             restList.appendChild(items[order.indexOf(slug)]);
         });
-        local.forEach(function (slug) {
+        parked.forEach(function (slug) {
             localList.appendChild(items[order.indexOf(slug)]);
         });
-        const showLocal = (editing || localOpen) && local.length > 0;
-        localButton.disabled = localSlugs.length === 0;
-        localSoon.hidden = localSlugs.length > 0;
-        localButton.setAttribute('aria-expanded', String(showLocal));
-        localList.hidden = !showLocal;
+        renderLocals();
         items.forEach(function (item) {
             const pin = item.querySelector('.tile-pin');
             const isFavorite = favorites.includes(slugOf(item));
@@ -108,6 +116,41 @@
         let editLabel = translate('menu.nets.edit', 'Editar');
         if (editing) editLabel = translate('menu.nets.done', 'Hecho');
         editButton.textContent = editLabel;
+    }
+
+    function readShownPack() {
+        try {
+            return localStorage.getItem(SHOWN_PACK_KEY);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function showPack(id) {
+        shownPack = id;
+        try {
+            localStorage.setItem(SHOWN_PACK_KEY, id);
+        } catch (e) {
+            // Sin almacenamiento se cambia igual, sin recordarlo.
+        }
+    }
+
+    // Las comarcas activadas, en chips, y las redes de la elegida (la última que se tocó, o la primera) en una fila.
+    function renderLocals() {
+        if (!locals) return;
+        const active = BideNetworks.activePacks();
+        let shown = shownPack;
+        if (!active.includes(shown)) shown = active[0] || null;
+        locals.querySelectorAll('[data-locals-chip]').forEach(function (chip) {
+            const id = chip.getAttribute('data-locals-chip');
+            chip.hidden = !active.includes(id);
+            chip.setAttribute('aria-pressed', String(id === shown));
+        });
+        locals.querySelectorAll('[data-locals-row]').forEach(function (row) {
+            row.hidden = row.getAttribute('data-locals-row') !== shown;
+        });
+        localsEmpty.hidden = active.length > 0;
+        localsManage.hidden = active.length === 0;
     }
 
     function nameOf(slug) {
@@ -160,10 +203,14 @@
         open = !open;
         render();
     });
-    localButton.addEventListener('click', function () {
-        localOpen = !localOpen;
-        render();
-    });
+    if (locals) {
+        locals.addEventListener('click', function (event) {
+            const chip = event.target.closest('[data-locals-chip]');
+            if (!chip) return;
+            showPack(chip.getAttribute('data-locals-chip'));
+            renderLocals();
+        });
+    }
     section.addEventListener('click', function (event) {
         const pin = event.target.closest('.tile-pin');
         if (pin) {
@@ -182,6 +229,13 @@
         render();
     });
     window.addEventListener('bide:lang', render);
+    // Al activar o desactivar una comarca (aquí, en Ajustes, o en otra pestaña).
+    window.addEventListener('bide:local-packs', function (event) {
+        if (event.detail && event.detail.on) showPack(event.detail.id);
+        render();
+    });
+    window.addEventListener('storage', render);
 
+    shownPack = readShownPack();
     render();
 })();

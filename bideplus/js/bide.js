@@ -6,7 +6,10 @@
     BideNetworks.slugs.forEach((slug) => {
         APPS[slug] = { name: BideNetworks.name(slug), storageKey: BideNetworks.get(slug).favoritesKey };
     });
-    const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info'];
+    // Las vistas que cuelgan de otra: su pestaña es la de esa y, abiertas desde ella, «Volver» vuelve a ella. Solo
+    // cuentan si la página las tiene (Redes locales, con alguna comarca).
+    const VIEW_PARENTS = { locales: 'ajustes' };
+    const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info', ...Object.keys(VIEW_PARENTS).filter((view) => document.querySelector(`[data-bide-view="${view}"]`))];
     // El aviso legal también tiene dirección (/#privacidad), como las vistas: la usa el pie de Plusa.
     const LEGAL_LINK = 'privacidad';
     const INSTALL_DISMISS_KEY = 'bide_install_dismissed';
@@ -70,7 +73,7 @@
         document.querySelectorAll('[data-bide-tab]').forEach((tab) => {
             const name = tab.getAttribute('data-bide-tab');
             let active = name === 'apps';
-            if (view) active = name === view;
+            if (view) active = name === (VIEW_PARENTS[view] || view);
             if (active) tab.setAttribute('aria-current', 'page');
             else tab.removeAttribute('aria-current');
         });
@@ -78,6 +81,7 @@
 
     function showView(view, addToHistory) {
         const wasOpen = !!currentView;
+        const fromParent = !!view && VIEW_PARENTS[view] === currentView;
         // Info puede llegar aparte (js/deferred.js): entra en la página antes de mostrarla.
         if (view === 'info' && typeof BideDeferred !== 'undefined') BideDeferred.ensure();
         document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
@@ -89,7 +93,8 @@
         setActiveTab(view);
         if (view === 'favoritos') renderFavorites();
         if (view === 'avisos') renderAlerts();
-        if (addToHistory && view && wasOpen) history.replaceState({ ...history.state, bideView: view }, '', '#' + view);
+        if (addToHistory && fromParent) history.pushState({ ...history.state, bideView: view, bidePushed: true, bideParent: true }, '', '#' + view);
+        else if (addToHistory && view && wasOpen) history.replaceState({ ...history.state, bideView: view }, '', '#' + view);
         else if (addToHistory && view) history.pushState({ ...history.state, bideView: view, bidePushed: true }, '', '#' + view);
         window.scrollTo(0, 0);
         if (view) {
@@ -110,14 +115,38 @@
         history.replaceState(null, '', location.pathname + location.search);
     }
 
+    // Desde una vista hija (Redes locales) a otra que no es su madre: antes, atrás hasta la madre, para que su entrada
+    // no se quede en el historial.
     function selectTab(tab) {
+        if (history.state && history.state.bideParent && VIEW_PARENTS[currentView] !== tab) {
+            afterBack(() => openTab(tab));
+            history.back();
+            return;
+        }
+        openTab(tab);
+    }
+
+    function openTab(tab) {
         if (tab === 'apps') {
             if (currentView) closeView();
             else if (!isMenu) window.location.href = '/';
             return;
         }
-        if (currentView === tab) closeView();
+        const backToParent = history.state && history.state.bideParent;
+        if (currentView === tab || backToParent) closeView();
         else showView(tab, true);
+    }
+
+    // Sigue con next cuando el navegador ha vuelto atrás (popstate) o, si no avisa, a los 400 ms.
+    function afterBack(next) {
+        let done = false;
+        const run = () => {
+            if (done) return;
+            done = true;
+            next();
+        };
+        window.addEventListener('popstate', run, { once: true });
+        setTimeout(run, 400);
     }
 
     // El operador ha cambiado el id de la línea (la API da la de ahora): el favorito pasa al nuevo, sin repetirse.
@@ -380,14 +409,7 @@
     // Una pestaña dentro de un diálogo abierto (el menú ☰): al cerrarlo, el historial vuelve atrás, y la vista se abre
     // después de eso para que ese «atrás» no la cierre. Si el diálogo no estaba en el historial, se abre igual.
     function selectTabFromDialog(dialog, name) {
-        let opened = false;
-        const open = () => {
-            if (opened) return;
-            opened = true;
-            selectTab(name);
-        };
-        window.addEventListener('popstate', open, { once: true });
-        setTimeout(open, 400);
+        afterBack(() => selectTab(name));
         dialog.close();
     }
 
@@ -457,6 +479,13 @@
     document.querySelectorAll('dialog[id]').forEach(watchDialog);
     window.addEventListener('bide:deferred', () => watchDialog(document.getElementById('legal-panel')));
 
+    // Las redes locales de la columna, solo con su comarca activada (Ajustes › Redes locales).
+    function syncLocalApps() {
+        document.querySelectorAll('[data-local-app]').forEach((item) => {
+            item.hidden = !BideNetworks.isActive(item.getAttribute('data-local-app'));
+        });
+    }
+
     const appsToggle = document.querySelector('.bide-rail-apps');
     if (appsToggle) {
         appsToggle.addEventListener('click', () => {
@@ -476,6 +505,8 @@
 
     new MutationObserver(syncLangSwitch).observe(root, { attributes: true, attributeFilter: ['lang'] });
     window.addEventListener('storage', renderFavorites);
+    window.addEventListener('storage', syncLocalApps);
+    window.addEventListener('bide:local-packs', syncLocalApps);
     window.addEventListener('bide:favorites', renderFavorites);
     window.addEventListener('bide:lang', onLangChange);
     const refreshOpenAlerts = () => {
@@ -487,6 +518,7 @@
     syncLangSwitch();
     setUpInstallBanner();
     renderFavorites();
+    syncLocalApps();
 
     const initialView = launchView();
     if (VIEWS.includes(initialView)) {
