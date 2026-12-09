@@ -548,14 +548,6 @@ html.bide .bide-footer-donate {
     html.bide .bide-footer-donate:hover {
         background: rgba(255, 255, 255, .12);
     }
-html.bide .bide-upcoming-list {
-    margin: 0;
-    padding: 0 0 0 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    color: var(--bide-ink);
-}
 html.bide .bide-changelog-head {
     display: flex;
     flex-wrap: wrap;
