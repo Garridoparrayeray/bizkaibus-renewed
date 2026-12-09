@@ -160,6 +160,13 @@ main {
         z-index: -1;
         pointer-events: none;
     }
+    /* El símbolo sin fondo: en blanco y nítido, sin el difuminado que tapa los bordes del icono */
+    .tile .mark--glyph {
+        opacity: .2;
+        filter: brightness(0) invert(1);
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
     .tile .go {
         position: absolute;
         top: 16px;
