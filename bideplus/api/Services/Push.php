@@ -73,23 +73,12 @@ class Push
 
     public static function allowClient(string $sAction, int $iMax): bool
     {
-        $sKey = self::RATE_PREFIX . $sAction . ':' . substr(hash('sha256', self::clientAddress()), 0, 32);
+        $sKey = self::RATE_PREFIX . $sAction . ':' . substr(hash('sha256', \Core\Request::clientAddress()), 0, 32);
         $aResult = Store::pipeline([['SET', $sKey, '0', 'EX', self::RATE_WINDOW_SECONDS, 'NX'], ['INCR', $sKey]]);
         if ($aResult === null) {
             return true;
         }
         return (int)$aResult[1] <= $iMax;
-    }
-
-    private static function clientAddress(): string
-    {
-        $sForwarded = trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
-        foreach ([(string)($_SERVER['HTTP_X_REAL_IP'] ?? ''), $sForwarded, (string)($_SERVER['REMOTE_ADDR'] ?? '')] as $sAddress) {
-            if ($sAddress !== '') {
-                return $sAddress;
-            }
-        }
-        return 'desconocido';
     }
 
     public static function lang(mixed $sLang): string
