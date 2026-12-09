@@ -19,6 +19,9 @@ return [
         'logomark' => '<img src="/icons-oiartzun/glyph.png" alt="Oiartzun+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-oiartzun/icon-192.png" alt="Oiartzun+" aria-hidden="true">',
         'tile_color' => '#588102',
+        // En la esquina de su tarjeta, el símbolo sin fondo (glyph.png, en blanco): el fondo de su icono no es el de
+        // la tarjeta y dejaba una mancha.
+        'tile_mark' => 'glyph',
         'swatch_color' => '#588102',
         'palette' => [
             'bg' => '#f0f2ee',

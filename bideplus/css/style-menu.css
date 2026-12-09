@@ -160,6 +160,10 @@ main {
         z-index: -1;
         pointer-events: none;
     }
+    /* El símbolo sin fondo en blanco (brand.tile_mark de la red): para los iconos cuyo fondo no es el de su tarjeta */
+    .tile .mark--glyph {
+        filter: brightness(0) invert(1);
+    }
     .tile .go {
         position: absolute;
         top: 16px;
