@@ -110,5 +110,7 @@ $aJsonLd = [
     </main>
     </div>
     <noscript><p class="map-noscript">Todas las líneas de Metro Bilbao, Bizkaibus, Euskotren, Renfe Cercanías, Lurraldebus y los tranvías de Bilbao y Vitoria en un mapa, con sus paradas y transbordos. Para verlo hay que activar JavaScript; las líneas de cada red también están en sus apps de <a href="/">Bide+</a>.</p></noscript>
+    <!-- Estadisticas propias sin cookies (bideplus-trends, ver Aviso legal) -->
+    <script defer src="https://bideplus-trends.garridoparrayeraytx.workers.dev/s.js"></script>
 </body>
 </html>
