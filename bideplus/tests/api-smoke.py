@@ -211,9 +211,14 @@ for sample in station_alerts[:3]:
         fails.append(f'renfe: aviso de estacion sin titulo o descripcion {sample}')
 if renfe_alerts and not any(x.get('scope') in ('stop', 'line') for x in renfe_alerts):
     fails.append('renfe: los avisos no indican si son de estacion o de linea')
+# Un aviso de estación en La Concordia vale si es suyo (Renfe nombra las estaciones afectadas: «Bilbao la Concordia,
+# Balmaseda»; el de un tren cancelado, su origen y destino). Uno que no la nombra es de otra estación que se ha colado.
 renfe_stop_alerts = (get('/api/alerts?red=renfe&stop=05451') or {}).get('alerts', [])
-if any(x.get('scope') == 'stop' for x in renfe_stop_alerts):
-    fails.append('renfe: la parada 05451 (Bilbao la Concordia) recibe avisos de otras estaciones')
+foreign_alerts = [x for x in renfe_stop_alerts if x.get('scope') == 'stop'
+                  and 'concordia' not in ((x.get('summary') or '') + ' ' + (x.get('description') or '')).lower()]
+if foreign_alerts:
+    fails.append('renfe: la parada 05451 (Bilbao la Concordia) recibe avisos de otras estaciones: '
+                 + (foreign_alerts[0].get('summary') or ''))
 get('/api/nearby', expect=422)
 get('/api/nearby?lat=abc&lon=1', expect=422)
 get('/api/nearby?lat=40.4&lon=-3.7', expect=422)
