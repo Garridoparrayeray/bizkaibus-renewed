@@ -50,8 +50,8 @@ en git.
 
 Una red es su ficha (`bideplus/api/Networks/<red>.php`) y sus iconos (`bideplus/icons-<red>/`). El registro
 `Core\Networks` (`bideplus/api/Core/Networks.php`) lee solo `api/Networks/*.php`, ordena por la clave `order` y añade
-`db_path` = `data/<db>.sqlite`. Las fichas de `api/Networks/pending/` no se cargan. Hoy hay 16 redes cargadas y una
-pendiente.
+`db_path` = `data/<db>.sqlite`. Las fichas de `api/Networks/pending/` no se cargan. Hoy hay 31 redes cargadas y tres
+pendientes.
 
 `php scripts/networks.php` lista cada red con su base y si es obligatoria (`gtfs.required`):
 
@@ -155,6 +155,11 @@ dueño «hasta que se resuelvan sus datos» y que «dejar la línea vacía las d
 | GTFS vigente del interurbano de Navarra y si hay tiempo real | Gobierno de Navarra | 10/11/2026 | Pendiente |
 | Tiempo real y avisos de las villavesas | Mancomunidad de la Comarca de Pamplona | 10/11/2026 | Pendiente |
 | Tiempo real y avisos de las villavesas | Moventis TCC (operador) | 11/11/2026 | Pendiente |
+
+**El Puente Bizkaia y Sopelbus también están pendientes.** Sus fichas (`pending/puente-bizkaia.php` y
+`pending/sopelbus.php`) e iconos (`icons-puente-bizkaia/`, `icons-sopelbus/`) están listos; falta un GTFS vigente. El
+del Puente Colgante acabó el 30/10/2026 y el de Sopelbus el 9/10/2026, con un horario de invierno que ya no es el del
+folleto del ayuntamiento. El detalle, en el mismo README.
 
 **Redes locales o de comarca: no hay ninguna.** El código ya admite la clave `scope => 'local'`: `defaultFavorites()`
 de `Core\Networks` deja fuera esas redes de «Tus redes» por defecto, y `bideplus/api/Views/menu.php` pinta
@@ -637,7 +642,8 @@ php scripts/build-llms.php
 php scripts/build-readme.php
 ```
 
-Con Navarra no sirve hoy: su GTFS caducó y `build-database.php` para si `feed_end_date` es anterior a hoy.
+Con Navarra y el Puente Bizkaia no sirve hoy: su GTFS caducó y `build-database.php` para si `feed_end_date` es
+anterior a hoy.
 
 ### 7.3 Pausar una red
 

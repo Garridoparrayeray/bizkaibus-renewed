@@ -459,7 +459,52 @@ class Gtfs
                 'wheelchair' => self::wheelchairValue($aRow['wheelchair_accessible'] ?? null),
             ];
         }
+        // Un viaje por frecuencia (frequencies.txt) es la plantilla de todos los que salen con él: va uno por salida,
+        // con los datos de la plantilla, y la plantilla sola no.
+        foreach (self::loadFrequencies($Zip) as $sTripId => $aDepartures) {
+            if (!isset($aTrips[$sTripId])) {
+                continue;
+            }
+            foreach ($aDepartures as $iDeparture) {
+                $aTrips[self::frequencyTripId((string)$sTripId, $iDeparture)] = $aTrips[$sTripId];
+            }
+            unset($aTrips[$sTripId]);
+        }
         return $aTrips;
+    }
+
+    // frequencies.txt: viaje plantilla => la hora (segundos desde medianoche) de cada salida desde su primera parada,
+    // de start_time cada headway_secs mientras no llegue a end_time (como dice GTFS: end_time no tiene salida). Con
+    // exact_times 0 (cada tantos minutos, sin horas fijas) también: la app enseña esas horas. Sin el archivo, [].
+    public static function loadFrequencies(ZipArchive $Zip): array
+    {
+        $aDepartures = [];
+        foreach (self::readCsv($Zip, 'frequencies.txt', false) as $aRow) {
+            $iEnd = self::timeToSeconds($aRow['end_time']);
+            $iHeadway = (int)$aRow['headway_secs'];
+            if ($iHeadway <= 0) {
+                continue;
+            }
+            for ($iTime = self::timeToSeconds($aRow['start_time']); $iTime < $iEnd; $iTime += $iHeadway) {
+                $aDepartures[$aRow['trip_id']][$iTime] = true;
+            }
+        }
+        foreach ($aDepartures as $sTripId => $aTimes) {
+            ksort($aTimes);
+            $aDepartures[$sTripId] = array_keys($aTimes);
+        }
+        return $aDepartures;
+    }
+
+    // El id de cada viaje que sale de una plantilla de frequencies.txt: el de la plantilla y su hora de salida
+    // («402_0510»; con segundos si los tiene, «402_051030»).
+    public static function frequencyTripId(string $sTripId, int $iDeparture): string
+    {
+        $sId = sprintf('%s_%02d%02d', $sTripId, intdiv($iDeparture, 3600), intdiv($iDeparture % 3600, 60));
+        if ($iDeparture % 60 !== 0) {
+            $sId .= sprintf('%02d', $iDeparture % 60);
+        }
+        return $sId;
     }
 
     public static function stripFloatIdSuffix(string $sId): string
@@ -527,10 +572,34 @@ class Gtfs
         self::reportDropped('stop_times.txt', $iDropped, $iRows);
         self::reportUnknownStops($aUnknownStops, $iRows, count($aKnownStops ?? []));
 
+        $aFrequencies = self::loadFrequencies($Zip);
         foreach ($aByTrip as $sTripId => $aBuffer) {
-            yield $sTripId => self::withoutDayJumps($aBuffer);
+            $aBuffer = self::withoutDayJumps($aBuffer);
             unset($aByTrip[$sTripId]);
+            if (!isset($aFrequencies[$sTripId])) {
+                yield $sTripId => $aBuffer;
+                continue;
+            }
+            // Las horas de la plantilla valen por lo que duran sus tramos: cada salida las corre hasta su hora.
+            $iTemplateStart = $aBuffer[0]['departure'] ?? $aBuffer[0]['arrival'] ?? 0;
+            foreach ($aFrequencies[$sTripId] as $iDeparture) {
+                yield self::frequencyTripId((string)$sTripId, $iDeparture) => self::shiftedTimes($aBuffer, $iDeparture - $iTemplateStart);
+            }
         }
+    }
+
+    // Las filas de un viaje con todas sus horas corridas $iShift segundos (las que no tienen hora siguen sin ella).
+    public static function shiftedTimes(array $aBuffer, int $iShift): array
+    {
+        foreach ($aBuffer as &$aRow) {
+            foreach (['arrival', 'departure'] as $sKey) {
+                if ($aRow[$sKey] !== null) {
+                    $aRow[$sKey] += $iShift;
+                }
+            }
+        }
+        unset($aRow);
+        return $aBuffer;
     }
 
     // Una hora que salta más de 12 horas sobre la parada anterior es la del día siguiente mal escrita: Bilbobus pone

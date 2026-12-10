@@ -705,6 +705,32 @@ $Expect('CSV: una fila descuadrada entre 2.000 de trips.txt no para la construcc
 $CsvZip->close();
 unlink($sCsvZip);
 
+// frequencies.txt (el Puente Bizkaia, las líneas 3 y 4 de Sopelbus): la plantilla sale una vez por cada salida, de
+// start_time cada headway_secs sin llegar a end_time, con sus horas corridas; un viaje sin frecuencia, tal cual.
+$sFreqZip = tempnam(sys_get_temp_dir(), 'frecuencias') . '.zip';
+$FreqZip = new ZipArchive();
+$FreqZip->open($sFreqZip, ZipArchive::CREATE);
+$FreqZip->addFromString('trips.txt', "route_id,service_id,trip_id,shape_id\nR1,S1,T1,F1\nR1,S1,T2,\n");
+$FreqZip->addFromString('stop_times.txt', "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+    . "T1,04:53:00,05:00:00,A,1\nT1,05:07:00,05:10:00,B,2\nT2,09:00:00,09:00:00,A,1\nT2,09:10:00,09:10:00,B,2\n");
+$FreqZip->addFromString('frequencies.txt', "trip_id,start_time,end_time,headway_secs,exact_times\n"
+    . "T1,05:00:00,05:30:01,600,0\nT1,23:50:00,23:50:01,600,0\nT2,10:00:00,10:00:00,600,0\n");
+$FreqZip->close();
+$FreqZip->open($sFreqZip);
+$aFreqTrips = Gtfs::loadTrips($FreqZip);
+$aFreqTimes = [];
+foreach (Gtfs::streamStopTimesByTrip($FreqZip) as $sFreqTrip => $aFreqRows) {
+    $aFreqTimes[$sFreqTrip] = array_map(fn(array $aRow) => [$aRow['arrival'], $aRow['departure']], $aFreqRows);
+}
+$FreqZip->close();
+unlink($sFreqZip);
+$aFreqIds = ['T1_0500', 'T1_0510', 'T1_0520', 'T1_0530', 'T1_2350'];
+$Expect('frecuencias: un viaje por salida, también la de las 05:30 (antes de end_time) y la suelta de las 23:50', array_keys($aFreqTimes) === array_merge($aFreqIds, ['T2']), json_encode(array_keys($aFreqTimes)));
+$Expect('frecuencias: cada viaje con los datos de la plantilla y la plantilla sola no', array_keys($aFreqTrips) === array_merge(['T2'], $aFreqIds) && $aFreqTrips['T1_0510']['shapeId'] === 'F1', json_encode(array_keys($aFreqTrips)));
+$Expect('frecuencias: las horas de la plantilla, corridas hasta su salida (la llegada antes de salir, también)', $aFreqTimes['T1_0510'] === [[18180, 18600], [19020, 19200]] && $aFreqTimes['T1_2350'][1] === [86220, 86400], json_encode($aFreqTimes['T1_0510']));
+$Expect('frecuencias: una franja sin salidas (end_time igual que start_time) deja el viaje como está', $aFreqTimes['T2'] === [[32400, 32400], [33000, 33000]], json_encode($aFreqTimes['T2']));
+$Expect('frecuencias: el id lleva los segundos si la salida los tiene', Gtfs::frequencyTripId('402', 18630) === '402_051030');
+
 // build-database.php escribe al lado de la base y solo la sustituye si acaba bien: si se para, la de antes sigue y no
 // queda nada a medias. Con una red sin festivos (no baja el calendario laboral) y un GTFS de una línea que va a diario.
 $sBuildNetwork = array_key_first(array_filter(Core\Networks::all(), fn(array $aNetwork) => $aNetwork['gtfs']['stops'] === 'generic'
