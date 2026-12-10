@@ -1,7 +1,7 @@
 // Buscador de paradas y líneas, y paradas cercanas con la ubicación.
 import { FEATURES, ICONS, appHref, el, openOnClick, savedSchedule } from './core.js';
 import { selectStop } from './stop.js';
-import { debounce, departureWhen, setPillContent } from './ui.js';
+import { debounce, departureWhen, formatDistance, setPillContent } from './ui.js';
 import { selectLine } from './timetable.js';
 import { currentPosition, isLocationOff } from '../location-pref.js';
 
@@ -76,11 +76,6 @@ function showSearchMessage(text) {
 export function iconFor(type) {
     if (type === 'stop') return ICONS.pin;
     return ICONS.bus;
-}
-
-function formatDistance(meters) {
-    if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
-    return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
 }
 
 function renderNearbyResults(stops) {

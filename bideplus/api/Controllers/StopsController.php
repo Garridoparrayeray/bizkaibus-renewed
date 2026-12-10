@@ -34,6 +34,8 @@ class StopsController
     // El tope de ?limit en las salidas (la app pide 8, 12 o 20): con más, la consulta se abriría al día entero y cada
     // valor sería una entrada distinta en la caché del CDN.
     private const DEPARTURES_MAX = 40;
+    // Hasta dónde se busca, en una parada donde solo terminan viajes, otra de la que salgan sus líneas: unos 5 min a pie.
+    private const DEPARTURE_STOP_METERS = 400;
 
     public function show(Request $Req, array $aParams): void
     {
@@ -47,6 +49,12 @@ class StopsController
         }
         $sStopId = (string)$aStop['id'];
         $aStop['lines'] = $StopModel->linesServing($sStopId);
+        // Si en la parada solo terminan viajes (no sale ninguno), la más cercana de la que salen esas líneas.
+        $aStop['terminusOnly'] = $StopModel->terminusOnly($sStopId);
+        $aStop['departureStop'] = null;
+        if ($aStop['terminusOnly']) {
+            $aStop['departureStop'] = $StopModel->nearestDeparture($aStop, $aStop['lines'], self::DEPARTURE_STOP_METERS);
+        }
         Response::json($aStop);
     }
 

@@ -40,7 +40,9 @@ STOP_REF = {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM}
 
 SCHEMAS = {
     'search': {'stops': [{'id': ID, 'name': str, 'area': str, 'lat': NUM, 'lon': NUM}], 'lines': [LINE]},
-    'stop': {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM, 'lines': [LINE]},
+    # terminusOnly: en la parada solo terminan viajes; departureStop, la más cercana de la que salen sus líneas (o null).
+    'stop': {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM, 'lines': [LINE], 'terminusOnly': bool,
+             'departureStop': opt({'id': ID, 'name': str, 'distanceM': NUM, 'lineCodes': [str]})},
     'departures': {
         'stop': {'id': ID, 'name': str},
         'departures': [{
