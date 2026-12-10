@@ -196,8 +196,10 @@ jobs:
               *" todas "*|*" $network "*) ;;
               *) continue ;;
             esac
-            php bideplus/scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" 2> "$RUNNER_TEMP/build-$network.err"
-            CODIGO=$?
+            # Con «bash -e», un fallo aquí paraba el paso entero antes de mirar si la red es opcional (el 10-12, una descarga de
+            # Lurraldebus que falló un momento): el código se recoge sin que corte.
+            CODIGO=0
+            php bideplus/scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" 2> "$RUNNER_TEMP/build-$network.err" || CODIGO=$?
             cat "$RUNNER_TEMP/build-$network.err" >&2
             if [ "$CODIGO" -eq 0 ] && [ -s "$RUNNER_TEMP/$db.sqlite" ]; then
               mv "$RUNNER_TEMP/$db.sqlite" "bideplus/data/$db.sqlite"
