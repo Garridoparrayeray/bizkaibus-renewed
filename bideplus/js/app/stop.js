@@ -5,6 +5,7 @@ import { departureWhen, escapeHtml, formatDistance, liveBadgeText, setDelaySub, 
 import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
 import { loadTimetable, selectLine } from './timetable.js';
 import { DEPARTED_GRACE_MS, openVehicleModal } from './vehicle-modal.js';
+import { chosenDeparture, isChosenDeparture, markChosen } from './chosen-trip.js';
 
 // Cuánto sigue saliendo, pasada su hora, una salida sin directo: los buses sin directo llegan a menudo tarde.
 const NO_LIVE_GRACE_MS = 5 * 60 * 1000;
@@ -295,10 +296,33 @@ function likelyPastText(departure) {
 // que no haya otro.
 const coming = (d) => d.status !== 'likely_departed' && d.status !== 'cancelled';
 
+// «Tu viaje» o «Tu línea» encima de la salida grande (chosen-trip.js): se crea la primera vez; sale con una elegida.
+function chosenLabel(before) {
+    let label = before.previousElementSibling;
+    if (label && label.classList.contains('chosen-trip')) return label;
+    label = document.createElement('p');
+    label.className = 'chosen-trip';
+    before.before(label);
+    return label;
+}
+
+// En la lista, la elegida que ya no va en grande (cancelada o que probablemente pasó) también lo dice.
+function markChosenRow(button, departure) {
+    if (!isChosenDeparture(departure, state.currentStop.id)) return;
+    const tag = document.createElement('small');
+    tag.className = 'chosen-trip';
+    tag.textContent = I18n.t('app.chosen.trip');
+    button.querySelector('span').append(' ', tag);
+}
+
 function renderLiveCard(departures) {
     const favoriteIndex = departures.findIndex((d) => coming(d) && state.favoriteKeys.has(favoriteKey('line', d.lineId)));
     let heroIndex = Math.max(0, departures.findIndex(coming));
     if (favoriteIndex !== -1) heroIndex = favoriteIndex;
+    // La salida elegida en el planificador (o la siguiente de su línea) va delante de la de una línea favorita.
+    const pick = chosenDeparture(departures, state.currentStop.id, coming);
+    if (pick) heroIndex = departures.indexOf(pick.departure);
+    markChosen(chosenLabel(el.liveLine), pick);
     const departure = departures[heroIndex] || null;
     const others = departures.filter((_, i) => i !== heroIndex);
     el.liveMoreList.innerHTML = '';
@@ -404,6 +428,7 @@ function renderLiveCard(departures) {
             li.className = 'is-cancelled';
         }
         button.innerHTML = `<strong>${escapeHtml(other.lineCode)}</strong><span>${escapeHtml(other.headsign)}</span>`;
+        markChosenRow(button, other);
         button.appendChild(when);
 
         button.addEventListener('click', () => openVehicleModal(other.tripKey, sheetOf(other)));
@@ -432,7 +457,8 @@ const PLATFORM_DIRECTIONS = [
     { key: 'away_from_reference', labelKey: 'app.platform.direction2' },
 ];
 
-function renderPlatformColumn(direction, departures) {
+// pick: la salida elegida en el planificador o la siguiente de su línea (chosen-trip.js), en grande en su columna.
+function renderPlatformColumn(direction, departures, pick) {
     const column = document.createElement('div');
     column.className = 'platform-column';
 
@@ -447,7 +473,8 @@ function renderPlatformColumn(direction, departures) {
         return column;
     }
 
-    const nextIndex = Math.max(0, departures.findIndex(coming));
+    let nextIndex = Math.max(0, departures.findIndex(coming));
+    if (pick && departures.includes(pick.departure)) nextIndex = departures.indexOf(pick.departure);
     const next = departures[nextIndex];
     const rest = departures.filter((_, i) => i !== nextIndex);
 
@@ -483,6 +510,7 @@ function renderPlatformColumn(direction, departures) {
     scheduled.append(dot, `${next.scheduledTime} · ${text}`);
 
     column.append(headsignEl, badge, nextButton, scheduled);
+    if (pick && pick.departure === next) markChosen(chosenLabel(headsignEl), pick);
     if (offlineView) column.appendChild(offlineMarkButton(next));
 
     if (rest.length > 0) {
@@ -507,6 +535,7 @@ function renderPlatformColumn(direction, departures) {
                 li.className = 'is-cancelled';
             }
             button.innerHTML = `<span>${escapeHtml(departure.headsign)}</span><span>${escapeHtml(when)}</span>`;
+            markChosenRow(button, departure);
             button.addEventListener('click', () => openVehicleModal(departure.tripKey, sheetOf(departure)));
             li.appendChild(button);
             if (offlineView) {
@@ -532,11 +561,12 @@ function renderPlatformPanel(data) {
     let kind = NETWORK.kind;
     if (!PLATFORM_KINDS.includes(kind)) kind = 'train';
     platformNotice.textContent = I18n.t('app.platform.none.' + kind);
+    const pick = chosenDeparture(departures, state.currentStop.id, coming);
 
     if (data.platforms && data.platforms.length) {
         for (const platform of data.platforms) {
             const platformDepartures = departures.filter((d) => d.platformId === platform.id);
-            el.platformColumns.appendChild(renderPlatformColumn(platform, platformDepartures));
+            el.platformColumns.appendChild(renderPlatformColumn(platform, platformDepartures, pick));
         }
     } else if (departures.length > 0 && departures.every((d) => !d.direction)) {
         const routes = [];
@@ -545,7 +575,7 @@ function renderPlatformPanel(data) {
         }
         routes.sort((a, b) => String(a.lineCode).localeCompare(String(b.lineCode), undefined, { numeric: true }) || a.etaMinutes - b.etaMinutes);
         for (const route of routes) {
-            el.platformColumns.appendChild(renderPlatformColumn({ label: route.lineCode, lineCode: route.lineCode }, departures.filter((d) => d.lineId === route.lineId)));
+            el.platformColumns.appendChild(renderPlatformColumn({ label: route.lineCode, lineCode: route.lineCode }, departures.filter((d) => d.lineId === route.lineId), pick));
         }
     } else {
         for (const direction of PLATFORM_DIRECTIONS) {
@@ -554,7 +584,7 @@ function renderPlatformPanel(data) {
             const termini = data.directionLabels && data.directionLabels[direction.key];
             let label = I18n.t(direction.labelKey);
             if (termini) label = I18n.t('app.platform.towards', { termini });
-            el.platformColumns.appendChild(renderPlatformColumn({ ...direction, label }, columnDepartures));
+            el.platformColumns.appendChild(renderPlatformColumn({ ...direction, label }, columnDepartures, pick));
         }
     }
     renderLineButtons(departures, el.platformTimetableLink, el.platformTimetableLines, true, FEATURES.line_buttons === true);

@@ -645,6 +645,27 @@ header p,
     color: rgba(255, 255, 255, .75);
     font-weight: 500;
 }
+/* La salida elegida en el planificador (js/app/chosen-trip.js): «Tu viaje» o «Tu línea», pequeño, sobre su línea. */
+.chosen-trip {
+    display: inline-block;
+    margin: 0 0 8px;
+    padding: 3px 9px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--primary-light);
+    font-size: calc(11.2px * var(--text-scale, 1));
+    font-weight: 700;
+    letter-spacing: .5px;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+    /* En la lista, junto al destino de la elegida cuando ya no va en grande (cancelada o que probablemente pasó). */
+    .live-more-list .chosen-trip,
+    .platform-column-list .chosen-trip {
+        margin: 0;
+        padding: 1px 6px;
+        font-size: calc(10.4px * var(--text-scale, 1));
+    }
 /* En una parada donde las líneas solo terminan, la más cercana de la que salen. */
 .live-departure-stop {
     display: inline-flex;

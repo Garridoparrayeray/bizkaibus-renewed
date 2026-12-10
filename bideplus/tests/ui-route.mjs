@@ -371,7 +371,10 @@ for (const [sLang, sTitle, sChoose, sTrip] of [['es', 'Cómo llegar', 'Elegir es
             return bOwn === false && bRaster;
         })()`));
     }
-    check(`${sLang} · «Empezar» lleva a la parada donde subes`, /^\/stops\/.+\?red=/.test(await ev("document.querySelector('.route-start-button').getAttribute('href')")));
+    // Con la línea (su id) y la salida del primer vehículo en esa parada, del día del reloj: la parada la saca en grande.
+    const sStart = await ev("document.querySelector('.route-start-button').getAttribute('href')");
+    const sBoard = await text('.route-ride .route-ride-time');
+    check(`${sLang} · «Empezar» lleva a la parada donde subes, con la línea y la salida elegidas`, new RegExp(`^/stops/[^?&]+\\?red=[^&]+&linea=[^&]+&salida=${CLOCK_DATE}T${sBoard}$`).test(sStart), `${sStart} (sale a las ${sBoard})`);
     check(`${sLang} · el viaje queda en la dirección`, /[?&]viaje=/.test(await ev('location.search')));
     await ev('history.back(); true');
     check(`${sLang} · «atrás» vuelve a las opciones`, await waitTrue(`document.getElementById('route-trip').hidden && ${shown('#route-options .route-option')}`));
