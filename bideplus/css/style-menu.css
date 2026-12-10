@@ -1911,6 +1911,7 @@ html.route-trip-open body {
         }
         .nets-edit:focus-visible,
         .nets-all:focus-visible,
+        .locals-toggle:focus-visible,
         .tile-pin:focus-visible,
         .locals-chip:focus-visible,
         .locals-add:focus-visible,
@@ -2082,6 +2083,43 @@ html.is-standalone .nets-toast {
 .locals {
     margin-top: 28px;
 }
+    /* El título se pliega y despliega, como «Todas las redes»: plegada, debajo salen sus comarcas. */
+    .locals-toggle {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        min-height: 40px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+        .locals-toggle-txt {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .locals-summary {
+            color: var(--muted);
+            font-family: inherit;
+            font-size: calc(13.5px * var(--text-scale, 1));
+            font-weight: 600;
+            letter-spacing: 0;
+        }
+        .locals-toggle svg {
+            flex: none;
+            width: 22px;
+            height: 22px;
+            margin-top: 3px;
+            transition: transform .15s ease;
+        }
+        .locals-toggle[aria-expanded="true"] svg {
+            transform: rotate(180deg);
+        }
 .locals-chips,
 .locals-row {
     display: flex;
