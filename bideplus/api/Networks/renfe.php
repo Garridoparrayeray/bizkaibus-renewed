@@ -39,9 +39,9 @@ return [
             'switcher' => 'Horarios y tiempo real de Cercanías en Bilbao y Donostia',
             'subtitle' => 'Horarios y tiempo real de Cercanías',
             'liveEmpty' => 'Busca una parada para ver el próximo tren.',
-            'disclaimer' => 'Proyecto independiente y no oficial, sin relación con Renfe. Los retrasos y los trenes cancelados son los que publica Renfe en directo.',
+            'disclaimer' => 'Proyecto independiente y no oficial, sin relación con Renfe. Los trenes cancelados son los que publica Renfe en directo; la hora de llegada sale de su retraso y de por dónde va cada tren.',
             'dataPublished' => 'El retraso de cada tren, los cancelados y su posición.',
-            'dataMethod' => 'El retraso que publica Renfe.',
+            'dataMethod' => 'Desde la última estación por la que ha pasado cada tren, con lo que suelen tardar los trenes en cada tramo; sin ella, el retraso que publica Renfe.',
             'dataLimits' => 'Hasta que sale de su primera estación, un tren va con su horario: Renfe lo publica sin retraso.',
         ],
         'eu' => [
@@ -51,9 +51,9 @@ return [
             'switcher' => 'Bilbo eta Donostiako Aldirien ordutegiak eta denbora errealean',
             'subtitle' => 'Aldirien ordutegiak eta denbora errealean',
             'liveEmpty' => 'Bilatu geltoki bat hurrengo trena ikusteko.',
-            'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Renferekin loturarik gabea. Atzerapenak eta bertan behera utzitako trenak Renfek zuzenean argitaratzen dituenak dira.',
+            'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Renferekin loturarik gabea. Bertan behera utzitako trenak Renfek zuzenean argitaratzen dituenak dira; iristeko ordua tren bakoitzaren atzerapenetik eta non doan ikusita kalkulatzen da.',
             'dataPublished' => 'Tren bakoitzaren atzerapena, bertan behera utzitakoak eta haren kokapena.',
-            'dataMethod' => 'Renfek argitaratzen duen atzerapena.',
+            'dataMethod' => 'Tren bakoitza igaro den azken geltokitik, trenek tarte bakoitzean ohi duten denborarekin; hori gabe, Renfek argitaratzen duen atzerapena.',
             'dataLimits' => 'Lehen geltokitik irten arte, trena bere ordutegiarekin doa: Renfek atzerapenik gabe argitaratzen du.',
             'attribution' => 'Datuak: Renfe Aldiriak / data.renfe.com (CC-BY 4.0)',
         ],
@@ -64,9 +64,9 @@ return [
             'switcher' => 'Commuter train timetables and real time in Bilbao and Donostia',
             'subtitle' => 'Commuter train timetables and real time',
             'liveEmpty' => 'Search for a stop to see the next train.',
-            'disclaimer' => 'An independent, unofficial project, not affiliated with Renfe. Delays and cancelled trains are those Renfe publishes live.',
+            'disclaimer' => 'An independent, unofficial project, not affiliated with Renfe. Cancelled trains are those Renfe publishes live; arrival times come from each train\'s delay and where it is.',
             'dataPublished' => 'Each train\'s delay, cancellations and its position.',
-            'dataMethod' => 'The delay Renfe publishes.',
+            'dataMethod' => 'From the last station each train has passed, with how long trains usually take on each section; without it, the delay Renfe publishes.',
             'dataLimits' => 'Until it leaves its first station, a train runs on its timetable: Renfe publishes it with no delay.',
             'attribution' => 'Data: Renfe Cercanías / data.renfe.com (CC-BY 4.0)',
         ],
@@ -77,9 +77,9 @@ return [
             'switcher' => 'Horaires et temps réel des Cercanías à Bilbao et Donostia',
             'subtitle' => 'Horaires et temps réel des Cercanías',
             'liveEmpty' => 'Cherchez une gare pour voir le prochain train.',
-            'disclaimer' => 'Projet indépendant et non officiel, sans lien avec Renfe. Les retards et les trains supprimés sont ceux que Renfe publie en direct.',
+            'disclaimer' => 'Projet indépendant et non officiel, sans lien avec Renfe. Les trains supprimés sont ceux que Renfe publie en direct ; l’heure d’arrivée est calculée à partir du retard de chaque train et de sa position.',
             'dataPublished' => 'Le retard de chaque train, les trains supprimés et leur position.',
-            'dataMethod' => 'Le retard publié par Renfe.',
+            'dataMethod' => 'À partir de la dernière gare où chaque train est passé, avec le temps que mettent habituellement les trains sur chaque tronçon ; sinon, le retard publié par Renfe.',
             'dataLimits' => 'Tant qu’il n’a pas quitté sa première gare, un train suit son horaire : Renfe le publie sans retard.',
             'attribution' => 'Données : Renfe Cercanías / data.renfe.com (CC-BY 4.0)',
         ],
@@ -110,9 +110,11 @@ return [
 
     'live' => ['trip-updates', 'vehicle-positions'],
 
-    // El workflow «Ritmo de los buses» guarda este directo para que el motor aprenda de él (engine/renfe). La app todavía
-    // no lo usa: primero se mide si acierta más que el retraso del feed.
+    // El workflow «Ritmo de los buses» guarda este directo para que el motor aprenda de él (engine/renfe), que se
+    // recalibra cada noche con sus capturas. El motor apunta los pasos de cada tren y da la hora desde el último
+    // (engine/renfe/README.md); sin pasos, la app sigue con el retraso del feed.
     'capture' => 'gtfs-rt',
+    'engine' => 'renfe',
 
     // Directo de Renfe (GTFS-Realtime, cada minuto): el retraso de cada tren, los cancelados y dónde va cada tren. Sus
     // viajes son los del horario, así que se empareja por viaje.

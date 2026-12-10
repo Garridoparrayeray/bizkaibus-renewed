@@ -590,8 +590,11 @@ Entradas a mano: `minutes` (330; para probar, 6), `block` (vacío: hasta la sigu
 **Qué hace el recalibrado** (tope 90 minutos):
 
 1. `.github/scripts/recalibrar.sh` para cada red con motor. Con `red` a mano distinto de `bus`, solo esa red; con el
-   valor por defecto, todas.
-2. Si cambian `*/data/pace-factors.json`, `segment-times.json`, `trip-offsets.json` o `block-chains.json`, hace un
+   valor por defecto, todas. Renfe no tiene muestras acumuladas: su motor aprende de las capturas en bruto de los
+   últimos 28 días (releases `capturas-renfe-*` del motor, con `ENGINE_REPO_TOKEN`) con su propio
+   `engine/renfe/tools/recalibrar.sh`, que escribe `renfe/data/segment-drifts.json`.
+2. Si cambian `*/data/pace-factors.json`, `segment-times.json`, `trip-offsets.json`, `block-chains.json` o
+   `segment-drifts.json`, hace un
    commit en el motor y lo sube a `main` (tres intentos con `rebase`) y a `planificador` si avanza sin conflicto (si
    no, avisa).
 3. Si algún paso falló, el flujo acaba en rojo al final, después de guardar lo que sí salió.

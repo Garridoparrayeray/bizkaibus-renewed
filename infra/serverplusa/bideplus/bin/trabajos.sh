@@ -23,6 +23,7 @@ REPO_MOTOR=${TRABAJOS_REPO_MOTOR:-https://github.com/Garridoparrayeray/bideplus-
 MOTOR="$COPIA/bideplus/engine"
 # Lo que sale del recalibrado: lo mismo que sube el de GitHub.
 DATOS_MOTOR='*/data/pace-factors.json */data/segment-times.json */data/trip-offsets.json */data/block-chains.json'
+DATOS_MOTOR+=' */data/segment-drifts.json'
 # Los commits del recalibrado van a tu nombre, como los tuyos.
 AUTOR_NOMBRE=Garridoparrayeray
 AUTOR_CORREO=115729021+Garridoparrayeray@users.noreply.github.com

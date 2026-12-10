@@ -8,6 +8,7 @@
 # Variables:
 #   REDES    redes a recalibrar, separadas por espacios (por defecto, todas las que tienen motor)
 #   RELEASE  release de pruebas en vez de la de cada red (solo con una red)
+#   MOTOR_TOKEN  token con lectura del repositorio del algoritmo, para las redes que aprenden de sus capturas en bruto
 set -uo pipefail
 
 MOTOR=bideplus/engine/bizkaibus/tools
@@ -46,6 +47,22 @@ if [ -z "${REDES:-}" ]; then
 fi
 
 for RED in $REDES; do
+  # Un motor con su propio recalibrado (Renfe aprende de sus capturas en bruto, archivadas en el repositorio del
+  # algoritmo, no de muestras acumuladas): su script, con la base del día o, si no se construye, la de producción.
+  MOTOR_RED=$(php -r 'require "bideplus/api/Core/Networks.php"; echo Core\Networks::get($argv[1])["engine"] ?? "";' "$RED")
+  if [ -f "bideplus/engine/$MOTOR_RED/tools/recalibrar.sh" ]; then
+    DB=$(php -r 'require "bideplus/api/Core/Networks.php"; echo Core\Networks::get($argv[1])["db"];' "$RED")
+    echo "## $RED (capturas)" | tee -a "$RESUMEN"
+    if php bideplus/scripts/build-database.php --network="$RED" --output="$RUNNER_TEMP/$DB.sqlite" && [ -s "$RUNNER_TEMP/$DB.sqlite" ]; then
+      mv "$RUNNER_TEMP/$DB.sqlite" "bideplus/data/$DB.sqlite"
+    elif [ ! -s "bideplus/data/$DB.sqlite" ] && ! php bideplus/scripts/fetch-databases.php --red="$RED"; then
+      echo "Sin base de $RED: no se recalibra" | tee -a "$RESUMEN"
+      continue
+    fi
+    paso "los desvíos por tramo" --resumen env GH_TOKEN="${MOTOR_TOKEN:-${GH_TOKEN:-}}" \
+      bash "bideplus/engine/$MOTOR_RED/tools/recalibrar.sh" "bideplus/data/$DB.sqlite"
+    continue
+  fi
   RELEASE=pace-data
   if [ "$RED" != bus ]; then
     RELEASE="pace-data-$RED"

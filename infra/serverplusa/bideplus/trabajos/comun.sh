@@ -50,10 +50,24 @@ sello() {
   TZ=Europe/Madrid date -d "@$1" +%Y%m%d-%H%M
 }
 
-# Las redes con motor de llegadas (las que se recalibran) y la base de una red.
+# Las redes con motor de llegadas y directo de vehículos (las que tienen acumulados de captura.sh), las que tienen un
+# motor que aprende de sus capturas en bruto con su propio recalibrar.sh (Renfe), el motor y la base de una red.
 redes_con_motor() {
   php -r 'require "bideplus/api/Core/Networks.php";
-    foreach (Core\Networks::all() as $s => $a) { if (!empty($a["engine"])) { echo $s, " "; } }'
+    foreach (Core\Networks::all() as $s => $a) {
+      if (!empty($a["engine"]) && Core\Networks::hasLive($a, "vehicle-monitoring")) { echo $s, " "; }
+    }'
+}
+
+redes_con_capturas() {
+  php -r 'require "bideplus/api/Core/Networks.php";
+    foreach (Core\Networks::all() as $s => $a) {
+      if (!empty($a["engine"]) && is_file("bideplus/engine/" . $a["engine"] . "/tools/recalibrar.sh")) { echo $s, " "; }
+    }'
+}
+
+motor_de() {
+  php -r 'require "bideplus/api/Core/Networks.php"; echo Core\Networks::get($argv[1])["engine"] ?? "";' "$1"
 }
 
 base_de() {
