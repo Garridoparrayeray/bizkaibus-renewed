@@ -26,11 +26,14 @@ let fakeDepartures = null;
 let fakeLineRoute = null;
 // El aviso general: con fakeNotice, la respuesta de /api/notice la da la prueba.
 let fakeNotice = null;
+// La ficha de una parada (no sus salidas): con fakeStop, la respuesta de /api/stops/{id} la da la prueba.
+let fakeStop = null;
 const answerPaused = (requestId, url) => {
     let fake = fakeAppVersion;
     if (url.includes('/departures')) fake = fakeDepartures;
     if (/\/lines\/[^/]+\/route/.test(url)) fake = fakeLineRoute;
     if (url.includes('/api/notice')) fake = fakeNotice;
+    if (/\/api\/stops\/[^/?]+(\?|$)/.test(url)) fake = fakeStop;
     if (!fake) {
         send('Fetch.continueRequest', { requestId });
         return;
@@ -777,6 +780,24 @@ check('Bizkaibus · un bus sin directo pasada su hora sigue de salida grande, co
 check('Bizkaibus · y en la lista, uno estimado pasado sale en gris con «debería haber pasado»', await ev("[...document.querySelectorAll('#live-more-list li.is-likely-past')].some((li) => li.textContent.includes(I18n.t('app.list.overdue', { time: '12:22' })))"));
 check('Bizkaibus · uno en directo pasado hace 1 min ya no sale, ni uno sin directo pasado hace 6 min', await ev("['live-line', 'live-more-list'].every((id) => !document.getElementById(id).textContent.includes('A2151') && !document.getElementById(id).textContent.includes('A3338'))"));
 fakeDepartures = null;
+await send('Fetch.disable');
+
+// ===== Irunbus 1592: la L3 y la L4 solo terminan ahí; la tarjeta lo dice y enlaza la parada de la que salen =====
+fakeStop = { id: 1592, name: 'Fermín Calbetón-guilló', area: 'Beraun, Irun', lat: 43.3393, lon: -1.7882,
+    lines: [{ id: 3, code: 'L3', name: 'San Juan-artia' }, { id: 4, code: 'L4', name: 'San Juan-anzaran-olaberria' }],
+    terminusOnly: true, departureStop: { id: 1517, name: 'Irun - Fermín Calbetón Kalea 3', distanceM: 59, lineCodes: ['L3', 'L4'] } };
+fakeDepartures = { stop: { id: 1592, name: 'Fermín Calbetón-guilló' }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
+await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/stops/*' }] });
+await go('/stops/1592?red=irunbus', 3000);
+const terminusText = "I18n.count('app.terminus', 2, { lines: [I18n.t('app.terminus.line', { line: 'L3' }), I18n.t('app.terminus.line', { line: 'L4' })].join(' ' + I18n.t('bide.and') + ' ') })";
+check('Irunbus · donde la L3 y la L4 solo terminan: «Aquí terminan la L3 y la L4», no «Sin próximas salidas»', await waitTrue(`document.getElementById('live-headsign').textContent === ${terminusText}`), await ev("document.getElementById('live-headsign').textContent"));
+const boardText = "I18n.count('app.terminus.boardAt', 2, { stop: 'Irun - Fermín Calbetón Kalea 3', distance: '60 m' })";
+check('Irunbus · y enlaza la parada de la que salen, con lo que hay que andar', await waitTrue(`${shown('#live-departure-stop')} && document.getElementById('live-departure-stop').textContent === ${boardText} && document.getElementById('live-departure-stop').getAttribute('href').startsWith('/stops/1517?red=irunbus')`), await ev("document.getElementById('live-departure-stop').textContent"));
+check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
+fakeStop = null;
+fakeDepartures = null;
+await ev("window.__sameApp = true; document.getElementById('live-departure-stop').click(); true");
+check('Irunbus · el enlace abre esa parada dentro de la app, como las demás', await waitTrue("location.pathname === '/stops/1517' && window.__sameApp === true && !document.getElementById('live-card').hidden && document.getElementById('live-departure-stop').hidden"));
 await send('Fetch.disable');
 
 // ===== El mapa de la línea: su recorrido parada a parada, sin vehículos =====

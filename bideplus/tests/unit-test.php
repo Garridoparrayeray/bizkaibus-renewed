@@ -1080,6 +1080,38 @@ $PdoX->exec("INSERT INTO service_journeys VALUES ('c1', 'CORTO')");
 $JourneyX = new ServiceJourney($PdoX);
 $aPatternsX = $JourneyX->patternsAtStop('A');
 $Expect('los recorridos que pasan por una parada sin acabar en ella', array_column($aPatternsX, 'journey_pattern_id') === ['LARGO', 'CORTO'] && \count($JourneyX->patternsAtStop('C')) === 0, json_encode($aPatternsX));
+
+$Section('Parada donde las líneas solo terminan (Irunbus 1592, «Fermín Calbetón-guilló»)');
+// F: la L3 y la L4 acaban en ella. De C (60 m) sale la L3; de R (100 m), la L4, pero en un viaje de prueba; de K
+// (150 m), la L4; de Lejos (1 km), también. Por N no pasa nada.
+$PdoT = new PDO('sqlite::memory:');
+$PdoT->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+$PdoT->exec("
+    CREATE TABLE stops (id TEXT PRIMARY KEY, name TEXT, area TEXT, lat REAL, lon REAL, station_id TEXT, platform_label TEXT);
+    CREATE TABLE lines (id TEXT PRIMARY KEY, code TEXT, name TEXT);
+    CREATE TABLE service_journeys (id TEXT PRIMARY KEY, line_id TEXT, calendar_id TEXT);
+    CREATE TABLE passing_times (service_journey_id TEXT, seq_order INTEGER, stop_id TEXT, arrival_seconds INTEGER, departure_seconds INTEGER);
+    INSERT INTO stops VALUES ('F', 'Fermín Calbetón-guilló', '', 43.0, -1.8, NULL, NULL), ('C', 'Calbetón 3', '', 43.0, -1.79926, NULL, NULL),
+        ('K', 'Kalea', '', 43.00135, -1.8, NULL, NULL), ('R', 'Prueba', '', 43.0009, -1.8, NULL, NULL),
+        ('LEJOS', 'Lejos', '', 43.009, -1.8, NULL, NULL), ('N', 'Nada', '', 43.1, -1.8, NULL, NULL);
+    INSERT INTO lines VALUES ('3', 'L3', 'San Juan-artia'), ('4', 'L4', 'San Juan-anzaran-olaberria');
+    INSERT INTO service_journeys VALUES ('a3', '3', 'LAB'), ('a4', '4', 'LAB'), ('k4', '4', 'LAB'), ('r4', '4', 'PRUEBA'), ('l4', '4', 'LAB');
+    INSERT INTO passing_times VALUES ('a3', 1, 'C', 100, 100), ('a3', 2, 'F', 200, 200), ('a4', 1, 'K', 100, 100), ('a4', 2, 'F', 200, 200),
+        ('k4', 1, 'K', 300, 300), ('k4', 2, 'C', 400, 400), ('r4', 1, 'R', 100, 100), ('r4', 2, 'K', 200, 200),
+        ('l4', 1, 'LEJOS', 100, 100), ('l4', 2, 'K', 900, 900);
+");
+$StopT = new \Models\Stop($PdoT);
+$aLinesT = [['id' => '3', 'code' => 'L3'], ['id' => '4', 'code' => 'L4']];
+$Expect('donde todos los viajes acaban, solo terminan; donde sale alguno o no pasa ninguno, no',
+    $StopT->terminusOnly('F') && !$StopT->terminusOnly('C') && !$StopT->terminusOnly('N'));
+$aNearT = $StopT->nearestDeparture($StopT->find('F'), $aLinesT, 400);
+$Expect('la más cercana de la que sale alguna de sus líneas, con las que salen de ella (no la propia parada)',
+    ($aNearT['id'] ?? null) === 'C' && $aNearT['name'] === 'Calbetón 3' && abs($aNearT['distanceM'] - 60) <= 2 && $aNearT['lineCodes'] === ['L3'], json_encode($aNearT));
+$aOnlyL4 = [['id' => '4', 'code' => 'L4']];
+$Expect('solo cuentan esas líneas y no los viajes de prueba: para la L4, K (150 m), no C (sale la L3) ni R (de prueba)',
+    ($StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 400)['id'] ?? null) === 'K');
+$Expect('más allá del radio no se busca', $StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 120) === null
+    && $StopT->nearestDeparture($StopT->find('N'), $aLinesT, 400) === null);
 $Section('Ficha de un refuerzo');
 $Expect('la clave de un refuerzo es su parada, su andén y su hora, y se reconoce (también sin andén)', \Core\TripKey::buildExtra('8', 1794410000, '7') === 'extra-8@7-1794410000' && \Core\TripKey::parseExtra('extra-8@7-1794410000') === ['8', 1794410000, '7'] && \Core\TripKey::parseExtra('extra-8-1794410000') === ['8', 1794410000, null] && \Core\TripKey::parseExtra('3514-12-27600') === null);
 $aKnownTimes = [['B', 1000]];
