@@ -5,6 +5,7 @@ require_once __DIR__ . '/../scripts/build/expiry.php';
 require_once __DIR__ . '/../api/autoload.php';
 
 use Build\Calendars;
+use Build\Download;
 use Build\Expiry;
 use Build\Gtfs;
 use Build\Journeys;
@@ -752,6 +753,68 @@ for ($i = 0; $i < Calendars::COMING_DAYS; $i++) {
 }
 [$iCode, $sTarget, $aLeft] = $BuildFrom(['calendar_dates.txt' => $sCancelled] + $aBuildGtfs);
 $Expect('GTFS sin ningún viaje en los próximos ' . Calendars::COMING_DAYS . ' días: falla y la base de antes sigue', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
+
+// Descargas: un 500 de un momento se reintenta, y una página de error servida con 200 no pasa por GTFS (se va a la de
+// respaldo). Con un servidor local que falla las dos primeras veces.
+$sServeDir = sys_get_temp_dir() . '/bide-descargas-' . getmypid();
+@mkdir($sServeDir);
+$sGoodZip = $sServeDir . '/bueno.zip';
+$ZipGood = new ZipArchive();
+$ZipGood->open($sGoodZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$ZipGood->addFromString('stops.txt', "stop_id,stop_name,stop_lat,stop_lon\n1,A,43.3,-2.9\n");
+$ZipGood->close();
+file_put_contents($sServeDir . '/router.php', '<?php
+$sDir = __DIR__;
+$sPath = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
+if ($sPath === "/flaky") {
+    $iHits = (int)@file_get_contents("$sDir/hits") + 1;
+    file_put_contents("$sDir/hits", (string)$iHits);
+    if ($iHits < 3) { http_response_code(500); echo "error"; return true; }
+    header("Content-Type: application/zip"); readfile("$sDir/bueno.zip"); return true;
+}
+if ($sPath === "/html") { header("Content-Type: text/html"); echo "<html>mantenimiento</html>"; return true; }
+if ($sPath === "/bueno") { header("Content-Type: application/zip"); readfile("$sDir/bueno.zip"); return true; }
+http_response_code(404);
+return true;
+');
+$iServePort = 18000 + getmypid() % 1000;
+$Server = proc_open(['php', '-S', '127.0.0.1:' . $iServePort, $sServeDir . '/router.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $aPipes);
+for ($i = 0; $i < 50 && @fsockopen('127.0.0.1', $iServePort) === false; $i++) {
+    usleep(100000);
+}
+putenv('BIDE_DOWNLOAD_WAIT=0');
+ob_start();
+$sFlaky = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/flaky');
+$sFromHtml = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/html', 'http://127.0.0.1:' . $iServePort . '/bueno');
+$sHtmlSource = Download::$sLastSource;
+[$bHtmlOk, $sHtmlWhy] = Download::fetchWithRetries('http://127.0.0.1:' . $iServePort . '/html');
+// La copia guardada: lo bajado bien se copia a BIDE_GTFS_NUEVOS, y sin fuente ni respaldo se usa la de
+// BIDE_GTFS_GUARDADOS.
+@mkdir($sServeDir . '/nuevos');
+@mkdir($sServeDir . '/guardados');
+putenv('BIDE_GTFS_NUEVOS=' . $sServeDir . '/nuevos');
+putenv('BIDE_GTFS_GUARDADOS=' . $sServeDir . '/guardados');
+Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/bueno', null, 'prueba');
+$bKept = is_file($sServeDir . '/nuevos/prueba.zip') && hash_file('sha256', $sServeDir . '/nuevos/prueba.zip') === hash_file('sha256', $sGoodZip);
+copy($sGoodZip, $sServeDir . '/guardados/prueba.zip');
+$sFromSaved = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/no-existe', 'http://127.0.0.1:' . $iServePort . '/html', 'prueba');
+$sSavedSource = Download::$sLastSource;
+putenv('BIDE_GTFS_NUEVOS');
+putenv('BIDE_GTFS_GUARDADOS');
+ob_end_clean();
+putenv('BIDE_DOWNLOAD_WAIT');
+proc_terminate($Server);
+$Expect('descarga: dos 500 seguidos y al tercer intento baja el GTFS de la fuente principal', is_file($sFlaky) && (int)file_get_contents($sServeDir . '/hits') === 3);
+$Expect('descarga: una página de error con 200 no cuenta como GTFS y se usa la de respaldo', is_file($sFromHtml) && $sHtmlSource === 'fallback');
+$Expect('descarga: lo que no es un zip falla con su motivo', $bHtmlOk === false && str_contains($sHtmlWhy, 'no es un zip'));
+$Expect('copia guardada: un GTFS bajado bien se copia tal cual para guardarlo', $bKept);
+$Expect('copia guardada: sin fuente ni respaldo que respondan, se usa la copia guardada', is_file($sFromSaved) && $sSavedSource === 'saved' && hash_file('sha256', $sFromSaved) === hash_file('sha256', $sGoodZip));
+foreach (['nuevos', 'guardados'] as $sSub) {
+    array_map('unlink', glob($sServeDir . '/' . $sSub . '/*'));
+    @rmdir($sServeDir . '/' . $sSub);
+}
+array_map('unlink', glob($sServeDir . '/*'));
+@rmdir($sServeDir);
 
 if (!empty($aFailures)) {
     echo "\nRESULTADO construcción: FALLA -> " . implode('; ', $aFailures) . "\n";
