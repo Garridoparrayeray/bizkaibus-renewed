@@ -5,6 +5,10 @@ import { departureWhen, escapeHtml, liveBadgeText, setDelaySub, statusLabel } fr
 import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
 import { loadTimetable, selectLine } from './timetable.js';
 import { DEPARTED_GRACE_MS, openVehicleModal } from './vehicle-modal.js';
+
+// Cuánto sigue saliendo, pasada su hora, una salida sin directo: los buses sin directo llegan a menudo tarde.
+const NO_LIVE_GRACE_MS = 5 * 60 * 1000;
+const NO_LIVE_STATUSES = ['scheduled', 'estimated'];
 import { refreshStopAlerts } from './stop-alerts.js';
 
 const DEPARTURES_REFRESH_MS = 25000;
@@ -152,16 +156,26 @@ export function stopDeparturesRefresh() {
  */
 function freshDepartures(departures) {
     const now = Date.now();
-    // Un bus que pasó hace más de 45 s deja de salir: antes seguía 2 min como «0 min» con el bus ya lejos.
+    // Un bus en directo que pasó hace más de 45 s deja de salir: antes seguía 2 min como «0 min» con el bus ya lejos.
+    // Uno sin directo (solo su horario o una estimación) no se sabe si ha pasado y a menudo llega un par de minutos
+    // tarde: se queda hasta 5 min, en gris, con su hora y «Debería haber pasado» (overdue).
     return (departures || [])
         .filter((d) => {
-            if (Number.isFinite(d.etaAt)) return d.etaAt * 1000 >= now - DEPARTED_GRACE_MS;
+            if (Number.isFinite(d.etaAt)) return d.etaAt * 1000 >= now - pastGraceMs(d);
             return d.etaMinutes >= -2;
         })
         .map((d) => {
             if (!Number.isFinite(d.etaAt)) return d;
-            return { ...d, etaMinutes: Math.max(0, Math.round((d.etaAt * 1000 - now) / 60000)) };
+            const overdue = withoutLive(d) && d.etaAt * 1000 < now - DEPARTED_GRACE_MS;
+            return { ...d, overdue, etaMinutes: Math.max(0, Math.round((d.etaAt * 1000 - now) / 60000)) };
         });
+}
+
+const withoutLive = (d) => NO_LIVE_STATUSES.includes(d.status) && !d.tomorrow;
+
+function pastGraceMs(departure) {
+    if (withoutLive(departure)) return NO_LIVE_GRACE_MS;
+    return DEPARTED_GRACE_MS;
 }
 
 function departuresSignature(departures) {
@@ -290,7 +304,7 @@ function renderLiveCard(departures) {
     setDelaySub(el.liveDelay, departure.status, departure.delayMinutes, departure.scheduledTime, departure);
     // Hora del horario sin bus en una red con directo: en gris y dicho debajo, no es una hora segura. Pasada su hora,
     // la hora del horario en vez de «0 min», que parece que el bus está en la parada.
-    const unconfirmed = NETWORK.live === true && departure.status === 'scheduled' && !departure.tomorrow;
+    const unconfirmed = (NETWORK.live === true && departure.status === 'scheduled' && !departure.tomorrow) || departure.overdue === true;
     el.liveMinutes.classList.toggle('is-unconfirmed', unconfirmed);
     if (unconfirmed) {
         el.liveDelay.textContent = I18n.t('app.unconfirmed');
@@ -300,6 +314,12 @@ function renderLiveCard(departures) {
             el.liveMinutes.textContent = departure.scheduledTime;
             el.liveMinutes.nextElementSibling.hidden = true;
         }
+    }
+    // Pasada su hora sin directo: su hora, en gris, y que puede venir con retraso (no ha desaparecido).
+    if (departure.overdue) {
+        el.liveDelay.textContent = I18n.t('app.overdue');
+        el.liveMinutes.textContent = departure.scheduledTime;
+        el.liveMinutes.nextElementSibling.hidden = true;
     }
     el.liveBadge.textContent = liveBadgeText(departure.status, departure.etaMinutes, departure.atOrigin);
     el.liveStatusText.textContent = `${departure.lineCode} · ${departure.scheduledTime}`;
@@ -338,6 +358,10 @@ function renderLiveCard(departures) {
         }
         if (other.status === 'likely_departed') {
             when.textContent = likelyPastText(other);
+            li.className = 'is-likely-past';
+        }
+        if (other.overdue) {
+            when.textContent = I18n.t('app.list.overdue', { time: other.scheduledTime });
             li.className = 'is-likely-past';
         }
         if (other.status === 'cancelled') {
@@ -401,8 +425,14 @@ function renderPlatformColumn(direction, departures) {
     nextButton.type = 'button';
     nextButton.className = 'time-display';
     nextButton.innerHTML = `<span class="platform-column-next"><strong>${Math.max(Number(next.etaMinutes) || 0, 0)}</strong><span>min</span></span><sub class="delay-sub" hidden></sub>`;
-    if (next.tomorrow) nextButton.querySelector('.platform-column-next').innerHTML = `<strong>${escapeHtml(next.scheduledTime)}</strong>`;
+    if (next.tomorrow || next.overdue) nextButton.querySelector('.platform-column-next').innerHTML = `<strong>${escapeHtml(next.scheduledTime)}</strong>`;
     setDelaySub(nextButton.querySelector('.delay-sub'), next.status, next.delayMinutes, next.scheduledTime, next);
+    if (next.overdue) {
+        const sub = nextButton.querySelector('.delay-sub');
+        sub.textContent = I18n.t('app.overdue');
+        sub.classList.add('is-official');
+        sub.hidden = false;
+    }
     nextButton.addEventListener('click', () => openVehicleModal(next.tripKey, sheetOf(next)));
 
     const badge = document.createElement('span');
@@ -431,6 +461,10 @@ function renderPlatformColumn(direction, departures) {
             if (departure.tomorrow) when = departureWhen(departure);
             if (departure.status === 'likely_departed') {
                 when = likelyPastText(departure);
+                li.className = 'is-likely-past';
+            }
+            if (departure.overdue) {
+                when = I18n.t('app.list.overdue', { time: departure.scheduledTime });
                 li.className = 'is-likely-past';
             }
             if (departure.status === 'cancelled') {
