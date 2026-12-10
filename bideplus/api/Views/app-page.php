@@ -60,11 +60,13 @@ if ($bMiamorDomain) {
         $sDescription = Seo::description([$sNetworkSentence], [Lang::t('seo.moreGeneric', $sLang), Lang::t('seo.moreTiny', $sLang)]);
     }
     // Al compartir una página de la red (parada, línea o la propia red), su vista previa (scripts/render-images.mjs
-    // redes); sin ella, la de Bide+. El texto alternativo, en el idioma de la página.
+    // redes); sin ella, la de Bide+. El texto alternativo, en el idioma de la página. La de la red lleva su huella
+    // (?v=): WhatsApp y las demás guardan la imagen por su dirección, y así ven la nueva cuando cambia.
     $sImage = $aSite['url'] . '/icons-bide-rojo/og-image.png';
     $sImageAlt = Lang::t('seo.imageAlt', $sLang);
-    if (is_file(__DIR__ . '/../../' . $aNetwork['brand']['icons'] . '/og-image.png')) {
-        $sImage = $aSite['url'] . '/' . $aNetwork['brand']['icons'] . '/og-image.png';
+    $sNetworkImage = __DIR__ . '/../../' . $aNetwork['brand']['icons'] . '/og-image.png';
+    if (is_file($sNetworkImage)) {
+        $sImage = $aSite['url'] . '/' . $aNetwork['brand']['icons'] . '/og-image.png?v=' . hash_file('crc32b', $sNetworkImage);
         $sImageAlt = Networks::text($aNetwork, 'name', $sLang) . ': ' . Networks::text($aNetwork, 'subtitle', $sLang);
     }
     $iImageWidth = 1200;
