@@ -161,6 +161,22 @@ check('servidor caido: marcar «ya pasó» esconde ese bus', await waitTrue(`doc
 check('servidor caido: ofrece mostrar los marcados', await ev("!document.getElementById('live-marks-undo').hidden && document.getElementById('live-marks-undo').textContent.includes('(1)')"));
 await ev("document.getElementById('live-marks-undo').click()");
 check('servidor caido: «mostrar» los devuelve', await waitTrue("document.getElementById('live-marks-undo').hidden"));
+// La parada abierta desde «Empezar» del planificador (linea y salida en la dirección) sale igual del service worker y del
+// horario guardado, con la elegida en grande: una que sin ellas no iría en grande (de otra línea, si la hay).
+const chosenOffline = await ev(`(async () => {
+    const data = BideOffline.departures(await BideOffline.load('bus'), '1137', new Date(), 20);
+    const coming = data.departures.filter((d) => d.status !== 'likely_departed' && !d.tomorrow && !d.nextDay);
+    if (coming.length < 2) return null;
+    const pick = coming.find((d) => String(d.lineId) !== String(coming[0].lineId)) || coming[1];
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date(pick.etaAt * 1000));
+    return { line: pick.lineCode + ' · ' + pick.headsign, search: '?linea=' + encodeURIComponent(pick.lineId) + '&salida=' + day + 'T' + pick.scheduledTime };
+})()`);
+if (chosenOffline && chosenOffline.search) {
+    await goOwn('/stops/1137' + chosenOffline.search, 4000);
+    check('servidor caido: desde «Empezar», la parada sale del horario guardado con la elegida en grande y «Tu viaje»', await waitTrue(`!document.getElementById('live-card').hidden && document.getElementById('live-line').textContent === ${JSON.stringify(chosenOffline.line)} && document.querySelector('#live-card .chosen-trip')?.textContent === 'Tu viaje'`), JSON.stringify(chosenOffline));
+} else {
+    results.push('SKIP servidor caido: desde «Empezar» (a esta hora no quedan dos salidas de hoy en la parada)');
+}
 
 const bad = results.filter(r => r.startsWith('MAL')).length;
 console.log(results.join('\n'));

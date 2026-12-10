@@ -1,6 +1,7 @@
 // Cerrar la parada o la línea, el menú de redes y la navegación con el historial (atrás, enlaces /stops y /lines).
 import { NETWORK, el, followAppLink, hideStaleSchedule, networkQuery, state, syncPageContent } from './core.js';
 import { clearLineMap } from './line-map.js';
+import { chooseTrip } from './chosen-trip.js';
 import { forgetStopRequests, selectStop, stopDeparturesRefresh } from './stop.js';
 import { selectLine } from './timetable.js';
 import { openVehicleModal } from './vehicle-modal.js';
@@ -154,6 +155,9 @@ export function startRouting() {
             pathId = decodeURIComponent(pathId);
         } catch (e) { /* se usa tal cual */ }
         if (pathMatch[1] === 'stops') {
+            // Desde «Empezar» del planificador, la salida elegida (chosen-trip.js). Se queda en la dirección: al
+            // recargar sigue elegida, y compartir la parada (share.js) da su enlace de siempre.
+            chooseTrip(pathId, launch.get('linea'), launch.get('salida'));
             opened = selectStop(pathId);
         } else if (pathMatch[1] === 'lines') {
             opened = selectLine(pathId);
