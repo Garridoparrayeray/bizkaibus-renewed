@@ -1,0 +1,34 @@
+name: Respaldos de los GTFS
+
+# Cada semana baja la fuente principal y el respaldo de cada red (bideplus/scripts/check-sources.php) y comprueba que son
+# los mismos datos: mismos bytes, o los mismos ids de paradas, líneas y viajes y el mismo último día. Un respaldo que da
+# otros datos, o que no se puede bajar, deja este flujo en rojo con la tabla en el resumen.
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch: {}
+  # Y en cada PR que cambie una fuente: un respaldo nuevo se comprueba (con la clave del NAP) antes de fusionarlo.
+  pull_request:
+    paths:
+      - 'bideplus/api/Networks/**'
+      - 'bideplus/scripts/check-sources.php'
+      - 'bideplus/scripts/build/download.php'
+      - '.github/workflows/check-sources.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  respaldos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip, curl
+      - name: Comparar cada fuente con su respaldo
+        run: php bideplus/scripts/check-sources.php --resumen="$GITHUB_STEP_SUMMARY"
