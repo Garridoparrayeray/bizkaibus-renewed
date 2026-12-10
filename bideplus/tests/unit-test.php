@@ -215,11 +215,12 @@ $aGone = [
     ['status' => 'live', 'etaSeconds' => 1000 - 60],
     ['status' => 'scheduled', 'etaSeconds' => 1000 - 50],
     ['status' => 'scheduled', 'etaSeconds' => 1000 - 90],
+    ['status' => 'scheduled', 'etaSeconds' => 1000 - 310],
     ['status' => 'scheduled', 'etaSeconds' => 1000 + 120],
 ];
 $aKept = array_column($MDeparted->withoutDeparted($aGone, 1000), 'etaSeconds');
-$Expect('con el feed activo, un tren en vivo que pasó hace 30 s se mantiene y hace 60 s ya ha salido', $aKept === [970, 950, 1120], json_encode($aKept));
-$Expect('con el feed activo, un tren sin datos en vivo pasado hace 90 s ya ha salido', !in_array(910, $aKept, true));
+$Expect('con el feed activo, un tren en vivo que pasó hace 30 s se mantiene y hace 60 s ya ha salido', in_array(970, $aKept, true) && !in_array(940, $aKept, true), json_encode($aKept));
+$Expect('sin datos en vivo, pasado hace 90 s sigue (puede venir tarde) y hace más de 5 min ya ha salido', $aKept === [970, 950, 910, 1120], json_encode($aKept));
 $Expect('hasData: con trenes en el feed, sí; con el feed vacío, no', $MDeparted->hasData() && !(new TripUpdatesMatcher([], new ServiceJourney($PdoRt), 600, 0))->hasData());
 
 // El feed del CTB publica a veces mal el id de una parada (Urduliz, 29, sale como Gobela, 20): ese tren no se

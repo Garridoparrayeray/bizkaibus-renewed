@@ -13,7 +13,9 @@ const BideOffline = (() => {
     const CHOSEN_KEY = 'bide-offline-chosen';
     const CHECK_EVERY_MS = 6 * 3600 * 1000;
     const DAY_SECONDS = 86400;
-    const PAST_MARGIN_SECONDS = 60;
+    // Pasada su hora, una salida sigue 5 min (en gris, «debería haber pasado»): sin directo no se sabe si ha pasado y
+    // los buses llegan a menudo un par de minutos tarde. Lo mismo que con conexión (StopsController, js/app/stop.js).
+    const PAST_MARGIN_SECONDS = 300;
     // Las mismas que el motor: un bus «puede haber pasado» si la estimación quedó 3 min atrás y el horario va 10 min o
     // más lento que lo aprendido. Detrás de las que vienen salen como mucho dos.
     const LIKELY_PASSED_SECONDS = 180;
