@@ -67,6 +67,7 @@ export const el = {
     liveClose: document.getElementById('live-close'),
     liveLine: document.getElementById('live-line'),
     liveHeadsign: document.getElementById('live-headsign'),
+    liveDepartureStop: document.getElementById('live-departure-stop'),
     liveOpenDetail: document.getElementById('live-open-detail'),
     liveTimetableLink: document.getElementById('live-timetable-link'),
     liveTimetableLines: document.getElementById('live-timetable-lines'),

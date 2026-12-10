@@ -106,6 +106,10 @@ function main(array $aArgv): void
     echo "Parsing trips.txt...\n";
     $aTrips = Gtfs::loadTrips($Zip, $aGtfs['headsign_pattern'] ?? null);
     echo '  ' . count($aTrips) . " trips\n";
+    // Irunbus escribe «San Juan-artia» o «Fermín Calbetón-guilló»: con gtfs.capital_after_hyphen, «San Juan-Artia».
+    if (!empty($aGtfs['capital_after_hyphen'])) {
+        [$aRoutes, $aStops, $aTrips] = Gtfs::withCapitalAfterHyphen($aRoutes, $aStops, $aTrips);
+    }
 
     $aFeedInfo = Gtfs::loadFeedInfo($Zip);
     if (isset($aFeedInfo['feed_version'])) {
