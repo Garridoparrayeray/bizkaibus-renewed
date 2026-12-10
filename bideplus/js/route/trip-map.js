@@ -2,6 +2,7 @@
 // y el destino, sobre el mapa base (js/route/basemap.js). Es un complemento de la lista de tramos, que dice lo mismo
 // en texto: lo dibujado no llega a los lectores de pantalla. Lo dibuja el trabajador del planificador (trip-map).
 import * as engine from '/planificador/pantallas/engine.js';
+import { addBase } from '/planificador/pantallas/map-base.js';
 import { guardMap } from '/planificador/pantallas/map-guard.js';
 import { t } from '/planificador/pantallas/lang.js';
 import { MICRODEGREES } from '/planificador/pantallas/texts.js';
@@ -122,7 +123,11 @@ const mount = async (app, chosen, option, journey, frame, canvas) => {
     }
     map.fitBounds(bounds, { paddingTopLeft: [FIT_PADDING + ZOOM_CONTROL_ROOM, FIT_PADDING],
         paddingBottomRight: [FIT_PADDING, FIT_PADDING], animate: false });
-    await addBasemap(L, map, bounds);
+    // El mapa base propio y, si no cabe o no carga, las teselas de OSM (y, si fallan, las calles del grafo a pie).
+    const bOwn = await addBasemap(map, bounds);
+    if (!bOwn) {
+        addBase(L, map, bounds);
+    }
     const guard = new AbortController();
     guardMap(map, frame, guard.signal);
     return () => {

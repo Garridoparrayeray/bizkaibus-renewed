@@ -664,7 +664,7 @@ El motor está en el repositorio privado `bideplus-engine`. Aquí solo los punto
 | `i18n.js`, `lang-offer.js`, `menu-lang.js` | idiomas (sección 13) |
 | `theme.js` | tema «mi amor» en su dominio o con `?tema=miamor` |
 | `app/` | la app de una red: `main.js` (arranque), `core.js`, `search.js`, `stop.js`, `timetable.js`, `vehicle-modal.js`, `favorites.js`, `alerts.js`, `stop-alerts.js`, `reduced.js`, `schedule-modal.js`, `schedule-periods.js`, `line-map.js`, `navigation.js`, `side-menu.js`, `share.js`, `ui.js`, `arrival-alerts.js` |
-| `route/` | el planificador del inicio: `main.js`, `card.js`, `options.js`, `trip.js`, `trip-map.js`, `basemap.js`, `filters.js`, `live.js`, `share.js`, `common.js` |
+| `route/` | el planificador del inicio: `main.js`, `card.js`, `options.js`, `trip.js`, `trip-map.js`, `basemap.js` (el fondo de los mapas: también el de `/mapa` y el de cada línea), `filters.js`, `live.js`, `share.js`, `common.js` |
 | `menu.js`, `menu-view.js`, `menu-favorites.js` | el inicio |
 | `bide.js`, `bide-mode.js`, `bide-info.js`, `deferred.js`, `settings.js` | vistas comunes, Info, Ajustes, aviso legal diferido |
 | `estado.js`, `network-map.js`, `screen.js` | `/estado`, `/mapa`, `/pantalla` |
@@ -749,8 +749,9 @@ se carga nada de fuera.
 - Leaflet 1.9.4 (`lib/leaflet-1.9.4/`) con teselas de OpenStreetMap (`https://tile.openstreetmap.org`) en
   `js/network-map.js` (`/mapa`) y `js/app/line-map.js` (mapa de una línea).
 - El mapa del viaje del planificador usa un mapa base propio: `/map-data/euskal-herria.pmtiles` (vectorial, hecho por
-  `.github/scripts/mapa-base.sh`) con `lib/protomaps-leaflet` (`js/route/basemap.js`). El mapa de la red lo usa si
-  dejan de llegar las teselas de OpenStreetMap.
+  `.github/scripts/mapa-base.sh`) con `lib/protomaps-leaflet` (`js/route/basemap.js`). El mapa de la red y el de
+  cada línea lo usan si dejan de llegar las teselas de OpenStreetMap (`addAreaBasemap()`); la librería y el mapa base
+  solo se bajan entonces.
 - `map-data/` (JSON de cada red para `/mapa`) lo genera `scripts/build-network-map.php`; no va en git.
 
 ## 14. Cabeceras, CSP y estadísticas en Vercel y en casa

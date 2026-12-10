@@ -1,27 +1,21 @@
 // Mapa de la línea abierta en «Consultar horarios»: su recorrido, parada a parada.
 import { FEATURES, NETWORK_SLUG, el, state } from './core.js';
 
-// Leaflet (con su versión en la ruta: se guarda en caché sin caducidad) solo se baja al abrir el mapa de una línea.
-const LEAFLET_DIR = '/lib/leaflet-1.9.4/';
-let leafletLoading = null;
+// El fondo, como el del mapa de la red: las teselas de OpenStreetMap y, si dejan de llegar (OSM caído o bloqueado), el
+// mapa base propio de Euskal Herria (js/route/basemap.js).
+const BASEMAP_MODULE = '/js/route/basemap.js';
+const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILES = {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
+};
 
-function loadLeaflet() {
-    if (!leafletLoading) {
-        leafletLoading = new Promise((resolve, reject) => {
-            const style = document.createElement('link');
-            style.rel = 'stylesheet';
-            style.href = LEAFLET_DIR + 'leaflet.css';
-            const script = document.createElement('script');
-            script.src = LEAFLET_DIR + 'leaflet.js';
-            script.onload = resolve;
-            script.onerror = () => {
-                leafletLoading = null;
-                reject(new Error('Leaflet'));
-            };
-            document.head.append(style, script);
-        });
-    }
-    return leafletLoading;
+// Leaflet (con su versión en la ruta: se guarda en caché sin caducidad) y el módulo del fondo solo se bajan al abrir el
+// mapa de una línea; la librería del mapa base propio, solo si no llegan las teselas.
+async function loadMapCode() {
+    const basemap = await import(BASEMAP_MODULE);
+    await basemap.loadLeaflet();
+    return basemap;
 }
 
 const mapState = {
@@ -30,15 +24,12 @@ const mapState = {
     layers: [],
 };
 
-function ensureLineMap() {
+function ensureLineMap(basemap) {
     if (mapState.map) return mapState.map;
     // attributionControl activo a propósito: la licencia ODbL de OpenStreetMap
     // exige que la atribución sea visible, no solo estar puesta en el string.
     mapState.map = L.map('line-map', { zoomControl: false });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
-    }).addTo(mapState.map);
+    basemap.addAreaBasemap(L, mapState.map, OSM_TILES, TILES);
     mapState.map.attributionControl.setPrefix(false);
     mapState.map.setView([43.263, -2.935], 11);
     return mapState.map;
@@ -73,12 +64,12 @@ export function clearLineMap() {
     mapState.lineId = null;
 }
 
-function renderLineMap(data) {
+function renderLineMap(data, basemap) {
     if (!data || !data.line) return;
     const net = BideNetworks.get(NETWORK_SLUG);
     // El color de la app (el de la red, o el rosa de «mi amor»).
     const color = cssColor('--primary') || net?.brand?.color || cssColor('--bide-green');
-    const map = ensureLineMap();
+    const map = ensureLineMap(basemap);
     removeLayers();
     const drawn = drawLine(map, color, data);
     mapState.layers = drawn.routeLayers;
@@ -92,13 +83,14 @@ function renderLineMap(data) {
 
 export async function loadLineMap(lineId) {
     let data;
+    let basemap;
     try {
-        [data] = await Promise.all([Api.lineRoute(lineId), loadLeaflet()]);
+        [data, basemap] = await Promise.all([Api.lineRoute(lineId), loadMapCode()]);
     } catch (e) {
         return;
     }
     if (state.currentLine?.id !== lineId) return;
-    renderLineMap(data);
+    renderLineMap(data, basemap);
 }
 
 export function setUpLineMap() {

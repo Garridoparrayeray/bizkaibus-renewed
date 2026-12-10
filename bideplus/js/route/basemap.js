@@ -1,7 +1,7 @@
-// El fondo del mapa del viaje y del mapa de la red: el mapa base propio de Euskal Herria (PMTiles vectorial con
-// lib/protomaps-leaflet) con los colores de la página. Fuera de su recuadro, o si no carga, las teselas de OpenStreetMap:
-// en el viaje, las del planificador (que, si fallan, dibuja las calles del grafo a pie).
-import { addBase } from '/planificador/pantallas/map-base.js';
+// El fondo de los mapas: el mapa base propio de Euskal Herria (PMTiles vectorial con lib/protomaps-leaflet) con los
+// colores de la página. En el del viaje va primero y, fuera de su recuadro o si no carga, el viaje pone las teselas del
+// planificador. En el de la red y en el de cada línea (js/app/line-map.js), solo si no llegan las teselas de OSM. No
+// importa nada del planificador: la app de una red lo carga sin él, también sin conexión.
 
 const LEAFLET_SCRIPT = '/lib/leaflet-1.9.4/leaflet.js';
 const LEAFLET_STYLE = '/lib/leaflet-1.9.4/leaflet.css';
@@ -206,12 +206,12 @@ const labelPane = (map, sPane, iZ) => {
     }
 };
 
-// Pone el fondo de un mapa cuyo viaje ocupa bounds; si cambia el tema del sistema, se vuelve a pintar con sus colores.
-export const addBasemap = async (L, map, bounds) => {
+// Pone el mapa base de un mapa cuyo viaje ocupa bounds; si cambia el tema del sistema, se vuelve a pintar con sus
+// colores. Devuelve false si no carga o el viaje no cabe en su recuadro: el fondo lo pone entonces el mapa.
+export const addBasemap = async (map, bounds) => {
     const basemap = await loadBasemap().catch(() => null);
     if (!basemap || !covers(basemap.header, bounds)) {
-        addBase(L, map, bounds);
-        return;
+        return false;
     }
     labelPane(map, LABEL_PANE, LABEL_PANE_Z);
     const layer = { current: vectorLayers(map, basemap, LABEL_PANE, ATTRIBUTION) };
@@ -224,11 +224,12 @@ export const addBasemap = async (L, map, bounds) => {
     };
     dark.addEventListener('change', repaint);
     map.on('unload', () => dark.removeEventListener('change', repaint));
+    return true;
 };
 
-// El fondo de un mapa que va a cualquier parte (el de la red): las teselas de OSM de sUrl con oOptions y, si dejan de
-// llegar (OSM caído o bloqueado), el mapa base propio. No va siempre: lo dibuja el móvil, y al acercar y arrastrar el
-// mapa costaba diez veces más que las teselas.
+// El fondo de un mapa que va a cualquier parte (el de la red y el de cada línea): las teselas de OSM de sUrl con
+// oOptions y, si dejan de llegar (OSM caído o bloqueado), el mapa base propio. No va siempre: lo dibuja el móvil, y al
+// acercar y arrastrar el mapa costaba diez veces más que las teselas. Su librería solo se baja entonces.
 export const addAreaBasemap = (L, map, sUrl, oOptions) => {
     const tiles = L.tileLayer(sUrl, oOptions).addTo(map);
     const count = { failed: 0, loaded: 0 };
