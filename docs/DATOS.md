@@ -755,7 +755,7 @@ pendientes, los límites de peticiones y el registro del cron.
 | Acumulados `pace-data*` | La captura y el recalibrado siguientes; los trabajos de casa (`semilla.sh`) |
 | Recalibrado del motor | La app en vivo; `build-offline-data.php`; `build-network-map.php` |
 | Capturas `capturas-*` | Archivo; no consta un lector automático |
-| Almacén | Avisos de llegada, notificaciones, vigilancia del cron; el recuento de usuarios únicos (`GET /api/visits` con la clave del cron) |
+| Almacén | Avisos de llegada, notificaciones, vigilancia del cron; el recuento de usuarios únicos (`GET /api/visits` con la clave del cron o `BIDE_VISITS_KEY`) |
 
 ### 8.6 El paquete de casa en R2
 

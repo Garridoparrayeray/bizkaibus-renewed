@@ -198,6 +198,7 @@ varios sitios. El detalle va en las secciones 4 a 7 y cómo cambiarlos, en la 8.
 | Nombre | Vercel | GitHub | Casa (`.env`) | Cron externo | Tiene que ser igual |
 |---|---|---|---|---|---|
 | `BIDE_CRON_SECRET` | sí | – | sí | sí | en los tres |
+| `BIDE_VISITS_KEY` | si está | – | si está | – | Vercel, casa y el Worker `bideplus-trends` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | si están | – | si están | – | Vercel y casa (o vacías en los dos) |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (o `KV_REST_API_*`) | sí | – | como `STORE_URL`, `STORE_TOKEN` (fase 1) o `UPSTASH_URL`, `UPSTASH_TOKEN` (fase 2) | – | Vercel y casa |
 | `NAP_API_KEY` | – | sí | opcional | – | GitHub y casa |
@@ -222,6 +223,7 @@ variable vacía cuenta como ausente. En casa, las mismas llegan a PHP desde el `
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Los mismos, con los nombres del antiguo Vercel KV; solo se usan si faltan los de arriba | `api/Core/Store.php` | Como arriba | sí |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Claves de las notificaciones push. Opcionales: sin ellas, la app crea un par la primera vez y lo guarda en el almacén (`bide:vapid`) | `api/Services/Push.php` | Si cambian, **todas** las suscripciones dejan de recibir avisos. Si faltan las dos, se usan las del almacén | sí, exactamente |
 | `BIDE_CRON_SECRET` | La clave del cron de cada minuto y de `/api/live/history` | `api/Controllers/LiveRecordController.php` | Sin ella o distinta, esas rutas responden 404: no se mandan avisos de llegada, de incidencias, de versión ni el aviso general, no hay latido y «Vigilar el directo» avisa «el cron externo de cada minuto no llama» | sí, y en el cron |
+| `BIDE_VISITS_KEY` | Clave que solo lee el recuento de usuarios únicos (`GET /api/visits`). La usa el panel de estadísticas (Worker `bideplus-trends`) para no guardar la del cron. Opcional | `api/Controllers/VisitsController.php` | Sin ella, el recuento solo se lee con la clave del cron y el panel no enseña la tarjeta de usuarios únicos | no
 | `VERCEL_SUPPORT_LARGE_FUNCTIONS` | Deja a Vercel pasar de 250 MB por función (hasta 5 GB) | Vercel; lo comprueba `bideplus/scripts/vercel-launcher.py` | Con la función por encima de 250 MB no se puede desplegar («tiene que seguir puesta en Vercel») | no aplica |
 | `VERCEL_GIT_COMMIT_SHA` | El commit que se ve en Ajustes y en los avisos de error | `api/Views/bide-components.php` (`bideVersion()`) | Sale la versión sin commit. La pone Vercel, no tú. En casa la pasa nginx (`scripts/build-nginx-conf.php`) | no aplica |
 
@@ -387,6 +389,23 @@ esos minutos. Hazlo a una hora tranquila.
 
 Usa la cabecera y no `?key=`: en casa, nginx apunta la línea de cada petición con su consulta
 (`infra/serverplusa/bideplus/nginx/nginx.conf`), así que una clave en la URL queda en los registros de Docker.
+
+### `BIDE_VISITS_KEY` (Vercel, casa y el Worker `bideplus-trends`)
+
+Solo lee el recuento de usuarios únicos (`GET /api/visits`); no abre el cron. Se puede cambiar cuando quieras: mientras
+no coincidan, el panel deja de enseñar la tarjeta de usuarios únicos y nada más.
+
+1. Crea la nueva y guárdala en el gestor de contraseñas:
+
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. Ponla en los tres sitios:
+   - Casa: `BIDE_VISITS_KEY` en `/srv/infra/bideplus/.env` y `docker compose up -d app`.
+   - Vercel: la variable en el proyecto (Production) y un despliegue nuevo.
+   - Cloudflare: en el Worker `bideplus-trends`, Settings › Variables and Secrets, un secreto `BIDE_VISITS_KEY`.
+3. Comprueba que el panel enseña «Usuarios únicos · Bide+» en Resumen.
 
 ### `VAPID_PUBLIC_KEY` y `VAPID_PRIVATE_KEY`
 
