@@ -645,6 +645,34 @@ header p,
     color: rgba(255, 255, 255, .75);
     font-weight: 500;
 }
+/* En una parada donde las líneas solo terminan, la más cercana de la que salen. */
+.live-departure-stop {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+    font-size: calc(14.08px * var(--text-scale, 1));
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+}
+    .live-departure-stop[hidden] {
+        display: none;
+    }
+    .live-departure-stop:hover {
+        background: rgba(255, 255, 255, .18);
+    }
+    .live-departure-stop svg {
+        flex: none;
+        width: 16px;
+        height: 16px;
+    }
 .time-display {
     display: block;
     margin: 0;
@@ -759,6 +787,11 @@ header p,
         .platform-column-list button:hover {
             background: rgba(255, 255, 255, .16);
         }
+    /* Las líneas de una parada sin salidas son enlaces: sin el azul ni el subrayado del navegador, como los botones. */
+    .live-more-list a {
+        color: inherit;
+        text-decoration: none;
+    }
     .live-more-list strong {
         color: var(--primary-light);
         font-size: calc(12.8px * var(--text-scale, 1));

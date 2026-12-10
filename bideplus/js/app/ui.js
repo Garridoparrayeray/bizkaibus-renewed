@@ -25,6 +25,13 @@ function mayNotRun(departure) {
     return !Array.isArray(reduced.lines) || reduced.lines.map(String).includes(String(departure.lineId));
 }
 
+// La distancia a una parada: «120 m» (de 10 en 10) o «1,2 km». La usan las paradas cercanas y la más cercana de la que
+// salen las líneas de una parada donde solo terminan.
+export function formatDistance(meters) {
+    if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
+    return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+}
+
 // Cuánto falta, para las listas: «5 min» o, si hoy ya no sale ninguna más, «mañana 07:00».
 export function departureWhen(departure) {
     if (departure.tomorrow) return I18n.t('app.tomorrowAt', { time: departure.scheduledTime });
