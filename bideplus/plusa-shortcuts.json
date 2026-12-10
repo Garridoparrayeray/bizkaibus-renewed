@@ -266,7 +266,7 @@
                 "fr": "Bus de Vitoria-Gasteiz"
             },
             "url": "/?red=tuvisa",
-            "color": "#00796B",
+            "color": "#00755B",
             "text_color": "#FFFFFF",
             "icon": "/icons-tuvisa/icon-192.png"
         },
@@ -380,7 +380,7 @@
                 "fr": "Trains d’Iparralde"
             },
             "url": "/?red=sncf",
-            "color": "#0C131F",
+            "color": "#AA147E",
             "text_color": "#FFFFFF",
             "icon": "/icons-sncf/icon-192.png"
         },
@@ -399,9 +399,294 @@
                 "fr": "Bus de Pampelune"
             },
             "url": "/?red=villavesas",
-            "color": "#0A7A3E",
+            "color": "#006634",
             "text_color": "#FFFFFF",
             "icon": "/icons-villavesas/icon-192.png"
+        },
+        {
+            "id": "kbus",
+            "name": {
+                "es": "Kbus+",
+                "eu": "Kbus+",
+                "en": "Kbus+",
+                "fr": "Kbus+"
+            },
+            "description": {
+                "es": "Autobuses de Barakaldo",
+                "eu": "Barakaldoko autobusak",
+                "en": "Barakaldo buses",
+                "fr": "Bus de Barakaldo"
+            },
+            "url": "/?red=kbus",
+            "color": "#189743",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-kbus/icon-192.png"
+        },
+        {
+            "id": "erandio",
+            "name": {
+                "es": "Erandio+",
+                "eu": "Erandio+",
+                "en": "Erandio+",
+                "fr": "Erandio+"
+            },
+            "description": {
+                "es": "Autobuses de Erandio",
+                "eu": "Erandioko autobusak",
+                "en": "Erandio buses",
+                "fr": "Bus d’Erandio"
+            },
+            "url": "/?red=erandio",
+            "color": "#AC3D3E",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-erandio/icon-192.png"
+        },
+        {
+            "id": "lejoan",
+            "name": {
+                "es": "Lejoan+",
+                "eu": "Lejoan+",
+                "en": "Lejoan+",
+                "fr": "Lejoan+"
+            },
+            "description": {
+                "es": "Autobuses de Leioa",
+                "eu": "Leioako autobusak",
+                "en": "Leioa buses",
+                "fr": "Bus de Leioa"
+            },
+            "url": "/?red=lejoan",
+            "color": "#00747A",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-lejoan/icon-192.png"
+        },
+        {
+            "id": "irunbus",
+            "name": {
+                "es": "Irunbus+",
+                "eu": "Irunbus+",
+                "en": "Irunbus+",
+                "fr": "Irunbus+"
+            },
+            "description": {
+                "es": "Autobuses de Irun",
+                "eu": "Irungo autobusak",
+                "en": "Irun buses",
+                "fr": "Bus d’Irun"
+            },
+            "url": "/?red=irunbus",
+            "color": "#FF4537",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-irunbus/icon-192.png"
+        },
+        {
+            "id": "errenteria",
+            "name": {
+                "es": "Errenteria+",
+                "eu": "Errenteria+",
+                "en": "Errenteria+",
+                "fr": "Errenteria+"
+            },
+            "description": {
+                "es": "Autobuses de Errenteria",
+                "eu": "Errenteriako autobusak",
+                "en": "Errenteria buses",
+                "fr": "Bus d’Errenteria"
+            },
+            "url": "/?red=errenteria",
+            "color": "#048942",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-errenteria/icon-192.png"
+        },
+        {
+            "id": "oiartzun",
+            "name": {
+                "es": "Oiartzun+",
+                "eu": "Oiartzun+",
+                "en": "Oiartzun+",
+                "fr": "Oiartzun+"
+            },
+            "description": {
+                "es": "Autobuses de Oiartzun",
+                "eu": "Oiartzungo autobusak",
+                "en": "Oiartzun buses",
+                "fr": "Bus d’Oiartzun"
+            },
+            "url": "/?red=oiartzun",
+            "color": "#588102",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-oiartzun/icon-192.png"
+        },
+        {
+            "id": "hernani",
+            "name": {
+                "es": "Hernani+",
+                "eu": "Hernani+",
+                "en": "Hernani+",
+                "fr": "Hernani+"
+            },
+            "description": {
+                "es": "Autobuses de Hernani",
+                "eu": "Hernaniko autobusak",
+                "en": "Hernani buses",
+                "fr": "Bus d’Hernani"
+            },
+            "url": "/?red=hernani",
+            "color": "#231F20",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-hernani/icon-192.png"
+        },
+        {
+            "id": "lasarte",
+            "name": {
+                "es": "Lasarte+",
+                "eu": "Lasarte+",
+                "en": "Lasarte+",
+                "fr": "Lasarte+"
+            },
+            "description": {
+                "es": "Autobuses de Lasarte-Oria",
+                "eu": "Lasarte-Oriako autobusak",
+                "en": "Lasarte-Oria buses",
+                "fr": "Bus de Lasarte-Oria"
+            },
+            "url": "/?red=lasarte",
+            "color": "#D10101",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-lasarte/icon-192.png"
+        },
+        {
+            "id": "zarautz",
+            "name": {
+                "es": "Zarautz+",
+                "eu": "Zarautz+",
+                "en": "Zarautz+",
+                "fr": "Zarautz+"
+            },
+            "description": {
+                "es": "Autobuses de Zarautz",
+                "eu": "Zarautzko autobusak",
+                "en": "Zarautz buses",
+                "fr": "Bus de Zarautz"
+            },
+            "url": "/?red=zarautz",
+            "color": "#577F2A",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-zarautz/icon-192.png"
+        },
+        {
+            "id": "eibar",
+            "name": {
+                "es": "Eibar+",
+                "eu": "Eibar+",
+                "en": "Eibar+",
+                "fr": "Eibar+"
+            },
+            "description": {
+                "es": "Autobuses de Eibar",
+                "eu": "Eibarko autobusak",
+                "en": "Eibar buses",
+                "fr": "Bus d’Eibar"
+            },
+            "url": "/?red=eibar",
+            "color": "#1C2F6D",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-eibar/icon-192.png"
+        },
+        {
+            "id": "arrasate",
+            "name": {
+                "es": "Arrasate+",
+                "eu": "Arrasate+",
+                "en": "Arrasate+",
+                "fr": "Arrasate+"
+            },
+            "description": {
+                "es": "Autobuses de Arrasate",
+                "eu": "Arrasateko autobusak",
+                "en": "Arrasate buses",
+                "fr": "Bus d’Arrasate"
+            },
+            "url": "/?red=arrasate",
+            "color": "#6E4282",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-arrasate/icon-192.png"
+        },
+        {
+            "id": "onati",
+            "name": {
+                "es": "Oñati+",
+                "eu": "Oñati+",
+                "en": "Oñati+",
+                "fr": "Oñati+"
+            },
+            "description": {
+                "es": "Autobuses de Oñati",
+                "eu": "Oñatiko autobusak",
+                "en": "Oñati buses",
+                "fr": "Bus d’Oñati"
+            },
+            "url": "/?red=onati",
+            "color": "#28454F",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-onati/icon-192.png"
+        },
+        {
+            "id": "etxebarri",
+            "name": {
+                "es": "Etxebarri+",
+                "eu": "Etxebarri+",
+                "en": "Etxebarri+",
+                "fr": "Etxebarri+"
+            },
+            "description": {
+                "es": "Autobuses de Etxebarri",
+                "eu": "Etxebarriko autobusak",
+                "en": "Etxebarri buses",
+                "fr": "Bus d’Etxebarri"
+            },
+            "url": "/?red=etxebarri",
+            "color": "#2745AF",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-etxebarri/icon-192.png"
+        },
+        {
+            "id": "bermeo",
+            "name": {
+                "es": "Bermeo+",
+                "eu": "Bermeo+",
+                "en": "Bermeo+",
+                "fr": "Bermeo+"
+            },
+            "description": {
+                "es": "Autobuses de Bermeo",
+                "eu": "Bermeoko autobusak",
+                "en": "Bermeo buses",
+                "fr": "Bus de Bermeo"
+            },
+            "url": "/?red=bermeo",
+            "color": "#014171",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-bermeo/icon-192.png"
+        },
+        {
+            "id": "artxanda",
+            "name": {
+                "es": "Artxanda+",
+                "eu": "Artxanda+",
+                "en": "Artxanda+",
+                "fr": "Artxanda+"
+            },
+            "description": {
+                "es": "Funicular de Bilbao",
+                "eu": "Bilboko funikularra",
+                "en": "Bilbao funicular",
+                "fr": "Funiculaire de Bilbao"
+            },
+            "url": "/?red=artxanda",
+            "color": "#E30613",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-artxanda/icon-192.png"
         }
     ]
 }

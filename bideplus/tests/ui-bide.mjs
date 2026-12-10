@@ -26,11 +26,14 @@ let fakeDepartures = null;
 let fakeLineRoute = null;
 // El aviso general: con fakeNotice, la respuesta de /api/notice la da la prueba.
 let fakeNotice = null;
+// La ficha de una parada (no sus salidas): con fakeStop, la respuesta de /api/stops/{id} la da la prueba.
+let fakeStop = null;
 const answerPaused = (requestId, url) => {
     let fake = fakeAppVersion;
     if (url.includes('/departures')) fake = fakeDepartures;
     if (/\/lines\/[^/]+\/route/.test(url)) fake = fakeLineRoute;
     if (url.includes('/api/notice')) fake = fakeNotice;
+    if (/\/api\/stops\/[^/?]+(\?|$)/.test(url)) fake = fakeStop;
     if (!fake) {
         send('Fetch.continueRequest', { requestId });
         return;
@@ -90,6 +93,8 @@ await ev(`localStorage.clear();
 // ===== Navegador del móvil =====
 await send('Emulation.setUserAgentOverride', { userAgent: IOS_UA });
 await go('/');
+// Las fichas ocultas (redes locales sin activar) van con loading="lazy" y no se descargan: no las espera.
+check('navegador · menú: la pantalla de carga no espera a las imágenes diferidas', await waitTrue("document.images.length > 0 && !document.documentElement.classList.contains('is-loading')", 2000));
 check('navegador · menú: sin barra de pestañas', (await ev(shown('.bide-tabbar'))) === false);
 check('navegador · menú: con pie', await ev(shown('.menu-footer')));
 check('navegador · menú: selectores de idioma y vista', (await ev(shown('.bide-lang'))) && (await ev(shown('.view-toggle'))));
@@ -137,7 +142,7 @@ check('instalada · Favoritos: sin desbordar a lo ancho', await ev(noOverflow));
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=info]').click(); true");
 check('instalada · Info: se abre como página', await waitTrue(shown('[data-bide-view=info]')));
 check('instalada · «Apoya Bide+» fuera de Info, en Ajustes › La app, el pie y la columna lateral, con el enlace a Ko-fi que se abre aparte', await ev("(() => { if (document.querySelector('[data-bide-view=info] .bide-donate-button, [data-bide-view=info] .bide-donate')) return false; const links = [document.querySelector('[data-bide-view=ajustes] .bide-settings-app a.bide-donate-button'), document.querySelector('.bide-footer-donate'), document.querySelector('.bide-rail a.bide-rail-item[href*=\"ko-fi\"]')]; return links.every((a) => a && a.href === 'https://ko-fi.com/ygarrido' && a.target === '_blank' && a.rel === 'noopener noreferrer') && links[0].textContent === 'Invitar a un café en Ko-fi' && links[2].textContent === 'Apoya Bide+'; })()"));
-check('instalada · Info: «Próximamente» con las redes locales, justo antes de Novedades', await ev("(() => { const c = document.querySelector('[data-bide-view=info] .bide-upcoming'); return !!c && c.nextElementSibling.classList.contains('bide-changelog') && c.querySelector('h3').textContent === 'Próximamente' && c.querySelector('.bide-upcoming-badge').textContent === 'En desarrollo' && c.querySelector('.bide-upcoming-head strong').textContent === 'Redes locales' && c.querySelectorAll('.bide-upcoming-list > li').length === 3; })()"));
+check('instalada · Info: «Próximamente» con el Proyecto X, justo antes de Novedades', await ev("(() => { const c = document.querySelector('[data-bide-view=info] .bide-upcoming'); return !!c && c.nextElementSibling.classList.contains('bide-changelog') && c.querySelector('h3').textContent === 'Próximamente' && c.querySelector('.bide-upcoming-badge').textContent === 'En desarrollo' && c.querySelector('.bide-upcoming-head strong').textContent === 'Proyecto X' && !c.querySelector('.bide-upcoming-list'); })()"));
 check('instalada · Info: los datos de cada red, una red por desplegable y todos cerrados', await ev("(() => { const d = [...document.querySelectorAll('[data-bide-view=info] .bide-data-card .bide-data > li > details')]; return d.length >= 10 && d.every((x) => !x.open && x.querySelector('summary strong') && x.querySelector('dl')); })()"));
 check('instalada · Info: novedades plegadas, solo la última', await ev("(() => { const c = document.querySelector('[data-bide-view=info] .bide-changelog'); const d = c && c.querySelector('details'); return !!d && !d.open && c.querySelectorAll(':scope > .bide-changelog-entry').length === 1; })()"));
 await ev("document.querySelector('[data-bide-view=info] .bide-changelog summary').click(); true");
@@ -184,7 +189,54 @@ await ev(`(() => { localStorage.setItem('bide-arrival-alerts', JSON.stringify([{
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=ajustes]').click(); true");
 check('instalada · Ajustes: se abre como página', await waitTrue(shown('[data-bide-view=ajustes]')));
 check('instalada · Ajustes: idioma, notificaciones, sin conexión y datos', await ev("['.bide-lang', '#alerts-toggle', '[data-settings-permission]', '.bide-offline', '[data-settings-delete]'].every((s) => !!document.querySelector('[data-bide-view=ajustes] ' + s))"));
-check('instalada · Ajustes: horarios sin conexión, una fila por red', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.slugs.length"));
+check('instalada · Ajustes: horarios sin conexión, una fila por red (las locales, con su comarca activada)', await ev("document.querySelectorAll('[data-bide-view=ajustes] .bide-offline-item input[type=checkbox]').length === BideNetworks.activeSlugs().length"));
+
+// ===== Ajustes › Redes locales =====
+if (await ev('BideNetworks.packs.length > 0')) {
+    const pack = await ev('BideNetworks.packs[0].id');
+    const sel = `[data-locals-toggle=${pack}]`;
+    await ev("document.querySelector('[data-bide-view=ajustes] .bide-locals-link').click(); true");
+    check('Redes locales: se abre desde Ajustes, con una ficha por comarca', await waitTrue(`${shown('[data-bide-view=locales]')} && document.querySelectorAll('[data-locals-pack]').length === BideNetworks.packs.length && location.hash === '#locales'`));
+    check('Redes locales: cada red con su pueblo y sus líneas', await waitTrue("[...document.querySelectorAll('[data-locals-lines]')].every((cell) => / · \\d+ l[ií]neas?$/.test(cell.textContent))"));
+    await ev(`document.querySelector('[data-locals-search]').value = 'zzzz'; document.querySelector('[data-locals-search]').dispatchEvent(new Event('input')); true`);
+    check('Redes locales: un pueblo sin red lo dice', await ev("document.querySelectorAll('[data-locals-pack]:not([hidden])').length === 0 && !document.querySelector('[data-locals-none]').hidden"));
+    await ev(`document.querySelector('[data-locals-search]').value = ''; document.querySelector('[data-locals-search]').dispatchEvent(new Event('input')); true`);
+    await ev(`document.querySelector('${sel}').click(); true`);
+    check('Redes locales: al activar la comarca, sus redes se guardan sin conexión', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !!BideOffline.saved()[slug]) && !document.querySelector('${sel}').disabled`, 20000));
+    check('Redes locales: y lo dice en su ficha', await ev(`document.querySelector('[data-locals-status=${pack}]').textContent === I18n.t('bide.locals.saved')`));
+    check('Redes locales: y salen en la columna del ordenador', await ev(`BideNetworks.packs[0].networks.every((slug) => !document.querySelector('[data-local-app="' + slug + '"]').hidden)`));
+    // Con una vista abierta el inicio no se ve: se mira que esté puesto.
+    check('Redes locales: y salen en el inicio, con su chip y en «Todas las redes»', await ev(`!document.querySelector('#locals [data-locals-chip=${pack}]').hidden && BideNetworks.packs[0].networks.every((slug) => !!document.querySelector('#tiles-rest a[data-app="' + slug + '"], #tiles-fav a[data-app="' + slug + '"]'))`));
+    // Plegar «Redes locales» en el inicio: queda el título con sus comarcas debajo, y se recuerda.
+    await ev("document.getElementById('locals-toggle').click(); true");
+    check('Redes locales: el inicio las pliega y deja sus comarcas bajo el título', await ev(`document.getElementById('locals-body').hidden && document.getElementById('locals-toggle').getAttribute('aria-expanded') === 'false' && !document.getElementById('locals-summary').hidden && document.getElementById('locals-summary').textContent.includes(document.querySelector('#locals [data-locals-chip=${pack}]').textContent) && localStorage.getItem('bide-locals-closed') === '1'`));
+    await ev("document.getElementById('locals-toggle').click(); true");
+    check('Redes locales: y las vuelve a desplegar', await ev("!document.getElementById('locals-body').hidden && document.getElementById('locals-summary').hidden && localStorage.getItem('bide-locals-closed') === null"));
+    // «Tus redes» con una red local: al desactivar su comarca se queda guardada detrás y vuelve con ella.
+    const slug = await ev('BideNetworks.packs[0].networks[0]');
+    const pin = `#tr .tile-pin[data-pin="${slug}"]`;
+    await ev(`document.querySelector('${pin}').click(); true`);
+    check('Redes locales: una red local puede estar en «Tus redes»', await ev(`!!document.querySelector('#tiles-fav a[data-app="${slug}"]')`));
+    await ev("document.querySelector('[data-bide-view=locales] [data-bide-close]').click(); true");
+    check('Redes locales: «Volver» vuelve a Ajustes', await waitTrue(`${shown('[data-bide-view=ajustes]')} && location.hash === '#ajustes'`));
+    await ev("document.querySelector('[data-bide-view=ajustes] .bide-locals-link').click(); true");
+    await waitTrue(shown('[data-bide-view=locales]'));
+    await ev(`document.querySelector('${sel}').click(); true`);
+    check('Redes locales: al desactivarla se borran y dejan de salir', await waitTrue(`BideNetworks.packs[0].networks.every((slug) => !BideOffline.saved()[slug] && !!document.querySelector('#tiles-local a[data-app="' + slug + '"]') && document.querySelector('[data-local-app="' + slug + '"]').hidden) && !document.querySelector('${sel}').disabled`, 20000));
+    const general = await ev('BideNetworks.slugs.find((one) => !BideNetworks.get(one).local)');
+    const generalPin = `#tr .tile-pin[data-pin="${general}"]`;
+    await ev(`document.querySelector('${generalPin}').click(); document.querySelector('${generalPin}').click(); true`);
+    check('Redes locales: desactivada, su red sigue guardada en «Tus redes» aunque se cambien otras', await ev(`JSON.parse(localStorage.getItem('bide_fav_networks')).includes('${slug}') && !!document.querySelector('#tiles-local a[data-app="${slug}"]')`));
+    await ev(`BideNetworks.setPack('${pack}', true); true`);
+    check('Redes locales: y vuelve a «Tus redes» al activarla otra vez', await waitTrue(`!!document.querySelector('#tiles-fav a[data-app="${slug}"]')`));
+    await ev(`document.querySelector('${pin}').click(); BideNetworks.setPack('${pack}', false); true`);
+    await ev("document.querySelector('.bide-tabbar [data-bide-tab=info]').click(); true");
+    check('Redes locales: otra pestaña se abre sin dejar Redes locales en el historial', await waitTrue(`${shown('[data-bide-view=info]')} && location.hash === '#info'`));
+    await ev('history.back(); true');
+    check('Redes locales: y «atrás» vuelve al inicio, como desde cualquier pestaña', await waitTrue(`!${shown('[data-bide-view=info]')} && location.hash === ''`));
+    await ev("document.querySelector('.bide-tabbar [data-bide-tab=ajustes]').click(); true");
+    await waitTrue(shown('[data-bide-view=ajustes]'));
+}
 check('instalada · Ajustes: el estado del permiso, con su texto', await ev("(() => { const p = document.querySelector('[data-settings-permission]').textContent; return p.length > 10 && p.indexOf('bide.') === -1; })()"));
 check('instalada · Ajustes: el aviso de llegada activo, con línea y parada', await waitTrue("(document.querySelector('[data-settings-arrivals]').textContent || '').includes('A3514 → GERNIKA') && document.querySelector('[data-settings-arrivals-empty]').hidden"));
 check('instalada · Ajustes: uno de una vez no dice «todos los días»', await ev("!(document.querySelector('[data-settings-arrivals]').textContent || '').includes('todos los días')"));
@@ -296,8 +348,8 @@ check('ordenador · app: columna de Bide+', await ev(shown('.bide-rail')));
 check('ordenador · buscador y «Cerca de mí» justo bajo la cabecera y alineados', await ev("(() => { const h = document.querySelector('.app-container > header').getBoundingClientRect(); const s = document.querySelector('#search-form').getBoundingClientRect(); const n = document.querySelector('.nearby-btn').getBoundingClientRect(); return s.top - h.bottom < 24 && Math.abs(s.top - n.top) < 2 && Math.abs(s.height - n.height) < 2; })()"));
 check('ordenador · «Todas las apps» empieza plegado', (await ev(shown('.bide-rail-applist'))) === false);
 await ev("document.querySelector('.bide-rail-apps').click(); true");
-check('ordenador · al pulsarlo muestra todas las apps', (await ev(shown('.bide-rail-applist'))) && (await ev("document.querySelectorAll('.bide-rail-applist a').length === BideNetworks.slugs.length")));
-check('ordenador · cada app con su logo', await waitTrue("[...document.querySelectorAll('.bide-rail-applist .bide-app-logo')].filter(img => img.complete && img.naturalWidth > 0).length === BideNetworks.slugs.length"));
+check('ordenador · al pulsarlo muestra todas las apps (las locales, con su comarca activada)', (await ev(shown('.bide-rail-applist'))) && (await ev("document.querySelectorAll('.bide-rail-applist a:not([hidden])').length === BideNetworks.activeSlugs().length")));
+check('ordenador · cada app con su logo', await waitTrue("[...document.querySelectorAll('.bide-rail-applist a:not([hidden]) .bide-app-logo')].filter(img => img.complete && img.naturalWidth > 0).length === BideNetworks.activeSlugs().length"));
 check('ordenador · marca la app actual', (await ev("document.querySelector('.bide-rail-applist [aria-current=page]').textContent")) === 'Bizkaibus+');
 check('ordenador · favoritos de todas las apps en la columna', await waitTrue("document.querySelectorAll('.bide-rail .bide-fav').length === 3"));
 check('ordenador · selector ES | EU en la banda, sin ☰', (await ev(shown('.app-container > header .bide-lang'))) && (await ev(shown('#menu-open'))) === false);
@@ -328,6 +380,8 @@ check('mapa: Metro separado en L1 y L2', await ev("fetch('/map-data/metro.json')
 await ev("window.BideMap.selectLine('metro', 'L1')");
 check('mapa: el esquema de la L1 lista sus paradas', await waitTrue("!document.getElementById('map-panel').hidden && document.querySelectorAll('.map-schematic li').length > 20"));
 check('mapa: la L1 muestra transbordos (Abando)', await ev("[...document.querySelectorAll('.map-schematic li')].some(li => /Abando/.test(li.textContent) && li.querySelectorAll('.map-chip').length > 0)"));
+// Al bajar por la lista, la cabecera (con la X) se queda arriba y la lista pasa por debajo, no por debajo de la X sola.
+check('mapa: al bajar por la lista, la cabecera y su X se quedan arriba', await ev("(() => { const body = document.getElementById('map-panel-body'); body.scrollTop = body.scrollHeight; const head = document.querySelector('.map-panel-head').getBoundingClientRect(); const x = document.getElementById('map-panel-close').getBoundingClientRect(); const top = document.getElementById('map-panel').getBoundingClientRect().top; const ok = body.scrollTop > 0 && Math.abs(head.top - top) < 2 && x.top >= head.top && x.bottom <= head.bottom; body.scrollTop = 0; return ok; })()"));
 await ev("document.getElementById('map-panel-close').click()");
 check('mapa: el panel se cierra', await ev("document.getElementById('map-panel').hidden"));
 check('mapa: el selector tiene las líneas de todas las redes', await ev("document.querySelectorAll('#map-line optgroup').length === document.querySelectorAll('[data-map-network]').length && document.querySelectorAll('#map-line option').length > 100"));
@@ -574,6 +628,22 @@ check('pantalla: sin desbordes en el móvil', await ev(noOverflow));
 check('pantalla: no se indexa', await ev("document.querySelector('meta[name=robots]').content === 'noindex'"));
 check('pantalla: una parada que no existe da 404', (await fetch(`${BASE}/pantalla/no-existe`)).status === 404);
 
+// ===== Pantalla de carga al ir a otra red: la de la red a la que se va, no la de la que se deja =====
+await phone();
+// bideSplash.arm(dirección) es lo que hace al tocar un enlace (js/splash.js): cambia la pantalla de carga sin irse.
+const splashFor = async href => ev(`window.bideSplash.arm(${JSON.stringify(href)}); document.querySelectorAll('.splash').length + ' ' + document.querySelector('.splash').className + ' ' + getComputedStyle(document.querySelector('.splash')).backgroundColor`);
+await go('/?red=metro');
+check('pantalla de carga: de Metro a Irunbus+, la de Irunbus+ con su rojo', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(255, 69, 55)');
+check('pantalla de carga: a Álavabus+, la suya en su color', await splashFor('/?red=alavabus') === '1 splash splash--lockup splash--alavabus rgb(168, 3, 79)');
+check('pantalla de carga: a una parada sin ?red=, la de Bizkaibus+ en su verde', await splashFor('/stops/4255') === '1 splash splash--lockup splash--bus rgb(1, 87, 60)');
+check('pantalla de carga: al inicio y al mapa, la de Bide+', (await splashFor('/')).startsWith('1 splash splash--bide ') && (await splashFor('/mapa')).startsWith('1 splash splash--bide '));
+check('pantalla de carga: a otra línea de Metro, otra vez la suya', await splashFor('/lines/1?red=metro') === '1 splash splash--lockup splash--metro rgb(200, 16, 46)');
+await go('/');
+check('pantalla de carga: del inicio a Metro, la de Metro con su rojo', await splashFor('/?red=metro') === '1 splash splash--lockup splash--metro rgb(200, 16, 46)');
+await go('/?red=metro&tema=miamor');
+check('pantalla de carga: en «mi amor», la de otra red también en rosa', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(219, 39, 119)');
+await go('/?red=bus&tema=pro', 1500);
+
 // ===== Tema «mi amor»: la misma app que la normal, en rosa =====
 await phone();
 await go('/?red=bus&tema=miamor');
@@ -696,7 +766,38 @@ fakeDepartures = { stop: { id: '3388', name: 'SAN JUAN' }, platforms: [], direct
 ] };
 await go('/stops/3388?red=bus');
 check('Bizkaibus · el que puede haber pasado no es la salida grande y sale en la lista, en gris, con «≈ 11:58»', await waitTrue("[...document.querySelectorAll('.live-more-list li.is-likely-past')].some((li) => li.textContent.includes(I18n.t('app.list.likelyPassedAt', { time: '11:58' })))"));
+// Un bus sin directo no desaparece al pasar su hora (le pasó a una usuaria: el de las 08:20 se fue a las 08:21 y llegó a
+// las 08:22): hasta 5 min sale con su hora, en gris y «Debería haber pasado». Uno en directo pasado se quita a los 45 s.
+fakeDepartures = { stop: { id: '1476', name: 'AREETA 9' }, platforms: [], directionLabels: null, attribution: 'Datos: Bizkaibus', departures: [
+    busDeparture('A3338', 'GETXO', '12:14', -6, 'scheduled', null),
+    busDeparture('A3411', 'BILBAO', '12:20', -2, 'scheduled', null),
+    busDeparture('A2151', 'AREETA', '12:21', -1, 'live', null),
+    busDeparture('A3459', 'BILBAO', '12:22', -1, 'estimated', null),
+    busDeparture('A3451', 'AREETA', '12:40', 18, 'live', null),
+] };
+await go('/stops/1476?red=bus');
+check('Bizkaibus · un bus sin directo pasada su hora sigue de salida grande, con su hora y «Debería haber pasado»', await waitTrue("document.getElementById('live-line').textContent.startsWith('A3411') && document.getElementById('live-minutes').textContent === '12:20' && document.getElementById('live-delay').textContent === I18n.t('app.overdue')"));
+check('Bizkaibus · y en la lista, uno estimado pasado sale en gris con «debería haber pasado»', await ev("[...document.querySelectorAll('#live-more-list li.is-likely-past')].some((li) => li.textContent.includes(I18n.t('app.list.overdue', { time: '12:22' })))"));
+check('Bizkaibus · uno en directo pasado hace 1 min ya no sale, ni uno sin directo pasado hace 6 min', await ev("['live-line', 'live-more-list'].every((id) => !document.getElementById(id).textContent.includes('A2151') && !document.getElementById(id).textContent.includes('A3338'))"));
 fakeDepartures = null;
+await send('Fetch.disable');
+
+// ===== Irunbus 1592: la L3 y la L4 solo terminan ahí; la tarjeta lo dice y enlaza la parada de la que salen =====
+fakeStop = { id: 1592, name: 'Fermín Calbetón-guilló', area: 'Beraun, Irun', lat: 43.3393, lon: -1.7882,
+    lines: [{ id: 3, code: 'L3', name: 'San Juan-artia' }, { id: 4, code: 'L4', name: 'San Juan-anzaran-olaberria' }],
+    terminusOnly: true, departureStop: { id: 1517, name: 'Irun - Fermín Calbetón Kalea 3', distanceM: 59, lineCodes: ['L3', 'L4'] } };
+fakeDepartures = { stop: { id: 1592, name: 'Fermín Calbetón-guilló' }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
+await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/stops/*' }] });
+await go('/stops/1592?red=irunbus', 3000);
+const terminusText = "I18n.count('app.terminus', 2, { lines: [I18n.t('app.terminus.line', { line: 'L3' }), I18n.t('app.terminus.line', { line: 'L4' })].join(' ' + I18n.t('bide.and') + ' ') })";
+check('Irunbus · donde la L3 y la L4 solo terminan: «Aquí terminan la L3 y la L4», no «Sin próximas salidas»', await waitTrue(`document.getElementById('live-headsign').textContent === ${terminusText}`), await ev("document.getElementById('live-headsign').textContent"));
+const boardText = "I18n.count('app.terminus.boardAt', 2, { stop: 'Irun - Fermín Calbetón Kalea 3', distance: '60 m' })";
+check('Irunbus · y enlaza la parada de la que salen, con lo que hay que andar', await waitTrue(`${shown('#live-departure-stop')} && document.getElementById('live-departure-stop').textContent === ${boardText} && document.getElementById('live-departure-stop').getAttribute('href').startsWith('/stops/1517?red=irunbus')`), await ev("document.getElementById('live-departure-stop').textContent"));
+check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
+fakeStop = null;
+fakeDepartures = null;
+await ev("window.__sameApp = true; document.getElementById('live-departure-stop').click(); true");
+check('Irunbus · el enlace abre esa parada dentro de la app, como las demás', await waitTrue("location.pathname === '/stops/1517' && window.__sameApp === true && !document.getElementById('live-card').hidden && document.getElementById('live-departure-stop').hidden"));
 await send('Fetch.disable');
 
 // ===== El mapa de la línea: su recorrido parada a parada, sin vehículos =====

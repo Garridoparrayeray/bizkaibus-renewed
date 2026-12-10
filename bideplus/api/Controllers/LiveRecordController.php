@@ -83,12 +83,16 @@ class LiveRecordController
 
     public static function authorized(Request $Req): bool
     {
-        $sSecret = Store::env('BIDE_CRON_SECRET');
+        return self::hasKey($Req, Store::env('BIDE_CRON_SECRET'));
+    }
+
+    // Si la petición trae $sSecret (sin clave configurada, nunca). Vale en la URL (?key=) o en la cabecera
+    // «Authorization: Bearer …»: una cabecera mal puesta no anula una URL buena.
+    public static function hasKey(Request $Req, string|null $sSecret): bool
+    {
         if ($sSecret === null) {
             return false;
         }
-        // Vale la clave en la URL (?key=) o en la cabecera «Authorization: Bearer …»: una cabecera mal puesta no anula
-        // una URL buena.
         $aGiven = [trim((string)($Req->query('key') ?? ''))];
         $sHeader = trim($Req->header('Authorization') ?? '');
         if (str_starts_with($sHeader, 'Bearer ')) {

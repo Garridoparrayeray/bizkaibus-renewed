@@ -22,6 +22,10 @@ class StopsController
 {
     private const LATE_TRAINS_LOOKBACK_SECONDS = 3600;
     private const LIKELY_PAST_SHOWN = 2;
+    // Minutos que sigue saliendo una salida pasada su hora: en directo, 2; sin directo (horario o estimación), 5.
+    private const SHOWN_PAST_MINUTES = 2;
+    private const NO_LIVE_SHOWN_PAST_MINUTES = 5;
+    private const NO_LIVE_STATUSES = ['scheduled', 'estimated'];
     // Las salidas que se miran para el directo del planificador, que solo pregunta por lo que sale en 2 h.
     private const LIVE_LEGS_LIMIT = 200;
     private const LIVE_LEGS_WINDOW_SECONDS = 3 * 3600;
@@ -30,6 +34,8 @@ class StopsController
     // El tope de ?limit en las salidas (la app pide 8, 12 o 20): con más, la consulta se abriría al día entero y cada
     // valor sería una entrada distinta en la caché del CDN.
     private const DEPARTURES_MAX = 40;
+    // Hasta dónde se busca, en una parada donde solo terminan viajes, otra de la que salgan sus líneas: unos 5 min a pie.
+    private const DEPARTURE_STOP_METERS = 400;
 
     public function show(Request $Req, array $aParams): void
     {
@@ -43,6 +49,12 @@ class StopsController
         }
         $sStopId = (string)$aStop['id'];
         $aStop['lines'] = $StopModel->linesServing($sStopId);
+        // Si en la parada solo terminan viajes (no sale ninguno), la más cercana de la que salen esas líneas.
+        $aStop['terminusOnly'] = $StopModel->terminusOnly($sStopId);
+        $aStop['departureStop'] = null;
+        if ($aStop['terminusOnly']) {
+            $aStop['departureStop'] = $StopModel->nearestDeparture($aStop, $aStop['lines'], self::DEPARTURE_STOP_METERS);
+        }
         Response::json($aStop);
     }
 
@@ -442,8 +454,9 @@ class StopsController
         $aDepartures = [];
         foreach ($aRows as $aRow) {
             $iEtaMinutes = (int)round(($aRow['etaSeconds'] - $iNow) / 60);
-            // Hasta 2 minutos después de su hora se sigue enseñando: puede estar saliendo.
-            if ($iEtaMinutes < -2) {
+            // Hasta 2 minutos después de su hora se sigue enseñando: puede estar saliendo. Sin directo, hasta 5: no se
+            // sabe si ha pasado y a menudo llega un par de minutos tarde (la app la enseña en gris, «debería haber pasado»).
+            if ($iEtaMinutes < -self::shownPastMinutes($aRow)) {
                 continue;
             }
             $aDepartures[] = [
@@ -471,6 +484,14 @@ class StopsController
             ];
         }
         return $aDepartures;
+    }
+
+    private static function shownPastMinutes(array $aRow): int
+    {
+        if (in_array($aRow['status'], self::NO_LIVE_STATUSES, true) && empty($aRow['tomorrow'])) {
+            return self::NO_LIVE_SHOWN_PAST_MINUTES;
+        }
+        return self::SHOWN_PAST_MINUTES;
     }
 
     // Un tren que el horario no tiene (refuerzo) lleva la clave de su parada, su andén y su hora: ExtraSheet lo vuelve

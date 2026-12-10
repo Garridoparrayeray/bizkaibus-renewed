@@ -33,20 +33,61 @@ class Gtfs
         return preg_replace_callback('/(^|[\s(\-\/])(\p{Ll})/u', fn($aM) => $aM[1] . mb_strtoupper($aM[2]), $sHeadsign);
     }
 
-    // «Uk01-azkoitia>azpeitia>zestoa» -> «Azkoitia - Azpeitia - Zestoa»: sin el código delante y con mayúscula inicial.
+    // «L1 - Zaisa-ospitalea», de la línea L1 -> «Zaisa-ospitalea»: la app ya enseña el código delante del nombre. Un
+    // nombre que es solo el código se queda como está.
+    public static function withoutCode(string $sName, string $sCode): string
+    {
+        if ($sCode === '') {
+            return $sName;
+        }
+        $sWithout = (string)preg_replace('/^' . preg_quote($sCode, '/') . '\s*-\s*/iu', '', $sName);
+        if ($sWithout === '') {
+            return $sName;
+        }
+        return $sWithout;
+    }
+
+    // «Uk01-azkoitia>azpeitia>zestoa» -> «Azkoitia - Azpeitia - Zestoa»: sin el código delante y con mayúscula inicial
+    // (y tras «letra + -», como en «San Juan-Artia»).
     public static function tidyRouteName(string $sName, string $sCode): string
     {
-        if ($sCode !== '' && stripos($sName, $sCode . '-') === 0) {
-            $sName = substr($sName, strlen($sCode) + 1);
-        }
-        $aParts = array_map('trim', explode('>', $sName));
+        $aParts = array_map('trim', explode('>', self::withoutCode($sName, $sCode)));
         $aParts = array_map(function ($sPart) {
             if ($sPart === mb_strtolower($sPart)) {
                 return mb_convert_case($sPart, MB_CASE_TITLE);
             }
-            return mb_strtoupper(mb_substr($sPart, 0, 1)) . mb_substr($sPart, 1);
+            return self::capitalAfterHyphen(mb_strtoupper(mb_substr($sPart, 0, 1)) . mb_substr($sPart, 1));
         }, $aParts);
         return implode(' - ', array_filter($aParts, fn($sPart) => $sPart !== ''));
+    }
+
+    // «San Juan-artia» -> «San Juan-Artia», «Fermín Calbetón-guilló» -> «Fermín Calbetón-Guilló»: mayúscula en la
+    // minúscula que va justo detrás de «letra + -». Nada más: ni tras un espacio ni en «N-634» o «Irun - Behobia».
+    public static function capitalAfterHyphen(string $sName): string
+    {
+        return (string)preg_replace_callback('/(?<=\p{L}-)\p{Ll}/u', fn($aM) => mb_strtoupper($aM[0]), $sName);
+    }
+
+    /*
+     * Con gtfs.capital_after_hyphen en la ficha de la red (Irunbus), capitalAfterHyphen en los nombres de línea y de
+     * parada y en los rótulos de los viajes. No va en todas las redes: «Cambo-les-Bains» (SNCF) o «Sasoeta-ko»
+     * (Lasarte) están bien escritos.
+     */
+    public static function withCapitalAfterHyphen(array $aRoutes, array $aStops, array $aTrips): array
+    {
+        foreach ($aRoutes as &$aRoute) {
+            $aRoute['name'] = self::capitalAfterHyphen($aRoute['name']);
+        }
+        unset($aRoute);
+        foreach ($aStops as &$aStop) {
+            $aStop['name'] = self::capitalAfterHyphen($aStop['name']);
+        }
+        unset($aStop);
+        foreach ($aTrips as &$aTrip) {
+            $aTrip['headsign'] = self::capitalAfterHyphen($aTrip['headsign']);
+        }
+        unset($aTrip);
+        return [$aRoutes, $aStops, $aTrips];
     }
 
     // La cabecera de un CSV, sin espacios ni la marca BOM que algunos ficheros llevan al principio.
@@ -194,9 +235,10 @@ class Gtfs
             if ($sCode === '') {
                 $sCode = $aRow['route_id'];
             }
+            $sName = trim(preg_replace('/ {2,}/', ' ', $aRow['route_long_name']));
             $aRoutes[$sRouteId] = [
                 'code' => $sCode,
-                'name' => trim(preg_replace('/ {2,}/', ' ', $aRow['route_long_name'])),
+                'name' => self::withoutCode($sName, $aRow['route_short_name']),
                 // Colores del operador (route_color / route_text_color) para el mapa de la red; null si no los publica.
                 'color' => self::gtfsColor($aRow['route_color'] ?? null),
                 'textColor' => self::gtfsColor($aRow['route_text_color'] ?? null),

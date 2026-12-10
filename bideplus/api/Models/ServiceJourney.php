@@ -30,8 +30,9 @@ class ServiceJourney
         ORDER BY pt2.seq_order DESC LIMIT 1
     )';
 
-    // El calendario de un viaje circula el día :day (con su bit de día de la semana :weekdayBit).
-    private const RUNS_ON_DAY = '
+    // El calendario de un viaje circula el día :day (con su bit de día de la semana :weekdayBit). También lo usa
+    // tests/planner-check.php.
+    public const RUNS_ON_DAY = '
         sc.id != \'PRUEBA\'
         AND ((sc.weekday_mask & :weekdayBit) != 0 OR EXISTS (
             SELECT 1 FROM service_calendar_exceptions sce_inc

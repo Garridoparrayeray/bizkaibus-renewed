@@ -12,22 +12,22 @@ return [
 
     'brand' => [
         'icons' => 'icons-sncf',
-        'theme_color' => '#0C131F',
+        'theme_color' => '#AA147E',
         'title' => ['SNCF', ''],
         'logomark' => '<img src="/icons-sncf/glyph.png" alt="SNCF+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-sncf/icon-192.png" alt="SNCF+" aria-hidden="true">',
-        'tile_color' => '#0C131F',
-        'swatch_color' => '#0C131F',
+        'tile_color' => '#AA147E',
+        'swatch_color' => '#AA147E',
         'palette' => [
-            'bg' => '#eeeeef',
-            'border' => '#d3d4d4',
-            'primary' => '#0C131F',
-            'primary-light' => '#92959a',
-            'primary-dark' => '#070c13',
-            'primary-tint' => '#ececed',
-            'text' => '#1d1d1e',
-            'text-secondary' => '#595a5b',
-            'backdrop' => 'rgba(1, 2, 3, .5)',
+            'bg' => '#f3eef1',
+            'border' => '#ddd4da',
+            'primary' => '#AA147E',
+            'primary-light' => '#d995c5',
+            'primary-dark' => '#690c4e',
+            'primary-tint' => '#f8ecf5',
+            'text' => '#261d24',
+            'text-secondary' => '#665a62',
+            'backdrop' => 'rgba(17, 2, 13, .5)',
         ],
     ],
 
@@ -141,7 +141,9 @@ return [
 
     'gtfs' => [
         'source' => 'https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942',
-        'fallback_source' => null,
+        // Respaldo: el fichero del productor, al que redirige data.gouv.fr: el fichero de SNCF en Opendatasoft.
+        // Igual byte a byte el 10-12-2026; lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip',
         'agency_id' => null,
         // Estaciones con sus paradas por tipo de tren (TGV, TER…): cada estación se busca una vez.
         'stops' => 'euskotren',
