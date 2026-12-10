@@ -130,8 +130,8 @@ return [
             ],
         ],
         'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/bermibusa/gtfs_bermibusa.zip',
-        // Respaldo: la copia del CTB (Consorcio de Transportes de Bizkaia), en otro servidor; el 10-12-2026 era el mismo
-        // fichero byte a byte. scripts/check-sources.php vigila cada semana que sigan siendo iguales.
+        // Respaldo: la copia del CTB (Consorcio de Transportes de Bizkaia), en otro servidor. Igual byte a byte el
+        // 10-12-2026; lo vigila scripts/check-sources.php.
         'fallback_source' => 'https://ctb-gtfs.s3.eu-south-2.amazonaws.com/bermibusa.zip',
         'agency_id' => null,
         'stops' => 'generic',
