@@ -270,10 +270,10 @@ function linesList(codes) {
  */
 function renderTerminus(stop) {
     const codes = stop.lines.map((line) => line.code);
-    if (!stop.terminusOnly || codes.length === 0) return;
+    if (!stop.terminusOnly || codes.length === 0) return false;
     el.liveHeadsign.textContent = I18n.count('app.terminus', codes.length, { lines: linesList(codes) });
     const departureStop = stop.departureStop;
-    if (!departureStop) return;
+    if (!departureStop) return true;
     const vars = { stop: departureStop.name, distance: formatDistance(departureStop.distanceM) };
     let text = I18n.count('app.terminus.boardAt', codes.length, vars);
     const departing = departureStop.lineCodes || [];
@@ -282,6 +282,7 @@ function renderTerminus(stop) {
     el.liveDepartureStop.href = appHref('stops', departureStop.id);
     el.liveDepartureStop.dataset.stopId = departureStop.id;
     el.liveDepartureStop.hidden = false;
+    return true;
 }
 
 // Un bus sin datos que el algoritmo da por pasado: «puede haber pasado · ≈ 11:58», con la hora a la que calcula que pasó.
@@ -302,6 +303,7 @@ function renderLiveCard(departures) {
     const others = departures.filter((_, i) => i !== heroIndex);
     el.liveMoreList.innerHTML = '';
     el.liveDepartureStop.hidden = true;
+    el.liveOpenDetail.hidden = false;
     el.liveOfflineMarks.hidden = !offlineView;
     el.liveMark.hidden = !offlineView || !departure;
     if (offlineView && departure) offlineMarkButton(departure, el.liveMark);
@@ -310,11 +312,14 @@ function renderLiveCard(departures) {
         el.liveTimetableLines.hidden = true;
         el.liveLine.textContent = state.currentStop.name;
         el.liveHeadsign.textContent = I18n.t('app.noUpcomingDepartures');
-        renderTerminus(state.currentStop);
+        // Donde las líneas solo terminan, sin «— min» (no hay salida que contar) y con «Fin de línea» en vez de «Sin datos».
+        const terminus = renderTerminus(state.currentStop);
+        el.liveOpenDetail.hidden = terminus;
         el.liveMinutes.textContent = '–';
         el.liveMinutes.nextElementSibling.hidden = false;
         setDelaySub(el.liveDelay, null, 0);
         el.liveBadge.textContent = I18n.t('app.noData');
+        if (terminus) el.liveBadge.textContent = I18n.t('app.badge.terminus');
         el.liveStatusText.textContent = '';
         el.liveStatusDot.className = 'status-dot';
         el.liveIncidentsLink.hidden = true;
