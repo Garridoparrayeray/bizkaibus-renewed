@@ -213,9 +213,10 @@ $aLocalPacks = \Core\Networks::localPacks();
 if ($aLocalPacks !== []): ?>
             <section class="locals" id="locals" aria-labelledby="locals-title">
                 <div class="nets-head">
-                    <h2 id="locals-title" data-i18n="menu.nets.local">Redes locales</h2>
+                    <h2 id="locals-title"><button type="button" class="locals-toggle" id="locals-toggle" aria-expanded="true" aria-controls="locals-body"><span class="locals-toggle-txt"><span data-i18n="menu.nets.local">Redes locales</span><span class="locals-summary" id="locals-summary" hidden></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9L12 15L18 9"/></svg></button></h2>
                     <button type="button" class="nets-edit" id="locals-manage" data-bide-tab="locales" data-i18n="menu.locals.manage" hidden>Gestionar</button>
                 </div>
+                <div id="locals-body">
                 <p class="nets-hint locals-empty" id="locals-empty" data-i18n="menu.locals.empty">Activa la comarca de tu pueblo y tendrás aquí sus autobuses urbanos, también sin conexión.</p>
                 <div class="locals-chips" role="group" data-i18n-attr="aria-label:menu.locals.packs" aria-label="Tus comarcas">
 <?php foreach ($aLocalPacks as $sPackId => $aPack): ?>
@@ -233,6 +234,7 @@ if ($aLocalPacks !== []): ?>
 <?php endforeach; ?>
                 </ul>
 <?php endforeach; ?>
+                </div>
             </section>
 <?php endif; ?>
             <div class="menu-links">
