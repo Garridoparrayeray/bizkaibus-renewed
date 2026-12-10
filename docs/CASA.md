@@ -1627,8 +1627,9 @@ token de GitHub para encenderlo. El detalle completo (y la comparación con GitH
     bloque bueno).
 - **`recalibrado`** (cada noche a las 04:20, `trabajos/recalibrado.sh` vía `bin/trabajos.sh recalibrar`): recalcula
   con los acumulados de casa y las bases de la versión servida el factor de ritmo, los tiempos por tramo, la
-  corrección por viaje y la vuelta anterior del bus, y saca el informe de precisión. Con `TRABAJOS_PUBLICAR=1` lo
-  sube al motor.
+  corrección por viaje y la vuelta anterior del bus, y saca el informe de precisión. Renfe, con las capturas de casa
+  de los últimos 28 días (`capturas/renfe/`), su `segment-drifts.json`, con el mismo script que GitHub. Con
+  `TRABAJOS_PUBLICAR=1` lo sube al motor.
 - Todo queda en `/srv/data/bideplus-historial`: `capturas/<red>/<AAAA-MM>/vm-<AAAAMMDD-HHMM>.tar.xz`, `avisos/`,
   `gtfs/`, `acumulados/<red>/` (podados como en GitHub, más una copia completa por meses), `recalibrado/<AAAAMMDD>/`
   (`resumen.md` y `fallos`), `trabajo/` y `estado/`.
