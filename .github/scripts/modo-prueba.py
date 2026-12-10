@@ -59,7 +59,7 @@ STORE_READS_ONLY = '''    public static function pipeline(array $aCommands, int 
 STORE_ENV = '''    public static function env(string $sName): string|null
     {
 '''
-STORE_ENV_NO_SECRETS = STORE_ENV + '''        if (str_starts_with($sName, 'VAPID_') || $sName === 'BIDE_CRON_SECRET') {
+STORE_ENV_NO_SECRETS = STORE_ENV + '''        if (str_starts_with($sName, 'VAPID_') || $sName === 'BIDE_CRON_SECRET' || $sName === 'BIDE_VISITS_KEY') {
             return null;
         }
 '''

@@ -4,10 +4,12 @@ namespace Controllers;
 
 use Core\Request;
 use Core\Response;
+use Core\Store;
 use Services\Visits;
 
 // Usuarios únicos de Bide+ (Services\Visits): cada página avisa con POST /api/visit (js/visit.js) y el recuento se lee
-// con GET /api/visits y la clave del cron (?key= o «Authorization: Bearer …»); sin ella, la ruta no existe.
+// con GET /api/visits y una clave (?key= o «Authorization: Bearer …»): la del cron o BIDE_VISITS_KEY, que solo lee este
+// recuento (la usa el panel de estadísticas: si se filtrase, no abre el cron). Sin ninguna, la ruta no existe.
 class VisitsController
 {
     public function record(Request $Req, array $aParams): void
@@ -20,7 +22,7 @@ class VisitsController
 
     public function summary(Request $Req, array $aParams): void
     {
-        if (!LiveRecordController::authorized($Req)) {
+        if (!LiveRecordController::authorized($Req) && !LiveRecordController::hasKey($Req, Store::env('BIDE_VISITS_KEY'))) {
             Response::error('Not found', 404);
             return;
         }
