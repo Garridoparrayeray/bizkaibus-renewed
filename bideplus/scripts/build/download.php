@@ -48,6 +48,20 @@ class Download
                 fwrite(STDERR, "  -> Fallback download failed: $sFallbackResult\n");
             }
 
+            // Del NAP, su enlace directo: el mismo fichero en su almacén (S3), firmado para 15 minutos, así que se pide en
+            // el momento. Sirve cuando falla la descarga por su API (los 500 del NAP); Villavesas solo está en el NAP.
+            $sNapLink = self::napLink($sSource);
+            if ($sNapLink !== null) {
+                echo "  -> Trying the NAP direct link\n";
+                [$bLinkOk, $sLinkResult] = self::fetchWithRetries($sNapLink);
+                if ($bLinkOk) {
+                    self::$sLastSource = 'nap-link';
+                    self::keepCopy($sLinkResult, $sSavedName);
+                    return $sLinkResult;
+                }
+                fwrite(STDERR, "  -> NAP direct link failed: $sLinkResult\n");
+            }
+
             $sSaved = self::savedCopy($sSavedName);
             if ($sSaved !== null) {
                 self::$sLastSource = 'saved';
@@ -63,6 +77,27 @@ class Download
             exit(1);
         }
         return $sSource;
+    }
+
+    // El enlace directo de un fichero del NAP («…/api/Fichero/download/1177» -> «…/downloadLink/1177»), o null si la
+    // fuente no es del NAP o el NAP no lo da («Archivo no encontrado» en los que el NAP no aloja).
+    private static function napLink(string $sSource): string|null
+    {
+        if (!preg_match('#^(https?://[^/]+/api/Fichero/)download/(\d+)$#', $sSource, $aM)) {
+            return null;
+        }
+        $Ch = curl_init($aM[1] . 'downloadLink/' . $aM[2]);
+        $aHeaders = [];
+        $sNapKey = getenv('NAP_API_KEY');
+        if ($sNapKey) {
+            $aHeaders[] = 'ApiKey: ' . $sNapKey;
+        }
+        curl_setopt_array($Ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_TIMEOUT => 60, CURLOPT_HTTPHEADER => $aHeaders]);
+        $sBody = (string)curl_exec($Ch);
+        if (!preg_match('#https?://[^"\s]+#', $sBody, $aLink)) {
+            return null;
+        }
+        return stripslashes($aLink[0]);
     }
 
     // Deja una copia exacta del GTFS recién bajado en BIDE_GTFS_NUEVOS, para guardarla (si se pide).
