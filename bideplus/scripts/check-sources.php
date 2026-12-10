@@ -99,7 +99,10 @@ function compareGtfs(string $sPrimary, string $sFallback): array
     return [false, implode('; ', $aDiff)];
 }
 
-putenv('BIDE_DOWNLOAD_WAIT=' . (getenv('BIDE_DOWNLOAD_WAIT') !== false ? getenv('BIDE_DOWNLOAD_WAIT') : '10'));
+// Entre reintentos, 10 s (salvo que se pida otra espera).
+if (getenv('BIDE_DOWNLOAD_WAIT') === false) {
+    putenv('BIDE_DOWNLOAD_WAIT=10');
+}
 $aLines = ['| Red | Principal | Respaldo | Resultado |', '|---|---|---|---|'];
 $iBad = 0;
 foreach ($aPairs as [$sName, $sPrimary, $sFallback]) {
