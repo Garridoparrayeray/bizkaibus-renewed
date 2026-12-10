@@ -53,7 +53,7 @@ function networkOgPage([name, icons, , , color, texts]) {
     return `<html><head><style>${base}
         main{width:1200px;height:630px;padding:72px 80px;display:flex;flex-direction:column;justify-content:space-between;background:${color};color:#fff}
         .app{display:flex;align-items:center;gap:40px}
-        .app img{width:180px;height:180px;border-radius:40px;box-shadow:0 0 0 6px rgba(255,255,255,.9)}
+        .app img{width:180px;height:180px;border-radius:40px}
         h1{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:92px;line-height:1;letter-spacing:-.02em}
         p{font-size:44px;font-weight:600;line-height:1.2;max-width:1000px}
         footer{display:flex;align-items:center;gap:20px;font-size:30px;font-weight:600}
