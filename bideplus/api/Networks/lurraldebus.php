@@ -172,6 +172,18 @@ return [
             // El autobús urbano de Tolosa (Hiribusa), también de Lurraldebus.
             'tolosa' => 'https://opendata.euskadi.eus/transport/moveuskadi/lurraldebus/tolosa/gtfs_tolosa.zip',
         ],
+        // Respaldo de cada una: el mismo fichero en el almacenamiento de MoveUskadi, al que redirige opendata.euskadi.eus
+        // (sirve si falla el portal). Comprobado byte a byte el 10-12-2026; lo vigila scripts/check-sources.php.
+        'fallback_sources' => [
+            'ekialdebus' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/ekialdebus/gtfs_ekialdebus.zip',
+            'euskotrenbus' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/euskotren_bus/gtfs_euskotren_bus.zip',
+            'goierrialdea' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/goierrialdea/gtfs_goierrialdea.zip',
+            'gipuzkoana' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/guipuzkoana/gtfs_guipuzkoana.zip',
+            'pesa' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/pesa/gtfs_pesa.zip',
+            'tbh' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/tbh/gtfs_tbh.zip',
+            'tolosaldea' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/tolosaldea/gtfs_tolosaldea.zip',
+            'tolosa' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/lurraldebus/tolosa/gtfs_tolosa.zip',
+        ],
         'agency_id' => null,
         'stops' => 'generic',
         'skip_geocode' => true,
