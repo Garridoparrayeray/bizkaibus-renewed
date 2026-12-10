@@ -12,49 +12,26 @@ class Download
     // De dónde salió el último GTFS bajado: «fallback» si la fuente principal falló y se usó la de respaldo.
     public static string $sLastSource = 'primary';
 
-    public static function resolveZipPath(string $sSource, ?string $sFallbackSource = null): string
+    // Intentos por fuente y espera antes de cada reintento: una caída de unos segundos (los 500 del NAP, una descarga
+    // cortada) ya no deja la red sin reconstruir. Con BIDE_DOWNLOAD_WAIT (segundos) la espera es esa (las pruebas, 0).
+    private const ATTEMPTS = 3;
+    private const WAITS = [15, 45];
+
+    /*
+     * $sSavedName: el nombre de su copia guardada (la red, o «red-fuente» en las que juntan varios GTFS).
+     * Cada GTFS que se baja bien se copia tal cual a BIDE_GTFS_NUEVOS, y el despliegue lo sube a la release
+     * «gtfs-guardados». Si un día no responde ni la fuente ni su respaldo, se usa la última copia guardada (la
+     * baja el despliegue a BIDE_GTFS_GUARDADOS): es el fichero exacto que publicó el operador, y si es tan viejo
+     * que ya no trae viajes en los próximos días, build-database.php lo rechaza como a cualquier otro.
+     */
+    public static function resolveZipPath(string $sSource, ?string $sFallbackSource = null, ?string $sSavedName = null): string
     {
-        $AttemptDownload = function(string $sUrl) {
-            $sTmp = tempnam(sys_get_temp_dir(), 'bbgtfs') . '.zip';
-            $Ch = curl_init($sUrl);
-            $Fp = fopen($sTmp, 'wb');
-
-            $aCurlOptions = [
-                CURLOPT_FILE => $Fp,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_TIMEOUT => 120,
-                CURLOPT_FAILONERROR => true,
-                CURLOPT_USERAGENT => 'BizkaibusMetroApp/1.0',
-            ];
-
-            $sNapKey = getenv('NAP_API_KEY');
-            if ($sNapKey && str_contains(strtolower($sUrl), 'nap.transportes.gob.es')) {
-                $aCurlOptions[CURLOPT_HTTPHEADER] = ['ApiKey: ' . $sNapKey];
-            }
-
-            curl_setopt_array($Ch, $aCurlOptions);
-            $bOk = curl_exec($Ch);
-
-            $sError = null;
-            if ($bOk === false) {
-                $sError = curl_error($Ch);
-            }
-
-            fclose($Fp);
-
-            if ($bOk) {
-                return $sTmp;
-            } else {
-                unlink($sTmp);
-                return $sError;
-            }
-        };
-
         if (preg_match('#^(https?|ftp)://#i', $sSource)) {
             echo "  -> Downloading from primary source: $sSource\n";
-            $sResult = $AttemptDownload($sSource);
-            if (is_string($sResult) && file_exists($sResult)) {
+            [$bOk, $sResult] = self::fetchWithRetries($sSource);
+            if ($bOk) {
                 self::$sLastSource = 'primary';
+                self::keepCopy($sResult, $sSavedName);
                 return $sResult;
             }
 
@@ -62,12 +39,34 @@ class Download
 
             if ($sFallbackSource && preg_match('#^(https?|ftp)://#i', $sFallbackSource)) {
                 echo "  -> Trying backdoor fallback source: $sFallbackSource\n";
-                $sFallbackResult = $AttemptDownload($sFallbackSource);
-                if (is_string($sFallbackResult) && file_exists($sFallbackResult)) {
+                [$bFallbackOk, $sFallbackResult] = self::fetchWithRetries($sFallbackSource);
+                if ($bFallbackOk) {
                     self::$sLastSource = 'fallback';
+                    self::keepCopy($sFallbackResult, $sSavedName);
                     return $sFallbackResult;
                 }
                 fwrite(STDERR, "  -> Fallback download failed: $sFallbackResult\n");
+            }
+
+            // Del NAP, su enlace directo: el mismo fichero en su almacén (S3), firmado para 15 minutos, así que se pide en
+            // el momento. Sirve cuando falla la descarga por su API (los 500 del NAP); Villavesas solo está en el NAP.
+            $sNapLink = self::napLink($sSource);
+            if ($sNapLink !== null) {
+                echo "  -> Trying the NAP direct link\n";
+                [$bLinkOk, $sLinkResult] = self::fetchWithRetries($sNapLink);
+                if ($bLinkOk) {
+                    self::$sLastSource = 'nap-link';
+                    self::keepCopy($sLinkResult, $sSavedName);
+                    return $sLinkResult;
+                }
+                fwrite(STDERR, "  -> NAP direct link failed: $sLinkResult\n");
+            }
+
+            $sSaved = self::savedCopy($sSavedName);
+            if ($sSaved !== null) {
+                self::$sLastSource = 'saved';
+                fwrite(STDERR, "AVISO: $sSavedName: no responde ni la fuente ni su respaldo; se usa su copia guardada del GTFS\n");
+                return $sSaved;
             }
 
             exit(1);
@@ -78,6 +77,141 @@ class Download
             exit(1);
         }
         return $sSource;
+    }
+
+    // El enlace directo de un fichero del NAP («…/api/Fichero/download/1177» -> «…/downloadLink/1177»), o null si la
+    // fuente no es del NAP o el NAP no lo da («Archivo no encontrado» en los que el NAP no aloja).
+    private static function napLink(string $sSource): string|null
+    {
+        if (!preg_match('#^(https?://[^/]+/api/Fichero/)download/(\d+)$#', $sSource, $aM)) {
+            return null;
+        }
+        $Ch = curl_init($aM[1] . 'downloadLink/' . $aM[2]);
+        $aHeaders = [];
+        $sNapKey = getenv('NAP_API_KEY');
+        if ($sNapKey) {
+            $aHeaders[] = 'ApiKey: ' . $sNapKey;
+        }
+        curl_setopt_array($Ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 30, CURLOPT_TIMEOUT => 60, CURLOPT_HTTPHEADER => $aHeaders]);
+        $sBody = (string)curl_exec($Ch);
+        if (!preg_match('#https?://[^"\s]+#', $sBody, $aLink)) {
+            return null;
+        }
+        return stripslashes($aLink[0]);
+    }
+
+    // Deja una copia exacta del GTFS recién bajado en BIDE_GTFS_NUEVOS, para guardarla (si se pide).
+    private static function keepCopy(string $sPath, ?string $sSavedName): void
+    {
+        $sDir = getenv('BIDE_GTFS_NUEVOS');
+        if ($sSavedName === null || $sDir === false || $sDir === '' || !is_dir($sDir)) {
+            return;
+        }
+        copy($sPath, $sDir . '/' . $sSavedName . '.zip');
+    }
+
+    // Una copia de trabajo de la copia guardada del GTFS, si la hay y es un GTFS; o null.
+    private static function savedCopy(?string $sSavedName): string|null
+    {
+        $sDir = getenv('BIDE_GTFS_GUARDADOS');
+        if ($sSavedName === null || $sDir === false || $sDir === '') {
+            return null;
+        }
+        $sSaved = $sDir . '/' . $sSavedName . '.zip';
+        if (!is_file($sSaved) || self::notGtfs($sSaved) !== null) {
+            return null;
+        }
+        $sTmp = tempnam(sys_get_temp_dir(), 'bbgtfs') . '.zip';
+        copy($sSaved, $sTmp);
+        return $sTmp;
+    }
+
+    // [true, ruta del zip] o [false, el último error], tras ATTEMPTS intentos.
+    public static function fetchWithRetries(string $sUrl): array
+    {
+        $sError = '';
+        for ($iAttempt = 1; $iAttempt <= self::ATTEMPTS; $iAttempt++) {
+            [$bOk, $sResult] = self::fetchOnce($sUrl);
+            if ($bOk) {
+                return [true, $sResult];
+            }
+            $sError = $sResult;
+            if ($iAttempt < self::ATTEMPTS) {
+                $iWait = self::waitBefore($iAttempt);
+                fwrite(STDERR, "  -> Intento $iAttempt de " . self::ATTEMPTS . " fallido ($sError): otra vez en {$iWait} s\n");
+                sleep($iWait);
+            }
+        }
+        return [false, $sError];
+    }
+
+    private static function waitBefore(int $iAttempt): int
+    {
+        $sWait = getenv('BIDE_DOWNLOAD_WAIT');
+        if ($sWait !== false && $sWait !== '') {
+            return max(0, (int)$sWait);
+        }
+        return self::WAITS[$iAttempt - 1] ?? end(self::WAITS);
+    }
+
+    // Una descarga: [true, ruta] si llega entera y es un GTFS (un zip con stops.txt), o [false, por qué no]. Una página
+    // de error servida con 200 o un zip cortado cuentan como fallo, y se reintenta o se va a la de respaldo.
+    private static function fetchOnce(string $sUrl): array
+    {
+        $sTmp = tempnam(sys_get_temp_dir(), 'bbgtfs') . '.zip';
+        $Ch = curl_init($sUrl);
+        $Fp = fopen($sTmp, 'wb');
+
+        $aCurlOptions = [
+            CURLOPT_FILE => $Fp,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 30,
+            CURLOPT_TIMEOUT => 300,
+            // Una descarga que se queda casi parada (menos de 1 KB/s durante un minuto) se corta y se reintenta.
+            CURLOPT_LOW_SPEED_LIMIT => 1024,
+            CURLOPT_LOW_SPEED_TIME => 60,
+            CURLOPT_FAILONERROR => true,
+            CURLOPT_USERAGENT => 'BizkaibusMetroApp/1.0',
+        ];
+
+        $sNapKey = getenv('NAP_API_KEY');
+        if ($sNapKey && str_contains(strtolower($sUrl), 'nap.transportes.gob.es')) {
+            $aCurlOptions[CURLOPT_HTTPHEADER] = ['ApiKey: ' . $sNapKey];
+        }
+
+        curl_setopt_array($Ch, $aCurlOptions);
+        $bOk = curl_exec($Ch);
+        $sError = '';
+        if ($bOk === false) {
+            $sError = curl_error($Ch);
+        }
+        fclose($Fp);
+
+        if ($bOk === false) {
+            unlink($sTmp);
+            return [false, $sError];
+        }
+        $sNotGtfs = self::notGtfs($sTmp);
+        if ($sNotGtfs !== null) {
+            unlink($sTmp);
+            return [false, $sNotGtfs];
+        }
+        return [true, $sTmp];
+    }
+
+    // Por qué el fichero no es un GTFS (no es un zip, o no trae stops.txt), o null si lo es.
+    private static function notGtfs(string $sPath): string|null
+    {
+        $Zip = new ZipArchive();
+        if ($Zip->open($sPath) !== true) {
+            return 'lo bajado no es un zip (' . filesize($sPath) . ' bytes)';
+        }
+        $bStops = $Zip->locateName('stops.txt', ZipArchive::FL_NODIR) !== false;
+        $Zip->close();
+        if (!$bStops) {
+            return 'el zip no trae stops.txt';
+        }
+        return null;
     }
 
     // Columnas cuyos ids se repiten entre operadores y llevan delante «<clave>:». Las paradas no: comparten numeración

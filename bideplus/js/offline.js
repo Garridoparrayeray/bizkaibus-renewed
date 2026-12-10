@@ -13,7 +13,9 @@ const BideOffline = (() => {
     const CHOSEN_KEY = 'bide-offline-chosen';
     const CHECK_EVERY_MS = 6 * 3600 * 1000;
     const DAY_SECONDS = 86400;
-    const PAST_MARGIN_SECONDS = 60;
+    // Pasada su hora, una salida sigue 5 min (en gris, «debería haber pasado»): sin directo no se sabe si ha pasado y
+    // los buses llegan a menudo un par de minutos tarde. Lo mismo que con conexión (StopsController, js/app/stop.js).
+    const PAST_MARGIN_SECONDS = 300;
     // Las mismas que el motor: un bus «puede haber pasado» si la estimación quedó 3 min atrás y el horario va 10 min o
     // más lento que lo aprendido. Detrás de las que vienen salen como mucho dos.
     const LIKELY_PASSED_SECONDS = 180;
@@ -111,6 +113,12 @@ const BideOffline = (() => {
         }
     }
 
+    // Las redes locales, solo con su comarca activada (Ajustes › Redes locales): sin ella, ni se guardan ni se quedan.
+    function wanted(slug) {
+        if (typeof BideNetworks === 'undefined') return true;
+        return BideNetworks.isActive(slug);
+    }
+
     // Por defecto se guardan todas, salvo con el ahorro de datos del móvil activado.
     function savesAll() {
         if (chosen()) return false;
@@ -144,8 +152,13 @@ const BideOffline = (() => {
         let updated = false;
         let failed = false;
         for (const network of index.networks || []) {
-            const kept = list[network.slug];
-            if ((kept && kept.generated !== network.generated) || (!kept && all)) {
+            // Se vuelve a mirar cada vez: mientras tanto se ha podido activar o desactivar una comarca.
+            const kept = saved()[network.slug];
+            if (kept && !wanted(network.slug)) {
+                await remove(network.slug).catch(() => {});
+                continue;
+            }
+            if ((kept && kept.generated !== network.generated) || (!kept && all && wanted(network.slug))) {
                 await save(network.slug).then(() => {
                     updated = true;
                 }).catch(() => {
@@ -699,6 +712,7 @@ const BideOffline = (() => {
 
     return {
         supported,
+        normalize,
         saved,
         save,
         remove,

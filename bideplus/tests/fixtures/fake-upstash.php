@@ -53,6 +53,21 @@ foreach (json_decode(file_get_contents('php://input'), true) as $aCmd) {
             }
         }
         $aOut[] = ['result' => ['0', $aPairs]];
+    } elseif ($sName === 'PFADD') {
+        // HyperLogLog sin aproximar (tests/store-test.php, usuarios únicos): guarda los elementos y PFCOUNT los cuenta.
+        $aItems = $aData[$sKey]['__hll'] ?? [];
+        $iBefore = count($aItems);
+        foreach ($aCmd as $sItem) {
+            $aItems[(string)$sItem] = 1;
+        }
+        $aData[$sKey] = ['__hll' => $aItems];
+        $aOut[] = ['result' => (int)(count($aItems) > $iBefore)];
+    } elseif ($sName === 'PFCOUNT') {
+        $aUnion = [];
+        foreach (array_merge([$sKey], $aCmd) as $k) {
+            $aUnion += $aData[$k]['__hll'] ?? [];
+        }
+        $aOut[] = ['result' => count($aUnion)];
     } elseif ($sName === 'EXPIRE') {
         $aOut[] = ['result' => (int)isset($aData[$sKey])];
     } elseif ($sName === 'EXPIREAT') {

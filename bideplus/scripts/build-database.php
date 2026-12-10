@@ -70,12 +70,12 @@ function main(array $aArgv): void
         echo "Merging " . count($aGtfs['sources']) . " GTFS exports (" . implode(', ', array_keys($aGtfs['sources'])) . ")\n";
         $aPaths = [];
         foreach ($aGtfs['sources'] as $sKey => $sUrl) {
-            $aPaths[$sKey] = Download::resolveZipPath($sUrl);
+            $aPaths[$sKey] = Download::resolveZipPath($sUrl, $aGtfs['fallback_sources'][$sKey] ?? null, $sNetwork . '-' . $sKey);
         }
         $sZipPath = Download::mergeGtfsZips($aPaths, $aGtfs['own_stop_ids'] ?? []);
     } else {
         echo "Reading GTFS export from: $sSource\n";
-        $sZipPath = Download::resolveZipPath($sSource, $sFallbackSource);
+        $sZipPath = Download::resolveZipPath($sSource, $sFallbackSource, $sNetwork);
     }
     $Zip = new ZipArchive();
     if ($Zip->open($sZipPath) !== true) {
@@ -106,6 +106,10 @@ function main(array $aArgv): void
     echo "Parsing trips.txt...\n";
     $aTrips = Gtfs::loadTrips($Zip, $aGtfs['headsign_pattern'] ?? null);
     echo '  ' . count($aTrips) . " trips\n";
+    // Irunbus escribe «San Juan-artia» o «Fermín Calbetón-guilló»: con gtfs.capital_after_hyphen, «San Juan-Artia».
+    if (!empty($aGtfs['capital_after_hyphen'])) {
+        [$aRoutes, $aStops, $aTrips] = Gtfs::withCapitalAfterHyphen($aRoutes, $aStops, $aTrips);
+    }
 
     $aFeedInfo = Gtfs::loadFeedInfo($Zip);
     if (isset($aFeedInfo['feed_version'])) {
@@ -143,6 +147,20 @@ function main(array $aArgv): void
     Schema::insertStops($Pdo, $aStops);
     Schema::insertCalendars($Pdo, $aCalendars);
     Schema::insertMeta($Pdo, $aFeedInfo, Download::$sLastSource, Gtfs::zipDate($Zip));
+    // Sin feed_info ni fechas en calendar.txt (solo calendar_dates, como los del SAE del CTB), el periodo publicado va
+    // también en meta: si no, Services\ScheduleRange lo sacaría de las fechas sueltas de la base, festivos incluidos.
+    $aServiceless = [];
+    $bDatedCalendars = !empty(array_filter($aCalendars, fn(array $aCal) => $aCal['exact']['from'] !== ''));
+    if (empty($aFeedInfo['feed_start_date']) && !$bDatedCalendars) {
+        $aWithTrips = Calendars::publishedWindow($aFeedInfo, $aCalendars);
+        $aPublished = Calendars::fromPublicationDay($aWithTrips, Gtfs::zipDate($Zip));
+        $aServiceless = \array_slice($aPublished, 0, \count($aPublished) - \count($aWithTrips));
+        if ($aPublished !== []) {
+            $InsertMeta = $Pdo->prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
+            $InsertMeta->execute(['feed_start_date', reset($aPublished)]);
+            $InsertMeta->execute(['feed_end_date', end($aPublished)]);
+        }
+    }
 
     $InsertLine = $Pdo->prepare('INSERT OR IGNORE INTO lines (id, code, name, name_normalized, color, text_color) VALUES (?, ?, ?, ?, ?, ?)');
     foreach ($aRoutes as $iRouteId => $aRoute) {
@@ -156,6 +174,8 @@ function main(array $aArgv): void
         $aWindow = Calendars::publishedWindow($aFeedInfo, $aCalendars);
     }
     Journeys::processStopTimes($Pdo, $Zip, $aTrips, $aRoutes, $aCalendars, $aTotals, $bMergeCalendars, $aWindow, $aStops);
+    // Después de juntar los calendarios por días de la semana (merged_*), que son los que circularían esos días.
+    Calendars::closeDays($Pdo, $aServiceless);
 
     $Pdo->commit();
 

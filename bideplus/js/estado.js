@@ -25,11 +25,6 @@
         return status.live ?? status.feedTrips;
     }
 
-    function alertsText(count) {
-        if (count === 1) return t('status.alerts.one');
-        return t('status.alerts.many', { n: count });
-    }
-
     function fillTile(tile, status, alerts) {
         const count = liveCount(status);
         let kind = tile.dataset.kind;
@@ -45,7 +40,7 @@
         if (alerts && Array.isArray(alerts.alerts)) alertCount = alerts.alerts.length;
         const badge = tile.querySelector('.status-alerts');
         badge.hidden = alertCount === 0;
-        badge.textContent = alertsText(alertCount);
+        badge.textContent = I18n.count('status.alerts', alertCount);
         return { live: count, networks: Number(count > 0), alerts: alertCount };
     }
 
@@ -68,7 +63,7 @@
             live: sum('live').toLocaleString(locale),
             networks: sum('networks'),
             total: tiles.length,
-            alerts: alertsText(sum('alerts')),
+            alerts: I18n.count('status.alerts', sum('alerts')),
         });
     }
 

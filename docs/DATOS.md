@@ -32,7 +32,7 @@ aprende del directo vive en releases de GitHub y en el repositorio privado del m
 | Muestras del motor | Acumulados `.jsonl` | Releases `pace-data` y `pace-data-<red>` | «Ritmo de los buses (k)» | No |
 | Recalibrado | Ritmos, tramos y desfases aprendidos | `engine/*/data/*.json` del repositorio privado del motor | «Ritmo de los buses (k)», a las 04:00 UTC | En el repo privado |
 | Capturas en bruto | El directo grabado por horas | Releases `capturas-*` del repositorio del motor | «Ritmo de los buses (k)» | No |
-| Almacén | Suscripciones, alertas, límites, registro del cron | Redis en casa (por SRH); Upstash para Vercel | La app | No |
+| Almacén | Suscripciones, alertas, límites, registro del cron y usuarios únicos (`bide:visitas:dia:*` y `bide:visitas:mes:*`, HyperLogLog sin IPs ni huellas, 13 meses) | Redis en casa (por SRH); Upstash para Vercel | La app | No |
 | Paquete de casa | La versión entera para el servidor de casa | Bucket privado de Cloudflare R2; cifrado con age, release `casa` | `.github/scripts/paquete-casa.sh`, `.github/scripts/paquete-casa-github.sh` | No |
 | Historial de casa | Capturas, avisos, GTFS y acumulados | `/srv/data/bideplus-historial` en el servidor | Trabajos de casa (apagados) | No |
 
@@ -755,7 +755,7 @@ pendientes, los límites de peticiones y el registro del cron.
 | Acumulados `pace-data*` | La captura y el recalibrado siguientes; los trabajos de casa (`semilla.sh`) |
 | Recalibrado del motor | La app en vivo; `build-offline-data.php`; `build-network-map.php` |
 | Capturas `capturas-*` | Archivo; no consta un lector automático |
-| Almacén | Avisos de llegada, notificaciones, vigilancia del cron |
+| Almacén | Avisos de llegada, notificaciones, vigilancia del cron; el recuento de usuarios únicos (`GET /api/visits` con la clave del cron o `BIDE_VISITS_KEY`) |
 
 ### 8.6 El paquete de casa en R2
 

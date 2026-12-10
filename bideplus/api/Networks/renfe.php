@@ -152,7 +152,9 @@ return [
     // retraso y solo queda de reserva.
     'gtfs' => [
         'source' => 'https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip',
-        'fallback_source' => 'https://nap.transportes.gob.es/api/Fichero/download/1130',
+        // Respaldo: la copia de MoveUskadi, otro servidor. Igual byte a byte que la de Renfe el 10-12-2026 (la del NAP
+        // tenía otra versión); lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://opendata.euskadi.eus/transport/moveuskadi/renfe_cercanias/gtfs_renfe_cercanias.zip',
         'agency_id' => null,
         'route_id_prefixes' => ['60T', '61T'],
         'stops' => 'renfe',

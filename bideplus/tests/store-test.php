@@ -1,18 +1,20 @@
 <?php
 // Registro de pasos contra un Upstash falso (tests/fixtures/fake-upstash.php): escribir, leer, clave mala, almacén
-// caído y la clave secreta del endpoint del cron. Uso: php tests/store-test.php
+// caído, la clave secreta del endpoint del cron y los usuarios únicos (Services\Visits). Uso: php tests/store-test.php
 
 declare(strict_types=1);
 
 require __DIR__ . '/../api/autoload.php';
 
 use Controllers\LiveRecordController;
+use Controllers\VisitsController;
 use Core\Config;
 use Core\Request;
 use Core\Store;
 use Engine\Bizkaibus\PassageLog;
 use Models\ServiceJourney;
 use Services\Calendar;
+use Services\Visits;
 
 $aFailures = [];
 $Expect = function (string $sName, bool $bOk, string $sDetail = '') use (&$aFailures): void {
@@ -161,6 +163,52 @@ try {
     $_SERVER['HTTP_AUTHORIZATION'] = 'Bearer otra';
     $Expect('con las dos equivocadas, no', !LiveRecordController::authorized(new Request()));
     unset($_SERVER['HTTP_AUTHORIZATION']);
+    $_GET = [];
+
+    // Usuarios únicos: la misma persona (IP y navegador) cuenta una vez al día y al mes; ni robots ni «no rastrear».
+    // Con el almacén falso de nuevo (la prueba del almacén caído lo deja apuntando a ninguna parte).
+    putenv('UPSTASH_REDIS_REST_URL=http://127.0.0.1:' . $iPort . '/');
+    putenv('UPSTASH_REDIS_REST_TOKEN=token-de-prueba');
+    @unlink($sMarker);
+    $iVisitNow = (new DateTime('2026-12-09 12:00', new DateTimeZone('Europe/Madrid')))->getTimestamp();
+    $sChrome = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+    $Expect('una visita cuenta', Visits::record('203.0.113.7', $sChrome, false, $iVisitNow) === true);
+    Visits::record('203.0.113.7', $sChrome, false, $iVisitNow + 600);
+    Visits::record('198.51.100.4', $sChrome, false, $iVisitNow);
+    $Expect('un robot no cuenta', Visits::record('192.0.2.1', 'Mozilla/5.0 (compatible; Googlebot/2.1)', false, $iVisitNow) === false);
+    $Expect('con «no rastrear» no cuenta', Visits::record('192.0.2.2', $sChrome, true, $iVisitNow) === false);
+    $Expect('sin navegador no cuenta', Visits::record('192.0.2.3', '', false, $iVisitNow) === false);
+    Visits::record('203.0.113.7', $sChrome, false, $iVisitNow + 86400);
+    $aVisits = Visits::summary($iVisitNow + 86400);
+    $Expect('el recuento trae 30 días y 13 meses, del más reciente al más antiguo', count($aVisits['days']) === 30 && count($aVisits['months']) === 13 && $aVisits['days'][0]['date'] === '2026-12-10' && $aVisits['months'][0]['month'] === '2026-12', json_encode([$aVisits['days'][0], $aVisits['months'][0]]));
+    $Expect('el día 9, dos personas aunque una entrase dos veces', $aVisits['days'][1] === ['date' => '2026-12-09', 'users' => 2], json_encode($aVisits['days'][1]));
+    $Expect('el día 10, la que volvió', $aVisits['days'][0]['users'] === 1);
+    $Expect('en el mes, las mismas dos personas (la que volvió al día siguiente no cuenta otra vez)', $aVisits['months'][0]['users'] === 2, json_encode($aVisits['months'][0]));
+    $Expect('ni la IP ni nada parecido queda en el almacén', !str_contains((string)file_get_contents($sDataFile), '203.0.113.7'));
+    $_GET = [];
+    ob_start();
+    // En la consola no hay cabeceras HTTP (@): se mira lo que contesta.
+    @(new VisitsController())->summary(new Request(), []);
+    $sNoKey = (string)ob_get_clean();
+    $Expect('sin la clave, el recuento no existe', json_decode($sNoKey, true) === ['error' => 'Not found'], $sNoKey);
+    $_GET = ['key' => 'secreto'];
+    ob_start();
+    @(new VisitsController())->summary(new Request(), []);
+    $aRead = json_decode((string)ob_get_clean(), true);
+    $Expect('con la clave, el recuento sale (el de hoy, 30 días y 13 meses)', count($aRead['days'] ?? []) === 30 && count($aRead['months'] ?? []) === 13);
+    // La clave propia del recuento (la del panel de estadísticas) lo lee, pero no abre el cron.
+    putenv('BIDE_VISITS_KEY=solo-recuento');
+    $_GET = ['key' => 'solo-recuento'];
+    ob_start();
+    @(new VisitsController())->summary(new Request(), []);
+    $aReadOwn = json_decode((string)ob_get_clean(), true);
+    $Expect('con BIDE_VISITS_KEY, el recuento sale', count($aReadOwn['days'] ?? []) === 30);
+    $Expect('y esa clave no abre el endpoint del cron', !LiveRecordController::authorized(new Request()));
+    putenv('BIDE_VISITS_KEY');
+    ob_start();
+    @(new VisitsController())->summary(new Request(), []);
+    $sGone = (string)ob_get_clean();
+    $Expect('sin BIDE_VISITS_KEY configurada, esa clave ya no vale', json_decode($sGone, true) === ['error' => 'Not found'], $sGone);
     $_GET = [];
 } finally {
     proc_terminate($Server);

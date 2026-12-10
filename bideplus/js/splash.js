@@ -23,7 +23,41 @@
         maxTimer = setTimeout(hide, MAX_MS);
     }
 
-    function arm() {
+    // La red de una dirección de la app (/?red=, /stops/, /lines/; sin ?red=, la de siempre) o «bide» si es de Bide+ (el
+    // inicio, el mapa, el estado…): la de su pantalla de carga en js/splashes.js.
+    function splashOf(url) {
+        const networks = window.BideNetworks;
+        const red = url.searchParams.get('red');
+        const inApp = url.pathname === '/' || /^\/(stops|lines)\//.test(url.pathname);
+        if (!networks || !inApp) return 'bide';
+        if (red && networks.exists(red)) return red;
+        if (url.pathname === '/') return 'bide';
+        return networks.DEFAULT;
+    }
+
+    // Cada página trae solo su pantalla de carga: al ir a otra red (o de una red al inicio, o del inicio a una red), se
+    // cambia por la de la página a la que se va, para que no salga la de la que se deja. La suya se guarda para volver.
+    let ownSplash = null;
+
+    function useSplash(key) {
+        const current = document.querySelector('.splash');
+        if (!current || current.classList.contains('splash--' + key)) return;
+        let next = null;
+        if (ownSplash && ownSplash.classList.contains('splash--' + key)) {
+            next = ownSplash;
+        } else if (window.BideSplashes && window.BideSplashes[key]) {
+            const template = document.createElement('template');
+            template.innerHTML = window.BideSplashes[key];
+            next = template.content.firstElementChild;
+        }
+        if (!next) return;
+        if (!ownSplash) ownSplash = current;
+        current.replaceWith(next);
+    }
+
+    // Sin dirección, la de esta página; con ella, la pantalla de carga de la página a la que se va.
+    function arm(href) {
+        if (href) useSplash(splashOf(new URL(href, window.location.href)));
         clearTimeout(showTimer);
         showTimer = setTimeout(show, SLOW_MS);
     }
@@ -39,7 +73,10 @@
         return pageLoaded.then(function () {
             const pending = [];
             if (document.fonts) pending.push(document.fonts.ready);
+            // Las diferidas (loading="lazy", como las redes locales sin activar, ocultas) no se descargan hasta que se
+            // ven: no son de la primera vista y esperarlas dejaría la pantalla de carga hasta MAX_MS.
             Array.prototype.forEach.call(document.images, function (image) {
+                if (image.loading === 'lazy') return;
                 if (image.decode) pending.push(image.decode().catch(function () {}));
             });
             return Promise.all(pending);
@@ -84,11 +121,15 @@
         const url = new URL(link.href, window.location.href);
         if (url.origin !== window.location.origin) return;
         if (url.pathname === window.location.pathname && url.search === window.location.search) return;
-        arm();
+        arm(url.href);
     });
 
+    // Al volver atrás a esta página, guardada tal cual (bfcache), con la suya.
     window.addEventListener('pageshow', function (event) {
-        if (event.persisted) hide();
+        if (!event.persisted) return;
+        hide();
+        const current = document.querySelector('.splash');
+        if (ownSplash && current && current !== ownSplash) current.replaceWith(ownSplash);
     });
 
     window.bideSplash = { arm: arm, hold: hold };

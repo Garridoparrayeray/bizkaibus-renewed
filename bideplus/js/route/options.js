@@ -4,7 +4,7 @@ import { sumOf, transfersOf } from '/planificador/pantallas/journey.js';
 import { momentOf, nowHere, ridesOf } from '/planificador/pantallas/query.js';
 import { MIN_DELAY_SECONDS, clock, dayNote, dayShift, distance, duration, spareText, transfers } from '/planificador/pantallas/texts.js';
 import { t } from '/planificador/pantallas/lang.js';
-import { byId, colorOf, countText, el, linePill, namesOf, optionTags, ridesIn, svgIcon, tagPill } from './common.js';
+import { byId, colorOf, el, linePill, namesOf, optionTags, ridesIn, svgIcon, tagPill } from './common.js';
 import { liveEntry, reducedOf, reducedOn } from './live.js';
 
 const MAX_OPTIONS = 5;
@@ -87,7 +87,7 @@ export const rideText = (app, leg) => {
     if (headsignOf(leg) !== '') {
         sLine = I18n.t('route.ride.towards', { line: sLine, headsign: headsignOf(leg) });
     }
-    return [sLine, countText('stops', leg.stops), duration(leg.arrive - leg.depart)].join(' · ');
+    return [sLine, I18n.count('route.ride.stops', leg.stops), duration(leg.arrive - leg.depart)].join(' · ');
 };
 
 // «En directo · 3 min de retraso», «En directo · a su hora» o, sin dato del directo para ese vehículo, «Según
@@ -419,7 +419,7 @@ const droppedLabel = (answer) => {
 
 const summaryOf = (app, iCount) => {
     const sWhen = I18n.t('route.when.' + app.query.when, { time: clock(momentOf(app.query).time) });
-    return countText('options', iCount, { when: sWhen });
+    return I18n.count('route.summary', iCount, { when: sWhen });
 };
 
 // «Solo en directo»: las opciones con todos sus vehículos en directo. Si no queda ninguna, todas con un aviso.

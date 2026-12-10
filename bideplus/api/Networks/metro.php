@@ -202,7 +202,9 @@ return [
             'fallback' => ['networks' => ['dbus', 'bilbobus', 'alavabus'], 'quorum' => 2],
         ],
         'source' => 'https://ctb-gtfs.s3.eu-south-2.amazonaws.com/metrobilbao.zip',
-        'fallback_source' => 'https://nap.transportes.gob.es/api/Fichero/download/1066',
+        // Respaldo: la copia de MoveUskadi, otro servidor. Igual byte a byte que la del CTB el 10-12-2026 (la del NAP
+        // tenía otra versión); lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://opendata.euskadi.eus/transport/moveuskadi/metro_bilbao/gtfs_metro_bilbao.zip',
         'agency_id' => null,
         'stops' => 'metro',
         'skip_geocode' => true,

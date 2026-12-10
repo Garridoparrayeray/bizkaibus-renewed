@@ -215,11 +215,12 @@ $aGone = [
     ['status' => 'live', 'etaSeconds' => 1000 - 60],
     ['status' => 'scheduled', 'etaSeconds' => 1000 - 50],
     ['status' => 'scheduled', 'etaSeconds' => 1000 - 90],
+    ['status' => 'scheduled', 'etaSeconds' => 1000 - 310],
     ['status' => 'scheduled', 'etaSeconds' => 1000 + 120],
 ];
 $aKept = array_column($MDeparted->withoutDeparted($aGone, 1000), 'etaSeconds');
-$Expect('con el feed activo, un tren en vivo que pasó hace 30 s se mantiene y hace 60 s ya ha salido', $aKept === [970, 950, 1120], json_encode($aKept));
-$Expect('con el feed activo, un tren sin datos en vivo pasado hace 90 s ya ha salido', !in_array(910, $aKept, true));
+$Expect('con el feed activo, un tren en vivo que pasó hace 30 s se mantiene y hace 60 s ya ha salido', in_array(970, $aKept, true) && !in_array(940, $aKept, true), json_encode($aKept));
+$Expect('sin datos en vivo, pasado hace 90 s sigue (puede venir tarde) y hace más de 5 min ya ha salido', $aKept === [970, 950, 910, 1120], json_encode($aKept));
 $Expect('hasData: con trenes en el feed, sí; con el feed vacío, no', $MDeparted->hasData() && !(new TripUpdatesMatcher([], new ServiceJourney($PdoRt), 600, 0))->hasData());
 
 // El feed del CTB publica a veces mal el id de una parada (Urduliz, 29, sale como Gobela, 20): ese tren no se
@@ -437,6 +438,17 @@ $Expect('un tren que espera en el origen con retraso (Renfe le da la segunda est
 $Expect('su ficha empieza en la estación de origen', ($MBeforeDeparture->liveTrip('A', [], 'J1')[0][0] ?? null) === 'A');
 $MOnPaper = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['B', 0]], 'delay' => 0]], new ServiceJourney($PdoRenfe), time() - (T0 - 300));
 $Expect('uno que aún no ha salido y solo repite su horario (retraso 0) sale con el horario, no en directo', $MOnPaper->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled' && $MOnPaper->liveTrip('A', [], 'J1') === null);
+
+// Kbus+ y Erandio+ (CTB): cada parada llega solo con su orden en el viaje, sin id; va a la del horario con ese orden
+$sBySequence = pbField(1, pbField(1, '2.0') . pbField(3, 1000))
+    . pbField(2, pbField(1, 'k1') . pbField(3, pbField(1, pbField(1, 'K1')) . pbField(2, pbField(1, 5) . pbField(2, pbField(2, 2000))) . pbField(2, pbField(1, 6) . pbField(3, pbField(2, 2100))) . pbField(2, pbStopTime('X', 2200))));
+$aBySequence = GtfsRealtimeClient::parseTripUpdates($sBySequence)['trips'];
+$Expect('lee aparte las paradas que solo traen su orden en el viaje (las que traen id, como siempre)', $aBySequence === [['tripId' => 'K1', 'stops' => [['X', 2200]], 'bySequence' => [[5, 2000], [6, 2100]]]], json_encode($aBySequence));
+$PdoRenfe->exec("INSERT INTO trip_aliases VALUES ('KBUS4', 'J4')");
+$iSequenceMidnight = time() - (T0 - 300);
+$MBySequence = new TripDelayMatcher([['tripId' => 'KBUS4', 'stops' => [], 'bySequence' => [[1, $iSequenceMidnight + T0 + 1920 + 300], [2, $iSequenceMidnight + T0 + 2040 + 300]]]], new ServiceJourney($PdoRenfe), $iSequenceMidnight);
+$aBySequenceOut = $MBySequence->enrich('B', [$RenfeRow('J4', 3)]);
+$Expect('un viaje que solo da el orden de sus paradas sale en directo en la suya, con su retraso (5 min)', $aBySequenceOut[0]['status'] === 'live' && $aBySequenceOut[0]['delaySeconds'] === 300 && $aBySequenceOut[0]['etaSeconds'] === T0 + 1920 + 300, json_encode($aBySequenceOut));
 $iPaperMidnight = time() - (T0 - 300);
 $MOnPaperTimes = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['A', $iPaperMidnight + T0], ['B', $iPaperMidnight + T0 + 120]]]], new ServiceJourney($PdoRenfe), $iPaperMidnight);
 $Expect('Euskotren: uno que aún no ha salido con sus horas de papel, también con el horario', $MOnPaperTimes->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled');
@@ -1068,6 +1080,38 @@ $PdoX->exec("INSERT INTO service_journeys VALUES ('c1', 'CORTO')");
 $JourneyX = new ServiceJourney($PdoX);
 $aPatternsX = $JourneyX->patternsAtStop('A');
 $Expect('los recorridos que pasan por una parada sin acabar en ella', array_column($aPatternsX, 'journey_pattern_id') === ['LARGO', 'CORTO'] && \count($JourneyX->patternsAtStop('C')) === 0, json_encode($aPatternsX));
+
+$Section('Parada donde las líneas solo terminan (Irunbus 1592, «Fermín Calbetón-guilló»)');
+// F: la L3 y la L4 acaban en ella. De C (60 m) sale la L3; de R (100 m), la L4, pero en un viaje de prueba; de K
+// (150 m), la L4; de Lejos (1 km), también. Por N no pasa nada.
+$PdoT = new PDO('sqlite::memory:');
+$PdoT->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+$PdoT->exec("
+    CREATE TABLE stops (id TEXT PRIMARY KEY, name TEXT, area TEXT, lat REAL, lon REAL, station_id TEXT, platform_label TEXT);
+    CREATE TABLE lines (id TEXT PRIMARY KEY, code TEXT, name TEXT);
+    CREATE TABLE service_journeys (id TEXT PRIMARY KEY, line_id TEXT, calendar_id TEXT);
+    CREATE TABLE passing_times (service_journey_id TEXT, seq_order INTEGER, stop_id TEXT, arrival_seconds INTEGER, departure_seconds INTEGER);
+    INSERT INTO stops VALUES ('F', 'Fermín Calbetón-guilló', '', 43.0, -1.8, NULL, NULL), ('C', 'Calbetón 3', '', 43.0, -1.79926, NULL, NULL),
+        ('K', 'Kalea', '', 43.00135, -1.8, NULL, NULL), ('R', 'Prueba', '', 43.0009, -1.8, NULL, NULL),
+        ('LEJOS', 'Lejos', '', 43.009, -1.8, NULL, NULL), ('N', 'Nada', '', 43.1, -1.8, NULL, NULL);
+    INSERT INTO lines VALUES ('3', 'L3', 'San Juan-artia'), ('4', 'L4', 'San Juan-anzaran-olaberria');
+    INSERT INTO service_journeys VALUES ('a3', '3', 'LAB'), ('a4', '4', 'LAB'), ('k4', '4', 'LAB'), ('r4', '4', 'PRUEBA'), ('l4', '4', 'LAB');
+    INSERT INTO passing_times VALUES ('a3', 1, 'C', 100, 100), ('a3', 2, 'F', 200, 200), ('a4', 1, 'K', 100, 100), ('a4', 2, 'F', 200, 200),
+        ('k4', 1, 'K', 300, 300), ('k4', 2, 'C', 400, 400), ('r4', 1, 'R', 100, 100), ('r4', 2, 'K', 200, 200),
+        ('l4', 1, 'LEJOS', 100, 100), ('l4', 2, 'K', 900, 900);
+");
+$StopT = new \Models\Stop($PdoT);
+$aLinesT = [['id' => '3', 'code' => 'L3'], ['id' => '4', 'code' => 'L4']];
+$Expect('donde todos los viajes acaban, solo terminan; donde sale alguno o no pasa ninguno, no',
+    $StopT->terminusOnly('F') && !$StopT->terminusOnly('C') && !$StopT->terminusOnly('N'));
+$aNearT = $StopT->nearestDeparture($StopT->find('F'), $aLinesT, 400);
+$Expect('la más cercana de la que sale alguna de sus líneas, con las que salen de ella (no la propia parada)',
+    ($aNearT['id'] ?? null) === 'C' && $aNearT['name'] === 'Calbetón 3' && abs($aNearT['distanceM'] - 60) <= 2 && $aNearT['lineCodes'] === ['L3'], json_encode($aNearT));
+$aOnlyL4 = [['id' => '4', 'code' => 'L4']];
+$Expect('solo cuentan esas líneas y no los viajes de prueba: para la L4, K (150 m), no C (sale la L3) ni R (de prueba)',
+    ($StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 400)['id'] ?? null) === 'K');
+$Expect('más allá del radio no se busca', $StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 120) === null
+    && $StopT->nearestDeparture($StopT->find('N'), $aLinesT, 400) === null);
 $Section('Ficha de un refuerzo');
 $Expect('la clave de un refuerzo es su parada, su andén y su hora, y se reconoce (también sin andén)', \Core\TripKey::buildExtra('8', 1794410000, '7') === 'extra-8@7-1794410000' && \Core\TripKey::parseExtra('extra-8@7-1794410000') === ['8', 1794410000, '7'] && \Core\TripKey::parseExtra('extra-8-1794410000') === ['8', 1794410000, null] && \Core\TripKey::parseExtra('3514-12-27600') === null);
 $aKnownTimes = [['B', 1000]];
@@ -1541,17 +1585,19 @@ $Expect('horario de línea: la de ayer va con el de ayer a las 24:30, la de hoy 
 $Section('Pantalla de carga de cada app');
 require_once __DIR__ . '/../api/Views/bide-components.php';
 $sNetworksCss = (string)file_get_contents(__DIR__ . '/../css/style-networks.css');
+$sSplashesJs = (string)file_get_contents(__DIR__ . '/../js/splashes.js');
 foreach (\Core\Networks::all() as $sSplashSlug => $aSplashNetwork) {
     $sSplash = bideAppSplash($aSplashNetwork, $sSplashSlug);
-    $bLogo = \Core\Networks::splashLogoPath($aSplashNetwork) !== null;
     $bSpins = substr_count($sSplash, 'splash-spin') === 1;
-    $bOwnBackground = !$bLogo || str_contains($sNetworksCss, ".splash--$sSplashSlug {");
-    $sKind = 'logo con su nombre';
-    if ($bLogo) {
-        $sKind = 'solo su logo';
-    }
-    $Expect("$sSplashSlug: pantalla de carga con $sKind, un solo «+» que gira y su fondo en el CSS", $bSpins && $bOwnBackground && str_contains($sSplash, 'aria-hidden="true"'));
+    // Sus colores van con ella (no con la página): al ir a esta red desde otra, sale con los suyos (js/splash.js).
+    $bOwnColors = str_contains($sSplash, ' splash--' . $sSplashSlug . '"') && str_contains($sNetworksCss, ".splash--$sSplashSlug {");
+    $bInSplashesJs = str_contains($sSplashesJs, json_encode($sSplash, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $bLockup = str_contains($sSplash, 'class="splash splash--lockup ') && str_contains($sSplash, 'class="splash-title"');
+    $Expect("$sSplashSlug: pantalla de carga con su logo y su nombre, un solo «+» que gira, sus colores en el CSS y en js/splashes.js",
+        $bLockup && $bSpins && $bOwnColors && $bInSplashesJs && str_contains($sSplash, 'aria-hidden="true"'));
 }
+$Expect('Bide+: su pantalla de carga en js/splashes.js, para ir al inicio desde una red',
+    str_contains($sSplashesJs, json_encode(bideMenuSplash(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
 $Expect('Renfe: «Cercanías» debajo del nombre en la pantalla de carga', str_contains(bideAppSplash(\Core\Networks::get('renfe'), 'renfe'), '<span class="splash-city">CERCANÍAS</span>'));
 $Expect('Tranvía Bilbao: la ciudad debajo, como en la cabecera', str_contains(bideAppSplash(\Core\Networks::get('tranvia-bilbao'), 'tranvia-bilbao'), '<span class="splash-city">BILBAO</span>'));
 

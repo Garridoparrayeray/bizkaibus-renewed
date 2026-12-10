@@ -55,6 +55,7 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
     <link rel="stylesheet" href="/fonts/fonts.css">
     <link rel="stylesheet" href="/css/style-splash.css">
     <script src="/js/splash.js"></script>
+    <script defer src="/js/splashes.js"></script>
     <script defer src="/js/i18n.js"></script>
     <script defer src="/js/linkify.js"></script>
     <script defer src="/js/notice.js"></script>
@@ -66,6 +67,7 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
     <script src="/js/boot.js"></script>
     <script src="/js/bide-mode.js"></script>
     <script defer src="/js/notification-open.js"></script>
+    <script defer src="/js/visit.js"></script>
     <link rel="stylesheet" href="/css/style-bide.css">
     <link rel="stylesheet" href="/css/style-networks.css">
     <link rel="stylesheet" href="/css/style-miamor.css">
@@ -192,6 +194,7 @@ if ($aContent['type'] === 'stop') {
                     <button id="live-alerts" class="stop-alerts" type="button" hidden></button>
                     <h3 id="live-line" class="live-line"></h3>
                     <p id="live-headsign" class="live-headsign"></p>
+                    <a id="live-departure-stop" class="live-departure-stop" href="/" hidden><span></span><?= BIDE_ICONS['next'] ?></a>
                     <button id="live-open-detail" class="time-display" type="button" aria-label="Ver detalle del trayecto" data-i18n-attr="aria-label:app.openDetail">
                         <strong id="live-minutes">–</strong><span>min</span> <sub id="live-delay" class="delay-sub" hidden></sub>
                     </button>

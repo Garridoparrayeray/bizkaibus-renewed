@@ -121,12 +121,29 @@ class TripDelayMatcher
         return array_filter($aJourneyIds, fn($JourneyId) => \in_array((string)$JourneyId, $aRunning, true));
     }
 
+    // Las paradas del feed con su id. Kbus y Erandio (CTB) mandan solo el orden de cada una en el viaje: se traduce a la
+    // parada del horario que tiene ese orden. Si el feed trae ids de parada, mandan ellos.
+    private static function feedStops(array $aTrip, array $aStops): array
+    {
+        $aFeedStops = $aTrip['stops'] ?? [];
+        if (!empty($aFeedStops) || empty($aTrip['bySequence'])) {
+            return $aFeedStops;
+        }
+        $aStopBySequence = array_column($aStops, 'stop_id', 'seq_order');
+        foreach ($aTrip['bySequence'] as [$iSequence, $iTime]) {
+            if (isset($aStopBySequence[$iSequence])) {
+                $aFeedStops[] = [(string)$aStopBySequence[$iSequence], $iTime];
+            }
+        }
+        return $aFeedStops;
+    }
+
     private function liveFromTrip(array $aTrip, string $sJourneyId): array
     {
         $aStops = $this->Stops->of($sJourneyId);
         // Las paradas del feed en el orden del viaje: la que llega con el id de otra (Metro manda Urduliz como Gobela)
         // se arregla o se quita, para que no ponga su hora a una estación por la que el tren ya ha pasado.
-        $aFeedStops = FeedStopOrder::fit($aTrip['stops'] ?? [], array_map(fn(array $aStop) => (string)$aStop['stop_id'], $aStops));
+        $aFeedStops = FeedStopOrder::fit(self::feedStops($aTrip, $aStops), array_map(fn(array $aStop) => (string)$aStop['stop_id'], $aStops));
         $sNextStopId = $aTrip['nextStopId'] ?? null;
         // En la cabecera cuenta cuándo sale el vehículo, no cuándo llega a esperar su hora.
         $sOrigin = (string)($aStops[0]['stop_id'] ?? '');

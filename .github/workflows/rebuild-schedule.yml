@@ -167,8 +167,27 @@ jobs:
               REDES=todas
             fi
           fi
+          # Las reservadas no están en la release «bases»: en el modo rápido su única base sería la copia de git, que
+          # caduca. Se rehacen siempre desde su GTFS (un minuto); si falla, queda esa copia, como hasta ahora.
+          if [ "$REDES" != "todas" ] && [ -n "$REDES_RESERVADAS" ]; then
+            REDES="$(echo $REDES $REDES_RESERVADAS | xargs)"
+          fi
           echo "redes=$REDES" >> "$GITHUB_OUTPUT"
           echo "### Redes reconstruidas en este despliegue: ${REDES:-ninguna}" >> "$GITHUB_STEP_SUMMARY"
+
+      # Las copias guardadas de los GTFS (release «gtfs-guardados»): si un día no responde ni la fuente ni su respaldo, se
+      # usa la última que se bajó bien (Download::resolveZipPath), que es el fichero exacto del operador. Las de hoy se
+      # dejan en BIDE_GTFS_NUEVOS y se suben después de construir.
+      - name: Bajar las copias guardadas de los GTFS
+        if: steps.modo.outputs.redes != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gtfs-guardados" "$RUNNER_TEMP/gtfs-nuevos"
+          gh release download gtfs-guardados --repo "${{ github.repository }}" -D "$RUNNER_TEMP/gtfs-guardados" -p '*.zip' \
+            || echo "::notice::Aún no hay copias guardadas de los GTFS (release «gtfs-guardados»)"
+          echo "BIDE_GTFS_GUARDADOS=$RUNNER_TEMP/gtfs-guardados" >> "$GITHUB_ENV"
+          echo "BIDE_GTFS_NUEVOS=$RUNNER_TEMP/gtfs-nuevos" >> "$GITHUB_ENV"
 
       - name: Rebuild BizkaiBus+ database
         if: steps.modo.outputs.redes == 'todas' || contains(format(' {0} ', steps.modo.outputs.redes), ' bus ')
@@ -177,6 +196,7 @@ jobs:
           php bideplus/scripts/build-database.php --network=bus 2>&1 | tee "$RUNNER_TEMP/bus-build.log"
           # Lo que el constructor descarta del origen (paradas que faltan) va a los avisos del dueño.
           grep -h "quitados de sus viajes" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- bus: /' >> "$RUNNER_TEMP/avisos.md" || true
+          grep -h "copia guardada" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
 
       # Cada base se genera aparte y solo sustituye a la de ayer si termina bien y no está vacía (build-database.php
       # también falla si no hay ningún viaje en los próximos 14 días). Si falla una obligatoria (gtfs.required), el
@@ -191,9 +211,12 @@ jobs:
               *" todas "*|*" $network "*) ;;
               *) continue ;;
             esac
-            php bideplus/scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" 2> "$RUNNER_TEMP/build-$network.err"
-            CODIGO=$?
+            # Con «bash -e», un fallo aquí paraba el paso entero antes de mirar si la red es opcional (el 10-12, una descarga de
+            # Lurraldebus que falló un momento): el código se recoge sin que corte.
+            CODIGO=0
+            php bideplus/scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" 2> "$RUNNER_TEMP/build-$network.err" || CODIGO=$?
             cat "$RUNNER_TEMP/build-$network.err" >&2
+            grep -h "copia guardada" "$RUNNER_TEMP/build-$network.err" | sort -u | sed 's/^AVISO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
             if [ "$CODIGO" -eq 0 ] && [ -s "$RUNNER_TEMP/$db.sqlite" ]; then
               mv "$RUNNER_TEMP/$db.sqlite" "bideplus/data/$db.sqlite"
               echo "OK: $network reconstruida"
@@ -216,6 +239,35 @@ jobs:
             echo "::warning::No se pudo reconstruir $network; se mantiene la de ayer (release «bases»)"
             echo "- No se pudo reconstruir $network: va la de ayer" >> "$RUNNER_TEMP/avisos.md"
           done
+
+      # Sube a la release «gtfs-guardados» los GTFS de hoy que cambian respecto a su copia guardada. Si falla, se avisa y
+      # se sigue: el despliegue no depende de esto.
+      - name: Guardar las copias nuevas de los GTFS
+        if: steps.modo.outputs.redes != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          NUEVAS=()
+          for f in "$BIDE_GTFS_NUEVOS"/*.zip; do
+            g="$BIDE_GTFS_GUARDADOS/$(basename "$f")"
+            if [ ! -f "$g" ] || ! cmp -s "$f" "$g"; then
+              NUEVAS+=("$f")
+            fi
+          done
+          if [ ${#NUEVAS[@]} -eq 0 ]; then
+            echo "Las copias guardadas de los GTFS ya están al día"
+            exit 0
+          fi
+          gh release view gtfs-guardados --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create gtfs-guardados --repo "$GITHUB_REPOSITORY" --prerelease --title "Copias guardadas de los GTFS (no es una versión)" \
+              --notes "El último GTFS que se bajó bien de cada red, tal cual lo publicó el operador. Si un día no responde ni la fuente ni su respaldo, la reconstrucción usa esta copia (bideplus/scripts/build/download.php)." \
+            || true
+          if gh release upload gtfs-guardados "${NUEVAS[@]}" --repo "$GITHUB_REPOSITORY" --clobber; then
+            echo "Copias guardadas: $(printf '%s ' "${NUEVAS[@]##*/}")"
+          else
+            echo "::warning::No se han podido guardar las copias de los GTFS; quedan las de antes"
+          fi
 
       - name: Verify databases exist and are non-empty
         run: |

@@ -115,6 +115,68 @@ class Stop
         return array_slice($aNearby, 0, $iLimit);
     }
 
+    /*
+     * ¿Solo terminan viajes en la parada (o en los andenes de la estación)? Pasa alguno y en todos es la última: no
+     * sale ninguno. Irunbus 1592, «Fermín Calbetón-guilló»: la L3 y la L4 acaban ahí y salen de la 1517, a 60 m. Como
+     * en las próximas salidas (ServiceJourney::upcomingAtStop), sale el que tiene otra parada después.
+     */
+    public function terminusOnly(string $sStopId): bool
+    {
+        [$sIn, $aIds] = $this->stopAndPlatforms($sStopId);
+        $Stmt = $this->Pdo->prepare('
+            SELECT EXISTS (SELECT 1 FROM passing_times pt WHERE pt.stop_id IN (' . $sIn . ')) AS served,
+                   EXISTS (
+                       SELECT 1 FROM passing_times pt
+                       JOIN service_journeys sj ON sj.id = pt.service_journey_id
+                       WHERE pt.stop_id IN (' . $sIn . ') AND sj.calendar_id != \'PRUEBA\'
+                         AND EXISTS (SELECT 1 FROM passing_times later
+                                     WHERE later.service_journey_id = pt.service_journey_id AND later.seq_order > pt.seq_order)
+                   ) AS departs
+        ');
+        $Stmt->execute([...$aIds, ...$aIds]);
+        $aRow = $Stmt->fetch();
+        return !empty($aRow['served']) && empty($aRow['departs']);
+    }
+
+    // La parada más cercana a $aStop (a $iRadiusMeters como mucho) de la que sale alguna de $aLines, con las que salen
+    // de ella: ['id', 'name', 'distanceM', 'lineCodes'], o null si no hay ninguna.
+    public function nearestDeparture(array $aStop, array $aLines, int $iRadiusMeters): array|null
+    {
+        $aLineIds = array_map(fn($aLine) => (string)$aLine['id'], $aLines);
+        if (empty($aLineIds)) {
+            return null;
+        }
+        $sLines = implode(',', array_fill(0, \count($aLineIds), '?'));
+        foreach ($this->nearest((float)$aStop['lat'], (float)$aStop['lon'], PHP_INT_MAX, $iRadiusMeters) as $aNear) {
+            if ((string)$aNear['id'] === (string)$aStop['id']) {
+                continue;
+            }
+            [$sIn, $aIds] = $this->stopAndPlatforms((string)$aNear['id']);
+            $Stmt = $this->Pdo->prepare('
+                SELECT DISTINCT l.code FROM passing_times pt
+                JOIN service_journeys sj ON sj.id = pt.service_journey_id
+                JOIN lines l ON l.id = sj.line_id
+                WHERE pt.stop_id IN (' . $sIn . ') AND sj.line_id IN (' . $sLines . ') AND sj.calendar_id != \'PRUEBA\'
+                  AND EXISTS (SELECT 1 FROM passing_times later
+                              WHERE later.service_journey_id = pt.service_journey_id AND later.seq_order > pt.seq_order)
+                ORDER BY l.code
+            ');
+            $Stmt->execute([...$aIds, ...$aLineIds]);
+            $aCodes = $Stmt->fetchAll(\PDO::FETCH_COLUMN);
+            if (!empty($aCodes)) {
+                return ['id' => $aNear['id'], 'name' => $aNear['name'], 'distanceM' => $aNear['distanceM'], 'lineCodes' => $aCodes];
+            }
+        }
+        return null;
+    }
+
+    // La parada y sus andenes, si es una estación: ['?, ?, …', sus ids], para un «stop_id IN (…)».
+    private function stopAndPlatforms(string $sStopId): array
+    {
+        $aIds = [$sStopId, ...array_map(fn($aPlatform) => (string)$aPlatform['id'], $this->platformsFor($sStopId))];
+        return [implode(',', array_fill(0, \count($aIds), '?')), $aIds];
+    }
+
     // Con gtfs.keep_stops en la ficha, solo esas paradas: [' AND id IN (?, …)', sus ids], o ['', []] si son todas.
     private static function listedCondition(): array
     {
@@ -125,7 +187,8 @@ class Stop
         return [' AND id IN (' . implode(',', array_fill(0, \count($aListed), '?')) . ')', array_map('strval', array_keys($aListed))];
     }
 
-    private static function distanceMeters(float $dLat1, float $dLon1, float $dLat2, float $dLon2): float
+    // Metros en línea recta entre dos puntos. También lo usa tests/planner-check.php.
+    public static function distanceMeters(float $dLat1, float $dLon1, float $dLat2, float $dLon2): float
     {
         $dPhi1 = deg2rad($dLat1);
         $dPhi2 = deg2rad($dLat2);
