@@ -156,7 +156,9 @@ return [
 
     'gtfs' => [
         'source' => 'https://www.data.gouv.fr/api/1/datasets/r/a6c39f5b-9e05-4dc6-be13-f2620ff73216',
-        'fallback_source' => null,
+        // Respaldo: el fichero del productor, al que redirige data.gouv.fr: el feed de Mecatran, con la clave pública
+        // que publica el propio data.gouv.fr. Igual byte a byte el 10-12-2026; lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://app.mecatran.com/utw/ws/gtfsfeed/static/txiktxak?apiKey=0f64273f070b7d4621002040646e180d374e5373',
         'agency_id' => null,
         'stops' => 'generic',
         'skip_geocode' => true,
