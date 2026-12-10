@@ -70,12 +70,12 @@ function main(array $aArgv): void
         echo "Merging " . count($aGtfs['sources']) . " GTFS exports (" . implode(', ', array_keys($aGtfs['sources'])) . ")\n";
         $aPaths = [];
         foreach ($aGtfs['sources'] as $sKey => $sUrl) {
-            $aPaths[$sKey] = Download::resolveZipPath($sUrl, $aGtfs['fallback_sources'][$sKey] ?? null);
+            $aPaths[$sKey] = Download::resolveZipPath($sUrl, $aGtfs['fallback_sources'][$sKey] ?? null, $sNetwork . '-' . $sKey);
         }
         $sZipPath = Download::mergeGtfsZips($aPaths, $aGtfs['own_stop_ids'] ?? []);
     } else {
         echo "Reading GTFS export from: $sSource\n";
-        $sZipPath = Download::resolveZipPath($sSource, $sFallbackSource);
+        $sZipPath = Download::resolveZipPath($sSource, $sFallbackSource, $sNetwork);
     }
     $Zip = new ZipArchive();
     if ($Zip->open($sZipPath) !== true) {
