@@ -1,7 +1,7 @@
 // Una parada: sus salidas en directo (tarjeta o andenes), refresco periódico y horario guardado sin conexión.
 import { FEATURES, HAS_PLATFORMS, NETWORK, NETWORK_SLUG, appHref, el, networkQuery, openOnClick, savedSchedule, state, syncPageContent, whenVisible } from './core.js';
 import { favoriteKey, toggleFavorite, updateFavoriteButton } from './favorites.js';
-import { departureWhen, escapeHtml, liveBadgeText, setDelaySub, statusLabel } from './ui.js';
+import { departureWhen, escapeHtml, formatDistance, liveBadgeText, setDelaySub, statusLabel } from './ui.js';
 import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
 import { loadTimetable, selectLine } from './timetable.js';
 import { DEPARTED_GRACE_MS, openVehicleModal } from './vehicle-modal.js';
@@ -97,7 +97,7 @@ export async function selectStop(stopId) {
         }
     }
     if (request !== stopRequest) return;
-    state.currentStop = { id: stop.id, name: stop.name, lines: stop.lines || [] };
+    state.currentStop = { id: stop.id, name: stop.name, lines: stop.lines || [], terminusOnly: stop.terminusOnly === true, departureStop: stop.departureStop || null };
     el.liveEmpty.hidden = true;
     updateTitle();
     const screenUrl = '/pantalla/' + encodeURIComponent(stop.id) + networkQuery;
@@ -256,6 +256,34 @@ function renderStopLines(lines) {
     }
 }
 
+// «la L3 y la L4»: cada línea con su artículo (app.terminus.line) y la última unida con «y».
+function linesList(codes) {
+    const names = codes.map((code) => I18n.t('app.terminus.line', { line: code }));
+    if (names.length < 2) return names.join('');
+    return `${names.slice(0, -1).join(', ')} ${I18n.t('bide.and')} ${names[names.length - 1]}`;
+}
+
+/*
+ * Una parada donde las líneas solo terminan (Irunbus 1592, «Fermín Calbetón-guilló»: la L3 y la L4 acaban ahí): en vez
+ * de «Sin próximas salidas», que aquí terminan y que no sale ninguna, y un enlace a la más cercana de la que salen. Si
+ * de esa no salen todas, el enlace dice cuáles.
+ */
+function renderTerminus(stop) {
+    const codes = stop.lines.map((line) => line.code);
+    if (!stop.terminusOnly || codes.length === 0) return;
+    el.liveHeadsign.textContent = I18n.count('app.terminus', codes.length, { lines: linesList(codes) });
+    const departureStop = stop.departureStop;
+    if (!departureStop) return;
+    const vars = { stop: departureStop.name, distance: formatDistance(departureStop.distanceM) };
+    let text = I18n.count('app.terminus.boardAt', codes.length, vars);
+    const departing = departureStop.lineCodes || [];
+    if (departing.length > 0 && departing.length < codes.length) text = I18n.t('app.terminus.boardLines', { ...vars, lines: linesList(departing) });
+    el.liveDepartureStop.firstElementChild.textContent = text;
+    el.liveDepartureStop.href = appHref('stops', departureStop.id);
+    el.liveDepartureStop.dataset.stopId = departureStop.id;
+    el.liveDepartureStop.hidden = false;
+}
+
 // Un bus sin datos que el algoritmo da por pasado: «puede haber pasado · ≈ 11:58», con la hora a la que calcula que pasó.
 function likelyPastText(departure) {
     if (departure.passedTime) return I18n.t('app.list.likelyPassedAt', { time: departure.passedTime });
@@ -273,6 +301,7 @@ function renderLiveCard(departures) {
     const departure = departures[heroIndex] || null;
     const others = departures.filter((_, i) => i !== heroIndex);
     el.liveMoreList.innerHTML = '';
+    el.liveDepartureStop.hidden = true;
     el.liveOfflineMarks.hidden = !offlineView;
     el.liveMark.hidden = !offlineView || !departure;
     if (offlineView && departure) offlineMarkButton(departure, el.liveMark);
@@ -281,6 +310,7 @@ function renderLiveCard(departures) {
         el.liveTimetableLines.hidden = true;
         el.liveLine.textContent = state.currentStop.name;
         el.liveHeadsign.textContent = I18n.t('app.noUpcomingDepartures');
+        renderTerminus(state.currentStop);
         el.liveMinutes.textContent = '–';
         el.liveMinutes.nextElementSibling.hidden = false;
         setDelaySub(el.liveDelay, null, 0);
@@ -589,6 +619,8 @@ export function setUpStop() {
     el.liveTimetableLink.addEventListener('click', () => {
         if (el.liveTimetableLink.dataset.lineId) selectLine(el.liveTimetableLink.dataset.lineId, true);
     });
+    // La parada de la que salen las líneas que terminan en esta (renderTerminus): se abre como las demás paradas.
+    openOnClick(el.liveDepartureStop, () => selectStop(el.liveDepartureStop.dataset.stopId));
     // Con servicio reducido, lo que va solo con su horario se marca como «puede no pasar».
     window.addEventListener('bide:reduced', () => {
         if (state.currentStop && state.lastDepartures) renderDepartures(state.lastDepartures);
