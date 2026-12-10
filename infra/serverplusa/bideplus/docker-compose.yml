@@ -50,6 +50,7 @@ services:
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       BIDE_CRON_SECRET: ${BIDE_CRON_SECRET:-}
+      BIDE_VISITS_KEY: ${BIDE_VISITS_KEY:-}
     volumes:
       - /srv/apps/bideplus:/srv/apps/bideplus:ro
     tmpfs:
