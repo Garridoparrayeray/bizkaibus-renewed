@@ -141,7 +141,9 @@ return [
 
     'gtfs' => [
         'source' => 'https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942',
-        'fallback_source' => null,
+        // Respaldo: el fichero del productor, al que redirige data.gouv.fr: el fichero de SNCF en Opendatasoft.
+        // Igual byte a byte el 10-12-2026; lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://eu.ftp.opendatasoft.com/sncf/plandata/Export_OpenData_SNCF_GTFS_NewTripId.zip',
         'agency_id' => null,
         // Estaciones con sus paradas por tipo de tren (TGV, TER…): cada estación se busca una vez.
         'stops' => 'euskotren',
