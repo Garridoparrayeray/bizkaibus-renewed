@@ -159,8 +159,8 @@ return [
         ],
         'source' => 'https://data.ctb.eus/saeopendata/erandiobusa/GTFS/erandiobusa.zip',
         // Respaldo: la copia de Open Data Euskadi (Moveuskadi), por si el SAE del CTB no responde.
-        // Sin respaldo: la copia de MoveUskadi (y la del CTB en S3) es otro GTFS, más viejo y con otros ids de paradas, líneas
-        // y viajes (comprobado el 10-12-2026): con él se romperían favoritos y enlaces. Si la fuente falla, queda la base de ayer.
+        // Sin respaldo: la copia de MoveUskadi (y la del CTB en S3) es otro GTFS, más viejo y con otros ids de paradas,
+        // líneas y viajes (comprobado el 10-12-2026): rompería favoritos y enlaces. Si la fuente falla, queda la de ayer.
         'fallback_source' => null,
         'agency_id' => null,
         'stops' => 'generic',

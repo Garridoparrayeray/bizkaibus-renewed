@@ -163,7 +163,9 @@ return [
             'fallback' => ['networks' => ['dbus', 'bilbobus', 'alavabus'], 'quorum' => 2],
         ],
         'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/euskotren/gtfs_euskotren.zip',
-        'fallback_source' => 'https://nap.transportes.gob.es/api/Fichero/download/1263',
+        // Respaldo: el mismo fichero en el almacenamiento de MoveUskadi, al que redirige opendata.euskadi.eus
+        // (sirve si falla el portal). Comprobado byte a byte el 10-12-2026; lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/euskotren/gtfs_euskotren.zip',
         'agency_id' => 'ES:Euskotren:Operator:EUS_TrBi:',
         'stops' => 'euskotren',
         'skip_geocode' => false,

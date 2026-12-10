@@ -125,8 +125,8 @@ return [
 
     'gtfs' => [
         'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/la_union/gtfs_la_union.zip',
-        // Respaldo: el mismo fichero en el almacenamiento de MoveUskadi, al que redirige opendata.euskadi.eus (sirve si falla
-        // el portal); comprobado byte a byte el 10-12-2026. scripts/check-sources.php vigila cada semana que sigan siendo iguales.
+        // Respaldo: el mismo fichero en el almacenamiento de MoveUskadi, al que redirige opendata.euskadi.eus
+        // (sirve si falla el portal). Comprobado byte a byte el 10-12-2026; lo vigila scripts/check-sources.php.
         'fallback_source' => 'https://s3.itbatera.euskadi.eus/02-pro-e3525cfb1b3d99109c5220a2b24bcb30-inet/transport/moveuskadi/la_union/gtfs_la_union.zip',
         'agency_id' => null,
         'stops' => 'generic',
