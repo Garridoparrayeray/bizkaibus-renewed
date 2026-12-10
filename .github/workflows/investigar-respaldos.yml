@@ -1,0 +1,21 @@
+name: Investigar respaldos (temporal)
+on:
+  pull_request:
+    paths:
+      - 'bideplus/scripts/investigar-respaldos.php'
+      - '.github/workflows/investigar-respaldos.yml'
+permissions:
+  contents: read
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      NAP_API_KEY: ${{ secrets.NAP_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip, curl
+      - run: php bideplus/scripts/investigar-respaldos.php
