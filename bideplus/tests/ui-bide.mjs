@@ -763,6 +763,19 @@ fakeDepartures = { stop: { id: '3388', name: 'SAN JUAN' }, platforms: [], direct
 ] };
 await go('/stops/3388?red=bus');
 check('Bizkaibus · el que puede haber pasado no es la salida grande y sale en la lista, en gris, con «≈ 11:58»', await waitTrue("[...document.querySelectorAll('.live-more-list li.is-likely-past')].some((li) => li.textContent.includes(I18n.t('app.list.likelyPassedAt', { time: '11:58' })))"));
+// Un bus sin directo no desaparece al pasar su hora (le pasó a una usuaria: el de las 08:20 se fue a las 08:21 y llegó a
+// las 08:22): hasta 5 min sale con su hora, en gris y «Debería haber pasado». Uno en directo pasado se quita a los 45 s.
+fakeDepartures = { stop: { id: '1476', name: 'AREETA 9' }, platforms: [], directionLabels: null, attribution: 'Datos: Bizkaibus', departures: [
+    busDeparture('A3338', 'GETXO', '12:14', -6, 'scheduled', null),
+    busDeparture('A3411', 'BILBAO', '12:20', -2, 'scheduled', null),
+    busDeparture('A2151', 'AREETA', '12:21', -1, 'live', null),
+    busDeparture('A3459', 'BILBAO', '12:22', -1, 'estimated', null),
+    busDeparture('A3451', 'AREETA', '12:40', 18, 'live', null),
+] };
+await go('/stops/1476?red=bus');
+check('Bizkaibus · un bus sin directo pasada su hora sigue de salida grande, con su hora y «Debería haber pasado»', await waitTrue("document.getElementById('live-line').textContent.startsWith('A3411') && document.getElementById('live-minutes').textContent === '12:20' && document.getElementById('live-delay').textContent === I18n.t('app.overdue')"));
+check('Bizkaibus · y en la lista, uno estimado pasado sale en gris con «debería haber pasado»', await ev("[...document.querySelectorAll('#live-more-list li.is-likely-past')].some((li) => li.textContent.includes(I18n.t('app.list.overdue', { time: '12:22' })))"));
+check('Bizkaibus · uno en directo pasado hace 1 min ya no sale, ni uno sin directo pasado hace 6 min', await ev("['live-line', 'live-more-list'].every((id) => !document.getElementById(id).textContent.includes('A2151') && !document.getElementById(id).textContent.includes('A3338'))"));
 fakeDepartures = null;
 await send('Fetch.disable');
 
