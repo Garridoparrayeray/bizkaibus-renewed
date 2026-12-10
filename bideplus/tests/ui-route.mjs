@@ -8,12 +8,51 @@ import { launchBrowser } from './browser.mjs';
 // «Según horario», «Solo en directo», un directo que falla, el transbordo perdido, que se para en segundo plano, un
 // día con servicios mínimos (aviso, «puede no pasar» y primero lo que no depende solo del horario), Renfe Cercanías
 // y un refuerzo (un metro que el horario no tiene) que sale primero, marcado «Refuerzo · en directo».
+// La página va con el reloj a las 10:00 de hoy (hora de Madrid), sea la hora que sea: de noche no hay metro ni tren
+// hasta la mañana y el directo no tendría nada que pedir. Hasta la parte del directo simulado, el directo responde sin
+// datos (las horas del viaje no cambian solas).
 // Necesita el planificador publicado (planificador/build/data): sin él, lo dice y no prueba nada.
 
 const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9378);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PLANNER_MS = 90000;
+
+// El reloj de la página: hoy a las 10:00 en Madrid y desde ahí corre como el de verdad. A esa hora hay metro, tren y
+// autobús todos los días (también en domingo y festivo), así que siempre hay tramos en las próximas 2 h.
+const TIME_ZONE = 'Europe/Madrid';
+const CLOCK_HOUR = 10;
+const MILLIS_PER_HOUR = 3600000;
+const MILLIS_PER_DAY = 86400000;
+const CLOCK_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
+const madridHour = (iMillis) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(iMillis));
+const iClockGuess = Date.parse(`${CLOCK_DATE}T${String(CLOCK_HOUR).padStart(2, '0')}:00:00Z`);
+const CLOCK_SHIFT_MS = iClockGuess - (madridHour(iClockGuess) - CLOCK_HOUR) * MILLIS_PER_HOUR - Date.now();
+// El día del planificador (días desde 1970) que ve la página, el mismo durante toda la prueba.
+const CLOCK_DAY = Math.round(Date.parse(CLOCK_DATE + 'T00:00:00Z') / MILLIS_PER_DAY);
+const pageNow = () => Date.now() + CLOCK_SHIFT_MS;
+// Se pone antes que cualquier script de la página (también al navegar): Date y Date.now() dan la hora de la prueba.
+const CLOCK_SCRIPT = `(() => {
+    const Real = Date;
+    const now = () => Real.now() + ${CLOCK_SHIFT_MS};
+    window.Date = new Proxy(Real, {
+        construct(target, args, newTarget) {
+            if (args.length === 0) {
+                return Reflect.construct(target, [now()], newTarget);
+            }
+            return Reflect.construct(target, args, newTarget);
+        },
+        apply() {
+            return new Real(now()).toString();
+        },
+        get(target, key, receiver) {
+            if (key === 'now') {
+                return now;
+            }
+            return Reflect.get(target, key, receiver);
+        },
+    });
+})();`;
 
 const manifest = await fetch(BASE + '/planificador/build/data/manifest.json').catch(() => null);
 if (!manifest || !manifest.ok) {
@@ -51,12 +90,15 @@ const waitTrue = async (expr, ms = 10000) => {
     }
     return false;
 };
-// El directo simulado: «mixed» retrasa 4 min los metros y deja lo demás con su horario, «late» los retrasa 25 min (el
-// transbordo se pierde), «reduced» es «mixed» con servicios mínimos hoy en las demás redes y «fail» responde con un
-// error; «renfe» retrasa 3 min los trenes de Renfe y apunta sus tramos. Cuenta las peticiones.
-const live = { mode: 'mixed', count: 0, renfeLegs: [], extra: null };
-const madridDay = () => Math.floor(Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()) + 'T00:00:00Z') / 86400000);
+// El directo simulado: «none» no trae ningún dato (todo con su horario), «mixed» retrasa 4 min los metros y deja lo
+// demás con su horario, «late» los retrasa 25 min (el transbordo se pierde), «reduced» es «mixed» con servicios mínimos
+// hoy en las demás redes y «fail» responde con un error; «renfe» retrasa 3 min los trenes de Renfe y apunta sus tramos.
+// Cuenta las peticiones. Va con el día del reloj de la página.
+const live = { mode: 'none', count: 0, renfeLegs: [], extra: null };
 const liveBody = (sUrl) => {
+    if (live.mode === 'none') {
+        return JSON.stringify({ day: CLOCK_DAY, generated: Math.floor(pageNow() / 1000), updates: [], extras: [] });
+    }
     const aLegs = (new URL(sUrl).searchParams.get('legs') || '').split(',').filter(Boolean).map((sLeg) => sLeg.split('|').map(decodeURIComponent));
     let iDelay = 240;
     if (live.mode === 'late') iDelay = 1500;
@@ -66,10 +108,10 @@ const liveBody = (sUrl) => {
         iDelay = 180;
         live.renfeLegs.push(...aLegs.filter((a) => a[0] === 'renfe'));
     }
-    const updates = aLegs.filter((a) => a[0] === sNetwork).map((a) => ({ network: a[0], trip: a[4], day: madridDay(), delay: iDelay, cancelled: false }));
+    const updates = aLegs.filter((a) => a[0] === sNetwork).map((a) => ({ network: a[0], trip: a[4], day: CLOCK_DAY, delay: iDelay, cancelled: false }));
     let extras = [];
     if (live.mode === 'extra' && live.extra) extras = [live.extra];
-    return JSON.stringify({ day: madridDay(), generated: Math.floor(Date.now() / 1000), updates, extras });
+    return JSON.stringify({ day: CLOCK_DAY, generated: Math.floor(pageNow() / 1000), updates, extras });
 };
 // /api/reduced: sin nada, salvo en «reduced», que da servicios mínimos hoy en las redes que no son el metro (y tarda
 // un poco, para ver que las opciones salen antes y no se mueven al llegar).
@@ -77,7 +119,7 @@ const reducedBody = (sUrl) => {
     const sNetwork = new URL(sUrl).searchParams.get('red');
     const reduced = { today: false, days: [], sources: [], alert: null, cause: null, lines: null };
     if (live.mode === 'reduced' && sNetwork !== 'metro') {
-        Object.assign(reduced, { today: true, days: [new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())], sources: ['alerts'], cause: 'strike' });
+        Object.assign(reduced, { today: true, days: [CLOCK_DATE], sources: ['alerts'], cause: 'strike' });
     }
     return JSON.stringify(reduced);
 };
@@ -159,6 +201,9 @@ const waitOptionsSettled = async () => {
 
 await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+await send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK_SCRIPT });
+// Desde el principio, el directo es el simulado (sin datos hasta la parte del directo): el de verdad movería las horas.
+await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/planner/live*' }] });
 
 // Origen y destino escritos (sin «Tu ubicación», que pediría permiso): Gobela → Gernika.
 const searchFromCard = async (sLang) => {
@@ -197,7 +242,7 @@ const PLANNER_TEXT = "[...document.querySelectorAll('.planner, #route')].map((n)
 
 // «Sal en N min» sigue el reloj aunque el directo no cambie y, pasada la salida, deja de contar. Con el viaje abierto, el
 // reloj de la página se adelanta (window.__shiftClock): primero a unos 10 min de la salida, luego 2 min más y luego
-// hasta después de salir. Al acabar, el reloj de verdad.
+// hasta después de salir. Al acabar, el reloj de la prueba sin adelantar.
 const LEAVE = "document.querySelector('#route-trip .route-hero-leave .route-hero-label').textContent + ' ' + document.querySelector('#route-trip .route-hero-big').textContent";
 const leaveIn = async () => {
     const sLeave = await ev(LEAVE);
@@ -359,8 +404,10 @@ const liveSearch = async (sMode) => {
     return waitUntil(() => live.count > iBefore, 15000);
 };
 await ev("localStorage.setItem('bide_lang', 'es'); true");
+// Con el reloj a las 10:00 siempre hay opciones que salen en las próximas 2 h: si no se pide el directo, algo va mal
+// (antes, de noche, esto se saltaba sin probar nada).
 if (!(await liveSearch('mixed'))) {
-    results.push('SALTA directo: ninguna opción sale en las próximas 2 h, no se pide el directo');
+    check('directo · las opciones piden el directo de sus vehículos y lo enseñan', false, 'a las 10:00 no se ha pedido el directo de ninguna opción');
 } else {
     check('directo · las opciones piden el directo de sus vehículos y lo enseñan', await waitTrue(`${labels}.some((s) => s === 'En directo · 4 min de retraso')`, 15000));
     check('directo · lo que no trae dato va «Según horario» y no hay otras etiquetas', await ev(`${labels}.every((s) => ${LABELS}.test(s)) && ${labels}.some((s) => s === 'Según horario')`));
@@ -378,7 +425,9 @@ if (!(await liveSearch('mixed'))) {
     // Con el viaje elegido, un retraso de 25 min en el metro hace perder el transbordo: se dice y se da el plan B.
     const iMetroFirst = await ev("[...document.querySelectorAll('.route-option')].findIndex((o) => { const s = [...o.querySelectorAll('.route-step[data-mark=ride] .route-step-sub')].map((n) => n.textContent); return s.length > 1 && /^Metro/.test(s[0]) && !/^Metro/.test(s[1]); })");
     if (iMetroFirst < 0) {
-        results.push('SALTA directo: ninguna opción cambia del metro a otra red');
+        const sNoMetroFirst = 'a las 10:00 ninguna opción cambia del metro a otra red';
+        check('directo · con el retraso se pierde el transbordo y lo dice con el plan B', false, sNoMetroFirst);
+        check('directo · el vehículo retrasado lo dice en el viaje', false, sNoMetroFirst);
     } else {
         live.mode = 'late';
         await ev(`document.querySelectorAll('.route-option .route-choose')[${iMetroFirst}].click(); true`);
@@ -418,7 +467,9 @@ if (!(await liveSearch('mixed'))) {
     await go('/planificador?de=parada&de_red=renfe&de_id=13400&de_nombre=Desertu-Barakaldo&a=parada&a_red=renfe&a_id=13200&a_nombre=Abando');
     await waitTrue(optionsReady, PLANNER_MS);
     if (!(await waitUntil(() => live.count > iRenfeBefore, 15000)) || live.renfeLegs.length === 0) {
-        results.push('SALTA directo de Renfe: ningún tren sale en las próximas 2 h');
+        const sNoRenfe = 'a las 10:00 no se ha pedido el directo de ningún tren de Renfe';
+        check('directo de Renfe · cada tramo con su parada, su línea y su hora', false, sNoRenfe);
+        check('directo de Renfe · las opciones lo enseñan', false, sNoRenfe);
     } else {
         check('directo de Renfe · cada tramo con su parada, su línea y su hora', live.renfeLegs.every((a) => a[1] === '13400' && /^C\d$/.test(a[2]) && /^\d+$/.test(a[3]) && a[4] !== ''), JSON.stringify(live.renfeLegs.slice(0, 3)));
         check('directo de Renfe · las opciones lo enseñan', await waitTrue(`${labels}.some((s) => s === 'En directo · 3 min de retraso')`, 15000));
@@ -436,7 +487,7 @@ if (!(await liveSearch('mixed'))) {
         return { line: ride.line.id, depart: ride.depart, arrive: ride.arrive };
     })()`);
     if (!first) {
-        results.push('SALTA refuerzo: no hay metro de Gobela a San Mamés en la próxima hora');
+        check('refuerzo · sale primero y marcado «Refuerzo · en directo»', false, 'a las 10:00 no hay metro de Gobela a San Mamés en la próxima hora');
     } else {
         live.extra = { network: 'metro', line: first.line, trip: 'rt:prueba-refuerzo', headsign: 'San Mamés',
             stops: [{ stop: '20', arrive: first.depart + 60, depart: first.depart + 60 }, { stop: '10', arrive: first.arrive - 120, depart: first.arrive - 120 }] };
@@ -464,7 +515,9 @@ if (!(await liveSearch('mixed'))) {
     await sleep(1500);
     check('directo · si falla, todo va «Según horario» y sin avisos de error', await ev(`${labels}.length > 0 && ${labels}.every((s) => s === 'Según horario') && !document.querySelector('#route-notices .route-notice[data-kind=serious]')`));
 }
-await send('Fetch.disable');
+// Lo que queda, otra vez con el directo sin datos y el servicio reducido de verdad.
+live.mode = 'none';
+await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/planner/live*' }] });
 
 // «Cómo llegar aquí» o «Salir desde aquí» (js/planner-link.js) y la dirección vieja /planificador llevan al inicio,
 // que rellena la tarjeta y busca.
@@ -482,12 +535,12 @@ await waitTrue("document.getElementById('route-filters').open");
 await ev("document.querySelector('[data-route-filter=accessible]').click(); document.getElementById('route-filters-done').click(); true");
 await waitOptionsSettled();
 const aAccessibleTags = await ev(ACCESSIBLE_TAGS);
-// De noche, pasado el último metro, las opciones van en autobús (con «Accesible» del GTFS): «según el operador» se
-// pide solo a las que llevan metro.
+// «Según el operador» se pide a las que llevan metro (las de autobús llevan «Accesible» del GTFS); a las 10:00 alguna
+// lleva metro (de noche, pasado el último, iban todas en autobús y esto no miraba nada).
 const aMetroTags = await ev("[...document.querySelectorAll('#route-options .route-option')].filter((o) => o.innerText.includes('Metro+')).map((o) => [...o.querySelectorAll('.route-tag')].map((n) => n.textContent))");
 check('accesible con el metro · todas las opciones lo son y las del metro dicen «Accesible según el operador»',
     aAccessibleTags.length > 0 && aAccessibleTags.every((a) => a.some((s) => s.startsWith('Accesible')))
-    && aMetroTags.every((a) => a.includes('Accesible según el operador')), JSON.stringify(aAccessibleTags));
+    && aMetroTags.length > 0 && aMetroTags.every((a) => a.includes('Accesible según el operador')), JSON.stringify(aAccessibleTags));
 check('accesible con el metro · sin el aviso de que no consta', !/no consta|que consten|Sin constar/.test(await ev(NOTICES)),
     await ev(NOTICES));
 await ev("document.getElementById('route-filters-open').click(); true");
