@@ -130,7 +130,9 @@ return [
             ],
         ],
         'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/etxebarribus/gtfs_etxebarribus.zip',
-        'fallback_source' => null,
+        // Respaldo: la copia del CTB (Consorcio de Transportes de Bizkaia), en otro servidor. Igual byte a byte el
+        // 10-12-2026; lo vigila scripts/check-sources.php.
+        'fallback_source' => 'https://ctb-gtfs.s3.eu-south-2.amazonaws.com/etxebarribus.zip',
         'agency_id' => null,
         'stops' => 'generic',
         'skip_geocode' => false,
