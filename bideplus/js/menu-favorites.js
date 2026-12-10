@@ -11,6 +11,10 @@
     const localsEmpty = document.getElementById('locals-empty');
     const localsManage = document.getElementById('locals-manage');
     const SHOWN_PACK_KEY = 'bide-local-pack-shown';
+    const localsToggle = document.getElementById('locals-toggle');
+    const localsBody = document.getElementById('locals-body');
+    const localsSummary = document.getElementById('locals-summary');
+    const LOCALS_CLOSED_KEY = 'bide-locals-closed';
     const editButton = document.getElementById('nets-edit');
     const allButton = document.getElementById('nets-all');
     const allCount = document.getElementById('nets-all-count');
@@ -27,6 +31,7 @@
     let editing = false;
     let open = false;
     let shownPack = null;
+    let localsClosed = false;
 
     function slugOf(item) {
         return item.querySelector('a.tile').getAttribute('data-app');
@@ -126,6 +131,25 @@
         }
     }
 
+    function readLocalsClosed() {
+        try {
+            return localStorage.getItem(LOCALS_CLOSED_KEY) === '1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    // Plegada o desplegada, como la dejó la persona; sin almacenamiento se pliega igual, sin recordarlo.
+    function setLocalsClosed(closed) {
+        localsClosed = closed;
+        try {
+            if (closed) localStorage.setItem(LOCALS_CLOSED_KEY, '1');
+            else localStorage.removeItem(LOCALS_CLOSED_KEY);
+        } catch (e) {
+            // Sin almacenamiento.
+        }
+    }
+
     function showPack(id) {
         shownPack = id;
         try {
@@ -151,6 +175,13 @@
         });
         localsEmpty.hidden = active.length > 0;
         localsManage.hidden = active.length === 0;
+        // Plegada: solo el título y, debajo, sus comarcas (los nombres ya traducidos de sus chips).
+        localsBody.hidden = localsClosed;
+        localsToggle.setAttribute('aria-expanded', String(!localsClosed));
+        localsSummary.textContent = active.map(function (id) {
+            return locals.querySelector('[data-locals-chip="' + id + '"]').textContent;
+        }).join(' · ');
+        localsSummary.hidden = !localsClosed || active.length === 0;
     }
 
     function nameOf(slug) {
@@ -204,6 +235,10 @@
         render();
     });
     if (locals) {
+        localsToggle.addEventListener('click', function () {
+            setLocalsClosed(!localsClosed);
+            renderLocals();
+        });
         locals.addEventListener('click', function (event) {
             const chip = event.target.closest('[data-locals-chip]');
             if (!chip) return;
@@ -231,11 +266,15 @@
     window.addEventListener('bide:lang', render);
     // Al activar o desactivar una comarca (aquí, en Ajustes, o en otra pestaña).
     window.addEventListener('bide:local-packs', function (event) {
-        if (event.detail && event.detail.on) showPack(event.detail.id);
+        if (event.detail && event.detail.on) {
+            showPack(event.detail.id);
+            setLocalsClosed(false);
+        }
         render();
     });
     window.addEventListener('storage', render);
 
     shownPack = readShownPack();
+    localsClosed = readLocalsClosed();
     render();
 })();
