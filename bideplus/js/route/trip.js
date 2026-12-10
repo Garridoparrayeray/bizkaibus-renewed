@@ -2,8 +2,8 @@
 // vehículo con el color de su red, transbordo con su margen y qué hacer si pierdes el enlace) y «Empezar».
 import * as engine from '/planificador/pantallas/engine.js';
 import { transfersOf } from '/planificador/pantallas/journey.js';
-import { nowHere, ridesOf, sameRides } from '/planificador/pantallas/query.js';
-import { SECONDS_PER_DAY, SECONDS_PER_MINUTE, clock, dayNote, distance, duration, minutesOf, spareText } from '/planificador/pantallas/texts.js';
+import { normalizeMoment, nowHere, ridesOf, sameRides } from '/planificador/pantallas/query.js';
+import { MILLIS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_MINUTE, clock, dayNote, distance, duration, minutesOf, spareText } from '/planificador/pantallas/texts.js';
 import { inkOn } from '/planificador/pantallas/dom.js';
 import { byId, colorOf, el, namesOf, ridesIn, svgIcon } from './common.js';
 import { liveOf } from './options.js';
@@ -189,15 +189,27 @@ const legsList = (app, chosen, option, journey) => {
     return list;
 };
 
-// «Empezar» abre, de momento, la parada donde subes en la app de su red, con su directo y sus avisos.
-const startLink = (option) => {
+// La salida de un vehículo en la parada donde se sube, para la dirección de la parada: su día y su hora del horario,
+// de aquí («2026-12-10T17:56»; una de las 24:10 es la de las 00:10 del día siguiente). Sin hora, nada.
+const departureParam = (iDay, iScheduled) => {
+    if (!Number.isInteger(iScheduled)) {
+        return '';
+    }
+    const moment = normalizeMoment(iDay, iScheduled);
+    return '&salida=' + new Date(moment.day * MILLIS_PER_DAY).toISOString().slice(0, 10) + 'T' + clock(moment.time);
+};
+
+// «Empezar» abre, de momento, la parada donde subes en la app de su red, con su directo y sus avisos, y en grande el
+// vehículo elegido (js/app/chosen-trip.js): el id de su línea (el de la parada; en Renfe, uno por sentido) y su salida.
+const startLink = (chosen, option) => {
     const ride = ridesIn(option.legs)[0];
     const box = el('div', 'route-start');
     if (!ride) {
         return box;
     }
     const link = el('a', 'route-start-button', I18n.t('route.trip.start'));
-    link.href = '/stops/' + encodeURIComponent(ride.from.id) + '?red=' + encodeURIComponent(ride.network);
+    link.href = '/stops/' + encodeURIComponent(ride.from.id) + '?red=' + encodeURIComponent(ride.network) + '&linea='
+        + encodeURIComponent(ride.line.id) + departureParam(chosen.day, ride.scheduled_depart);
     box.append(link, el('p', 'route-start-note', I18n.t('route.trip.startNote', { stop: ride.from.name })));
     return box;
 };
@@ -262,7 +274,7 @@ const paint = (app, chosen, journey) => {
     const shown = Object.assign({}, chosen, { option });
     trip.shown = shown;
     byId('route-trip-body').replaceChildren(hero(app, shown), ...lostNotice(chosen, option, journey),
-        tripMapNode(app, chosen, option, journey), legsList(app, shown, option, journey), startLink(option));
+        tripMapNode(app, chosen, option, journey), legsList(app, shown, option, journey), startLink(chosen, option));
 };
 
 const stopLeaveTick = () => {

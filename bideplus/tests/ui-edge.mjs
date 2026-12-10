@@ -4,10 +4,11 @@ import { launchBrowser } from './browser.mjs';
 // Casos límite de la app de una red: una respuesta que llega tarde al cambiar de parada, la hora de Madrid con el
 // móvil en otra zona o pasada la medianoche (ficha del viaje, viaje de mañana, filtro del horario y /pantalla), lo que
 // oye un lector de pantalla (minutos, favorito, cerrar y filas del horario), los andenes y «Cerca de mí» en euskera,
-// inglés y francés, los nombres del mapa de la red como texto, cancelar un aviso de llegada sin conexión y el service
-// worker con el servidor fallando (copias viejas del servicio reducido y del horario, «Vaciar caché y actualizar» y la
-// instalación con un 503). Lo del service worker va por un proxy propio (PROXY_PORT) delante de BASE_URL, que hace
-// fallar unas rutas o corta la conexión.
+// inglés y francés, los nombres del mapa de la red como texto, cancelar un aviso de llegada sin conexión, la parada
+// abierta desde «Empezar» del planificador (la salida elegida en grande) y el service worker con el servidor fallando
+// (copias viejas del servicio reducido y del horario, «Vaciar caché y actualizar» y la instalación con un 503). Lo del
+// service worker va por un proxy propio (PROXY_PORT) delante de BASE_URL, que hace fallar unas rutas o corta la
+// conexión.
 
 const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9381);
@@ -274,6 +275,88 @@ for (const opener of ["document.getElementById('live-open-detail')", "document.q
     await ev("document.getElementById('vehicle-modal').close(); true");
 }
 check('nextDay: su ficha es su horario, sin «Finalizado», sin paradas pasadas y sin «mañana»', nextDaySheets.length === 2 && nextDaySheets.every((s) => !s.finished.includes(s.badge) && !s.finished.includes(s.vehicle) && s.past === 0 && s.badge !== s.tomorrow), JSON.stringify(nextDaySheets));
+
+// ===== La salida elegida en el planificador («Empezar»: /stops/{id}?linea={id de la línea}&salida={día}T{hora}) =====
+// En grande va la elegida, con «Tu viaje», también tras refrescar y al recargar; si ya pasó, está cancelada o es de otro
+// día, la siguiente de su línea («Tu línea»); con una línea que no tiene salidas, sin parámetros o en otra parada, como
+// siempre. Las salidas son fijas en cada caso (su hora no cambia si cambia el minuto mientras tanto).
+const CHOSEN = "(() => { const label = document.querySelector('#live-card .chosen-trip'); return { line: document.getElementById('live-line').textContent, minutes: document.getElementById('live-minutes').textContent, label: (label && !label.hidden && label.textContent) || '', delay: document.getElementById('live-delay').textContent, rows: [...document.querySelectorAll('#live-more-list li')].map((li) => li.querySelector('button').textContent), tagged: [...document.querySelectorAll('#live-more-list .chosen-trip')].map((tag) => tag.closest('li').className) }; })()";
+// La de las 3 min (A3247), la elegida de las 12 (A3136), otra línea y la siguiente A3136 de las 42.
+const chosenTrips = (first = {}) => [
+    departure('A3247', 'Gurutzeta', '3247-1-1', 3, { lineId: 3247 }),
+    departure('A3136', 'Santurtzi', '3136-2-2', 12, first),
+    departure('A3151', 'Muskiz', '3151-3-3', 20, { lineId: 3151 }),
+    departure('A3136', 'Santurtzi', '3136-4-4', 42),
+];
+const salidaOf = (trip, dayShift = 0) => `${madridDate(trip.etaAt * 1000 - trip.delayMinutes * 60000 + dayShift * 86400000)}T${trip.scheduledTime}`;
+const openChosen = async (list, search, wait = 'true') => {
+    rules = [{ match: /\/api\/stops\/356\/departures/, body: departures(STOP_A, list) }];
+    await go(`/stops/356?red=bus${search}`);
+    await waitTrue(`document.getElementById('live-line').textContent !== '' && !document.getElementById('live-card').hidden && ${wait}`);
+    return ev(CHOSEN);
+};
+let trips = chosenTrips();
+let chosenCard = await openChosen(trips, '');
+check('salida elegida: sin parámetros, en grande la primera y sin etiqueta', chosenCard.line === 'A3247 · Gurutzeta' && chosenCard.label === '', JSON.stringify(chosenCard));
+const chosenSearch = `&linea=3136&salida=${salidaOf(trips[1])}`;
+chosenCard = await openChosen(trips, chosenSearch);
+check('salida elegida: en grande la elegida, con «Tu viaje», y las demás debajo', chosenCard.line === 'A3136 · Santurtzi' && chosenCard.minutes === '12' && chosenCard.label === 'Tu viaje' && chosenCard.rows.length === 3 && chosenCard.rows[0].startsWith('A3247'), JSON.stringify(chosenCard));
+// Al refrescar llega con 4 min de retraso y delante sale otra: sigue en grande.
+const refreshed = chosenTrips({ etaAt: trips[1].etaAt + 240, delayMinutes: 4, scheduledTime: trips[1].scheduledTime });
+refreshed.unshift(departure('A3122', 'Bilbao', '3122-5-5', 1, { lineId: 3122 }));
+rules = [{ match: /\/api\/stops\/356\/departures/, body: departures(STOP_A, refreshed) }];
+await ev("document.getElementById('net-retry').click(); true");
+await waitTrue("document.querySelectorAll('#live-more-list li').length === 4");
+chosenCard = await ev(CHOSEN);
+const refreshedMinutes = String(Math.round((refreshed[2].etaAt * 1000 - pageNow()) / 60000));
+check('salida elegida: al refrescar sigue en grande, con su retraso', chosenCard.line === 'A3136 · Santurtzi' && chosenCard.minutes === refreshedMinutes && chosenCard.label === 'Tu viaje' && chosenCard.delay !== '', JSON.stringify(chosenCard));
+await send('Page.reload');
+await sleep(2500);
+await waitTrue("document.getElementById('live-line').textContent !== ''");
+chosenCard = await ev(CHOSEN);
+check('salida elegida: al recargar sigue elegida (los parámetros se quedan en la dirección)', chosenCard.line === 'A3136 · Santurtzi' && chosenCard.label === 'Tu viaje' && (await ev('location.search')).includes('linea=3136'), JSON.stringify(chosenCard));
+// En otra parada no hay nada elegido; al volver con «atrás», sí.
+rules = [
+    { match: /\/api\/stops\/356\/departures/, body: departures(STOP_A, refreshed) },
+    { match: /\/api\/stops\/1137\/departures/, body: departuresB },
+];
+await openStop(STOP_B.id);
+await waitTrue("document.getElementById('live-line').textContent === 'BBBB · Destino B'");
+const otherStop = await ev(CHOSEN);
+await ev('history.back(); true');
+await waitTrue("document.getElementById('live-line').textContent === 'A3136 · Santurtzi'");
+chosenCard = await ev(CHOSEN);
+check('salida elegida: en otra parada no sale, y al volver atrás vuelve a salir', otherStop.label === '' && chosenCard.label === 'Tu viaje', JSON.stringify([otherStop, chosenCard]));
+trips = chosenTrips();
+chosenCard = await openChosen(trips, `&linea=3136&salida=${salidaOf(departure('A3136', 'Santurtzi', '3136-0-0', -30))}`);
+check('salida elegida: si ya pasó, en grande la siguiente de su línea, con «Tu línea»', chosenCard.line === 'A3136 · Santurtzi' && chosenCard.minutes === '12' && chosenCard.label === 'Tu línea', JSON.stringify(chosenCard));
+chosenCard = await openChosen(trips, `&linea=3136&salida=${salidaOf(trips[3], 1)}`);
+check('salida elegida: la misma hora de otro día no es la elegida (la siguiente de su línea, «Tu línea»)', chosenCard.minutes === '12' && chosenCard.label === 'Tu línea', JSON.stringify(chosenCard));
+trips = chosenTrips({ status: 'cancelled' });
+chosenCard = await openChosen(trips, `&linea=3136&salida=${salidaOf(trips[1])}`);
+check('salida elegida: cancelada, en grande la siguiente de su línea y en la lista la cancelada con «Tu viaje»', chosenCard.minutes === '42' && chosenCard.label === 'Tu línea' && chosenCard.tagged.length === 1 && chosenCard.tagged[0].includes('is-cancelled'), JSON.stringify(chosenCard));
+trips = chosenTrips({ status: 'scheduled', etaMinutes: -2, etaAt: Math.round(pageNow() / 1000) - 120, scheduledTime: madridHm(pageNow() - 120000) });
+chosenCard = await openChosen(trips, `&linea=3136&salida=${salidaOf(trips[1])}`, "document.getElementById('live-delay').textContent !== ''");
+check('salida elegida: sin directo y pasada su hora, sigue en grande en gris con «Debería haber pasado»', chosenCard.line === 'A3136 · Santurtzi' && chosenCard.label === 'Tu viaje' && chosenCard.delay === (await ev("I18n.t('app.overdue')")) && (await ev("document.getElementById('live-minutes').classList.contains('is-unconfirmed')")), JSON.stringify(chosenCard));
+trips = chosenTrips();
+chosenCard = await openChosen(trips, `&linea=9999&salida=${salidaOf(trips[1])}`);
+check('salida elegida: una línea sin salidas en la parada, como siempre', chosenCard.line === 'A3247 · Gurutzeta' && chosenCard.label === '', JSON.stringify(chosenCard));
+// En una estación con andenes, la elegida va en grande en su sentido y el otro sigue como siempre (aquí, en inglés).
+const metroTrip = (headsign, tripKey, minutes, direction) => departure('L1', headsign, tripKey, minutes, { lineId: 'L1', direction });
+const metroTrips = [
+    metroTrip('Etxebarri', 'L1-1-1', 2, 'toward_reference'), metroTrip('Basauri', 'L1-2-2', 9, 'toward_reference'),
+    metroTrip('Plentzia', 'L1-3-3', 4, 'away_from_reference'), metroTrip('Plentzia', 'L1-4-4', 11, 'away_from_reference'),
+];
+rules = [{ match: /\/api\/stops\/7\/departures/, body: { stop: { id: 7, name: 'Abando' }, platforms: [], directionLabels: { toward_reference: 'Etxebarri · Basauri', away_from_reference: 'Plentzia' }, departures: metroTrips } }];
+await go(`/stops/7?red=metro&lang=en&linea=L1&salida=${salidaOf(metroTrips[1])}`);
+await waitTrue("document.querySelectorAll('#platform-columns .platform-column').length === 2");
+const metroColumns = await ev("[...document.querySelectorAll('#platform-columns .platform-column')].map((c) => ({ label: c.querySelector('.chosen-trip')?.textContent || '', next: c.querySelector('.platform-column-next strong').textContent, headsign: c.querySelector('.platform-column-headsign').textContent }))");
+check('salida elegida en andenes: en grande en su sentido, con «Your trip»; el otro, como siempre', Array.isArray(metroColumns) && metroColumns[0].label === 'Your trip' && metroColumns[0].next === '9' && metroColumns[0].headsign.includes('Basauri') && metroColumns[1].label === '' && metroColumns[1].next === '4', JSON.stringify(metroColumns));
+// Si ya pasó, la siguiente de la línea podría ir al otro lado (la línea va en los dos sentidos): como siempre.
+await go(`/stops/7?red=metro&lang=en&linea=L1&salida=${salidaOf(metroTrip('Basauri', 'L1-0-0', -20, 'toward_reference'))}`);
+await waitTrue("document.querySelectorAll('#platform-columns .platform-column').length === 2");
+const metroGone = await ev("[...document.querySelectorAll('#platform-columns .platform-column')].map((c) => ({ label: c.querySelector('.chosen-trip')?.textContent || '', next: c.querySelector('.platform-column-next strong').textContent }))");
+check('salida elegida en andenes: si ya pasó y la línea va en los dos sentidos, como siempre', Array.isArray(metroGone) && metroGone.every((c) => c.label === '') && metroGone[0].next === '2' && metroGone[1].next === '4', JSON.stringify(metroGone));
 
 // ===== Lo que oye un lector de pantalla, en inglés =====
 rules = [{ match: /\/api\/stops\/356\/departures/, body: () => departures(STOP_A, [departure('A3136', 'Bilbao', '3136-669-1', 20, { delayMinutes: 3 })]) }];

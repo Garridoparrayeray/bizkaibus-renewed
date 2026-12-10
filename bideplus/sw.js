@@ -19,6 +19,8 @@ const PLANNER_DATA = /^\/planificador\/build\/data\//;
 const PLANNER_CODE = /^\/planificador\/(pantallas|js|dist)\//;
 // Lo que el planificador del inicio escribe en la dirección (js/route/main.js): el inicio es uno para todas.
 const PLANNER_PARAMS = /^(de|a|cuando|dia|hora|orden|viaje)(_|$)/;
+// Lo que su «Empezar» añade a una parada (js/app/chosen-trip.js): la página es la misma que sin ello.
+const CHOSEN_TRIP_PARAMS = /^(linea|salida)$/;
 // Con wifi lento, esperar a la red por la hoja de estilos o el script de la página nueva deja la pantalla congelada: el navegador no pinta la
 // página nueva hasta tenerlos, y mientras muestra el último fotograma de la anterior (con el «+» de carga parado).
 const SLOW_NETWORK_MS = 1500;
@@ -60,6 +62,7 @@ const SHELL_FILES = [
     '/js/app/navigation.js',
     '/js/app/search.js',
     '/js/app/stop.js',
+    '/js/app/chosen-trip.js',
     '/js/app/timetable.js',
     '/js/app/line-map.js',
     '/js/app/schedule-modal.js',
@@ -258,15 +261,19 @@ async function keepPlannerData(key, response) {
     await cache.put(key, response);
 }
 
-// La copia de una página: la del inicio es una para todas las consultas del planificador (las lee la página).
+// La copia de una página: la del inicio es una para todas las consultas del planificador y la de una parada, una con
+// o sin la salida elegida en él (las lee la página).
 function pageKey(request) {
     const url = new URL(request.url);
-    if (url.pathname !== '/') return request;
+    let own = null;
+    if (url.pathname === '/') own = PLANNER_PARAMS;
+    if (url.pathname.startsWith('/stops/')) own = CHOSEN_TRIP_PARAMS;
+    if (!own) return request;
     const params = new URLSearchParams(url.search);
-    const planner = Array.from(params.keys()).filter((key) => PLANNER_PARAMS.test(key));
-    if (planner.length === 0) return request;
-    planner.forEach((key) => params.delete(key));
-    let key = url.origin + '/';
+    const dropped = Array.from(params.keys()).filter((key) => own.test(key));
+    if (dropped.length === 0) return request;
+    dropped.forEach((key) => params.delete(key));
+    let key = url.origin + url.pathname;
     if (params.toString() !== '') key += '?' + params.toString();
     return new Request(key);
 }
