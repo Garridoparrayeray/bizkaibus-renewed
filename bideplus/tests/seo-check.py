@@ -142,7 +142,7 @@ for path, app in (('/', True), ('/?red=bus', True), ('/stops/2877', False), ('/l
     expect('aggregateRating' not in page, f'{path}: valoraciones inventadas')
 # La vista previa al compartir: la de la red, con su texto alternativo traducido, su tipo y el de Twitter.
 code, headers, page = fetch('/stops/2877?lang=eu')
-expect('og:image" content="https://www.bideplus.eus/icons-pro/og-image.png"' in page and '<meta property="og:image:type" content="image/png">' in page, '/stops/2877: sin la imagen de la red o sin og:image:type')
+expect(re.search(r'og:image" content="https://www\.bideplus\.eus/icons-pro/og-image\.png\?v=[0-9a-f]{8}"', page) is not None and '<meta property="og:image:type" content="image/png">' in page, '/stops/2877: sin la imagen de la red o sin og:image:type')
 expect('<meta name="twitter:image:alt" content="Bizkaibus+: Bizkaibusen ordutegiak eta zuzenekoa">' in page and 'og:image:alt" content="Bizkaibus+: Bizkaibusen' in page, '/stops/2877?lang=eu: texto alternativo sin traducir')
 code, headers, page = fetch('/?lang=en')
 expect('og:image:alt" content="Bide+: bus, metro, train and tram' in page and 'twitter:image:alt" content="Bide+: bus, metro, train and tram' in page, '/?lang=en: texto alternativo sin traducir')
