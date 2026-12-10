@@ -47,7 +47,8 @@ class Gtfs
         return $sWithout;
     }
 
-    // «Uk01-azkoitia>azpeitia>zestoa» -> «Azkoitia - Azpeitia - Zestoa»: sin el código delante y con mayúscula inicial.
+    // «Uk01-azkoitia>azpeitia>zestoa» -> «Azkoitia - Azpeitia - Zestoa»: sin el código delante y con mayúscula inicial
+    // (y tras «letra + -», como en «San Juan-Artia»).
     public static function tidyRouteName(string $sName, string $sCode): string
     {
         $aParts = array_map('trim', explode('>', self::withoutCode($sName, $sCode)));
@@ -55,9 +56,38 @@ class Gtfs
             if ($sPart === mb_strtolower($sPart)) {
                 return mb_convert_case($sPart, MB_CASE_TITLE);
             }
-            return mb_strtoupper(mb_substr($sPart, 0, 1)) . mb_substr($sPart, 1);
+            return self::capitalAfterHyphen(mb_strtoupper(mb_substr($sPart, 0, 1)) . mb_substr($sPart, 1));
         }, $aParts);
         return implode(' - ', array_filter($aParts, fn($sPart) => $sPart !== ''));
+    }
+
+    // «San Juan-artia» -> «San Juan-Artia», «Fermín Calbetón-guilló» -> «Fermín Calbetón-Guilló»: mayúscula en la
+    // minúscula que va justo detrás de «letra + -». Nada más: ni tras un espacio ni en «N-634» o «Irun - Behobia».
+    public static function capitalAfterHyphen(string $sName): string
+    {
+        return (string)preg_replace_callback('/(?<=\p{L}-)\p{Ll}/u', fn($aM) => mb_strtoupper($aM[0]), $sName);
+    }
+
+    /*
+     * Con gtfs.capital_after_hyphen en la ficha de la red (Irunbus), capitalAfterHyphen en los nombres de línea y de
+     * parada y en los rótulos de los viajes. No va en todas las redes: «Cambo-les-Bains» (SNCF) o «Sasoeta-ko»
+     * (Lasarte) están bien escritos.
+     */
+    public static function withCapitalAfterHyphen(array $aRoutes, array $aStops, array $aTrips): array
+    {
+        foreach ($aRoutes as &$aRoute) {
+            $aRoute['name'] = self::capitalAfterHyphen($aRoute['name']);
+        }
+        unset($aRoute);
+        foreach ($aStops as &$aStop) {
+            $aStop['name'] = self::capitalAfterHyphen($aStop['name']);
+        }
+        unset($aStop);
+        foreach ($aTrips as &$aTrip) {
+            $aTrip['headsign'] = self::capitalAfterHyphen($aTrip['headsign']);
+        }
+        unset($aTrip);
+        return [$aRoutes, $aStops, $aTrips];
     }
 
     // La cabecera de un CSV, sin espacios ni la marca BOM que algunos ficheros llevan al principio.

@@ -134,6 +134,8 @@ return [
         'fallback_source' => null,
         'agency_id' => null,
         'stops' => 'generic',
+        // Nombres como «San Juan-artia» o «Fermín Calbetón-guilló»: mayúscula tras el guion (Gtfs::capitalAfterHyphen).
+        'capital_after_hyphen' => true,
         'skip_geocode' => false,
         'feed_window' => true,
         'required' => false,

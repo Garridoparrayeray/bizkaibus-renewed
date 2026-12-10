@@ -208,6 +208,29 @@ $Expect('nombre de línea con su código delante: sin él', Gtfs::withoutCode('L
 $Expect('nombre de línea sin su código delante o que es solo el código: igual', Gtfs::withoutCode('L10 - Behobia', 'L1') === 'L10 - Behobia'
     && Gtfs::withoutCode('L1 -', 'L1') === 'L1 -' && Gtfs::withoutCode('Gautxori', '') === 'Gautxori');
 
+// Irunbus escribe «San Juan-artia» o «Fermín Calbetón-guilló»: mayúscula tras «letra + -» y nada más.
+$Expect('mayúscula tras «letra + -»: «San Juan-Artia», «Fermín Calbetón-Guilló», «San Juan-Ventas-Txingudi Mg»',
+    Gtfs::capitalAfterHyphen('San Juan-artia') === 'San Juan-Artia' && Gtfs::capitalAfterHyphen('Fermín Calbetón-guilló') === 'Fermín Calbetón-Guilló'
+    && Gtfs::capitalAfterHyphen('San Juan-ventas-txingudi Mg') === 'San Juan-Ventas-Txingudi Mg' && Gtfs::capitalAfterHyphen('Zaisa-ñ') === 'Zaisa-Ñ');
+$Expect('mayúscula tras el guion: ni tras un espacio, ni en «letra - letra», ni tras un número, ni en lo que ya la lleva',
+    Gtfs::capitalAfterHyphen('Iglesia-dario De Regoyos, 4 (irun)') === 'Iglesia-Dario De Regoyos, 4 (irun)'
+    && Gtfs::capitalAfterHyphen('Irun - Fermín Calbetón Kalea 3') === 'Irun - Fermín Calbetón Kalea 3'
+    && Gtfs::capitalAfterHyphen('Deba - N-634- trenbide') === 'Deba - N-634- trenbide' && Gtfs::capitalAfterHyphen('Lasarte-Oria') === 'Lasarte-Oria');
+$Expect('nombre de línea: mayúscula tras «letra + -», sin tocar las palabras pequeñas ni lo que va tras un espacio',
+    Gtfs::tidyRouteName('L3 - San Juan-artia', 'L3') === 'San Juan-Artia' && Gtfs::tidyRouteName('Zaisa-ospitalea por el centro', 'L1') === 'Zaisa-Ospitalea por el centro'
+    && Gtfs::tidyRouteName('Uk01-azkoitia>azpeitia>zestoa', 'UK01') === 'Azkoitia - Azpeitia - Zestoa');
+[$aCapRoutes, $aCapStops, $aCapTrips] = Gtfs::withCapitalAfterHyphen(
+    ['3' => ['code' => 'L3', 'name' => 'San Juan-artia']],
+    ['1592' => ['name' => 'Fermín Calbetón-guilló', 'lat' => 43.3]],
+    ['t1' => ['routeId' => '3', 'headsign' => 'Irun-txingudi Merkatalgunea'], 't2' => ['routeId' => '3', 'headsign' => '']]
+);
+$Expect('con gtfs.capital_after_hyphen: en los nombres de línea y de parada y en los rótulos, sin tocar lo demás',
+    $aCapRoutes['3'] === ['code' => 'L3', 'name' => 'San Juan-Artia'] && $aCapStops['1592'] === ['name' => 'Fermín Calbetón-Guilló', 'lat' => 43.3]
+    && $aCapTrips['t1']['headsign'] === 'Irun-Txingudi Merkatalgunea' && $aCapTrips['t2']['headsign'] === '');
+$CapitalAfterHyphen = fn(string $sNetwork) => !empty(Core\Networks::get($sNetwork)['gtfs']['capital_after_hyphen']);
+$Expect('mayúscula tras el guion en Irunbus, y no donde está bien escrito: «Cambo-les-Bains» (SNCF, Txik Txak), «Sasoeta-ko» (Lasarte)',
+    $CapitalAfterHyphen('irunbus') && !$CapitalAfterHyphen('sncf') && !$CapitalAfterHyphen('txiktxak') && !$CapitalAfterHyphen('lasarte'));
+
 $sBilbobusPattern = '/\(([^)]+)\)\s*$/';
 $Expect('rótulo con patrón: el destino es su primer grupo', Gtfs::headsignByPattern($sBilbobusPattern, 'PT-Semana / (PLAZA BIRIBILA)') === 'PLAZA BIRIBILA');
 $Expect('rótulo que no encaja en el patrón: vacío, para usar la última parada', Gtfs::headsignByPattern($sBilbobusPattern, 'PT-Semana/Incorporación') === '');
