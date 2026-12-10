@@ -216,14 +216,15 @@ jobs:
         env:
           REDES: ${{ github.event.inputs.red != 'bus' && github.event.inputs.red || '' }}
           RECALIBRADO_FALLOS: ${{ runner.temp }}/recalibrado-fallos
+          MOTOR_TOKEN: ${{ secrets.ENGINE_REPO_TOKEN }}
         run: bash .github/scripts/recalibrar.sh
 
       - name: Guardar el resultado si ha cambiado
         working-directory: bideplus/engine
         run: |
-          FILES=$(ls */data/pace-factors.json */data/segment-times.json */data/trip-offsets.json */data/block-chains.json 2>/dev/null)
+          FILES=$(ls */data/pace-factors.json */data/segment-times.json */data/trip-offsets.json */data/block-chains.json */data/segment-drifts.json 2>/dev/null)
           if git diff --quiet -- $FILES && [ -z "$(git ls-files --others --exclude-standard $FILES)" ]; then
-            echo "Sin cambios en pace-factors.json, segment-times.json, trip-offsets.json ni block-chains.json de ninguna red"
+            echo "Sin cambios en pace-factors.json, segment-times.json, trip-offsets.json, block-chains.json ni segment-drifts.json de ninguna red"
             exit 0
           fi
           git config user.name "github-actions[bot]"

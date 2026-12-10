@@ -103,7 +103,8 @@ para **todas** las redes:
   como en GitHub (120 días; las vueltas del bus, 28), y a la vez se guarda una copia **completa sin podar** por meses,
   comprimida al acabar cada mes.
 - **Recalibrado** cada noche a las 04:20 con esos acumulados y las bases de la versión que se sirve; lo que sale se
-  sube al motor como hacía GitHub.
+  sube al motor como hacía GitHub. Renfe no tiene acumulados: su motor aprende de las capturas de los últimos 28 días
+  del archivo de casa (`engine/renfe/tools/recalibrar.sh` con `CAPTURAS`, el mismo script que en GitHub).
 
 Las redes salen del registro (`api/Networks`): una red nueva entra sola (tras el recalibrado de esa noche se reinicia
 la captura). Va en su propio compose (`docker-compose.trabajos.yml`, proyecto `bideplus-trabajos`): pararlo o

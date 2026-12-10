@@ -768,9 +768,10 @@ $Expect('(con el de hoy y el bus tal cual, como antes, no sale en directo)', $aN
 $Section('Registro: cada red con motor tiene el suyo entero, con sus datos');
 
 // Lo que hace falta para que una red aprenda sola (captura, recalibrado, horas estimadas sin conexión y en el mapa):
-// sus cinco clases, sus datos aprendidos en su carpeta y su nombre en el emparejador. Lo crea new-engine.php.
+// sus cinco clases, sus datos aprendidos en su carpeta y su nombre en el emparejador. Lo crea new-engine.php. Un motor
+// de horas por viaje (sin vehicle-monitoring: Renfe) no las lleva y tiene sus propias pruebas (engine/renfe/tests).
 foreach (Core\Networks::all() as $sSlug => $aNet) {
-    if (empty($aNet['engine'])) {
+    if (empty($aNet['engine']) || !Core\Networks::hasLive($aNet, 'vehicle-monitoring')) {
         continue;
     }
     $sSpace = 'Engine\\' . ucfirst($aNet['engine']) . '\\';
@@ -784,6 +785,91 @@ foreach (Core\Networks::all() as $sSlug => $aNet) {
     $Expect("$sSlug: lo aprendido, en su carpeta y no en la de otra red", $aWrongData === [], implode(', ', $aWrongData));
     $sMatcherNetwork = (new ReflectionClassConstant($sSpace . 'RealtimeMatcher', 'NETWORK'))->getValue();
     $Expect("$sSlug: el emparejador lleva su nombre", $sMatcherNetwork === $sSlug, $sMatcherNetwork);
+}
+
+/* ------------------------------------------------------------------ */
+$Section('Renfe: la hora desde el último paso real de cada tren (motor de horas por viaje)');
+
+// El cron apunta el paso de un tren por una estación (PassageLog::record, contra un almacén falso) y la app le da las
+// horas del motor en las que le quedan; uno sin pasos, o sin almacén, sigue con el retraso que publica Renfe.
+$aEngineTimes = [];
+foreach (['renfe', 'bus', 'metro'] as $sSlug) {
+    Config::set($sSlug);
+    $aEngineTimes[$sSlug] = Core\Live::hasEngineTimes();
+}
+$Expect('Renfe tiene motor de horas por viaje; Bizkaibus y Metro no', $aEngineTimes === ['renfe' => true, 'bus' => false, 'metro' => false], json_encode($aEngineTimes));
+Config::set('renfe');
+$PdoTrain = new PDO('sqlite::memory:');
+$PdoTrain->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$PdoTrain->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+$PdoTrain->exec('CREATE TABLE stops (id TEXT PRIMARY KEY, name TEXT)');
+$PdoTrain->exec('CREATE TABLE passing_times (service_journey_id TEXT, seq_order INTEGER, stop_id TEXT, arrival_seconds INTEGER, departure_seconds INTEGER)');
+$PdoTrain->exec('CREATE TABLE trip_aliases (trip_id TEXT PRIMARY KEY, service_journey_id TEXT)');
+$PdoTrain->exec("INSERT INTO stops VALUES ('A', 'Abando'), ('B', 'Ametzola'), ('C', 'Zabalburu')");
+foreach (['J1', 'J2'] as $iIndex => $sJourney) {
+    foreach (['A', 'B', 'C'] as $iSeq => $sStop) {
+        $iArrival = T0 + $iIndex * 600 + $iSeq * 120;
+        $PdoTrain->exec("INSERT INTO passing_times VALUES ('$sJourney', $iSeq, '$sStop', $iArrival, $iArrival)");
+    }
+}
+$PdoTrain->exec("INSERT INTO trip_aliases VALUES ('6005L1C1', 'J1'), ('6005L2C1', 'J2')");
+$TrainRow = fn(string $sJourney, int $iSeq, int $iArrival) => ['service_journey_id' => $sJourney, 'trip_number' => $sJourney, 'stop_seq' => $iSeq, 'arrival_seconds' => $iArrival, 'status' => 'scheduled', 'etaSeconds' => $iArrival, 'delaySeconds' => 0];
+// Las 08:06:20 del horario: J1 pasó por Ametzola a las 08:05:20 (200 s tarde; Renfe dice 150) y va a Zabalburu; J2
+// aún no ha salido.
+$iTrainMidnight = time() - (T0 + 380);
+$sTrainDate = (new DateTime('@' . ($iTrainMidnight + 12 * 3600)))->setTimezone(new DateTimeZone('Europe/Madrid'))->format('Y-m-d');
+$iPassed = (new DateTime($sTrainDate . ' ' . gmdate('H:i:s', T0 + 320), new DateTimeZone('Europe/Madrid')))->getTimestamp();
+$aTrainFeed = [
+    ['tripId' => '6005L1C1', 'stops' => [['C', 0]], 'delay' => 150],
+    ['tripId' => '6005L2C1', 'stops' => [['B', 0]], 'delay' => 60],
+];
+$aStationIds = ['A' => true, 'B' => true, 'C' => true];
+// La fila de un viaje en una estación (su orden en el viaje y su hora) con lo que le da la app, y el emparejador.
+$TrainAt = function (string $sJourney, string $sStopId, int $iSeq, int $iArrival) use ($aTrainFeed, $PdoTrain, $iTrainMidnight, $TrainRow) {
+    $Matcher = new Services\TripDelayMatcher($aTrainFeed, new ServiceJourney($PdoTrain), $iTrainMidnight);
+    return [$Matcher->enrich($sStopId, [$TrainRow($sJourney, $iSeq, $iArrival)])[0] ?? null, $Matcher];
+};
+[$aNoStore] = $TrainAt('J1', 'C', 2, T0 + 240);
+$Expect('sin almacén, la hora es la del retraso de Renfe', ($aNoStore['etaSeconds'] ?? null) === T0 + 240 + 150, json_encode($aNoStore));
+
+$sTrainStore = tempnam(sys_get_temp_dir(), 'fake-upstash');
+$iTrainPort = 19000 + random_int(0, 999);
+$sTrainNull = '/dev/null';
+if (PHP_OS_FAMILY === 'Windows') {
+    $sTrainNull = 'NUL';
+}
+$TrainServer = proc_open(
+    [PHP_BINARY, '-S', '127.0.0.1:' . $iTrainPort, __DIR__ . '/fixtures/fake-upstash.php'],
+    [1 => ['file', $sTrainNull, 'w'], 2 => ['file', $sTrainNull, 'w']],
+    $aTrainPipes,
+    null,
+    array_filter(array_merge($_SERVER, $_ENV), 'is_string') + ['FAKE_UPSTASH_FILE' => $sTrainStore]
+);
+for ($i = 0; $i < 50 && @fsockopen('127.0.0.1', $iTrainPort) === false; $i++) {
+    usleep(100000);
+}
+try {
+    putenv('UPSTASH_REDIS_REST_URL=http://127.0.0.1:' . $iTrainPort . '/');
+    putenv('UPSTASH_REDIS_REST_TOKEN=token-de-prueba');
+    [$aNoPassage] = $TrainAt('J1', 'C', 2, T0 + 240);
+    $Expect('con almacén y sin ningún paso, también', ($aNoPassage['etaSeconds'] ?? null) === T0 + 240 + 150, json_encode($aNoPassage));
+    $sTrain = \Engine\Renfe\Predictor::train('6005L1C1');
+    $aStopped = ['tripId' => '6005L1C1', 'stopId' => 'B', 'stopStatus' => 'at', 'timestamp' => $iPassed];
+    $Expect('el cron apunta el tren parado en una estación de la red', \Engine\Renfe\PassageLog::record([$aStopped, ['stopId' => 'X'] + $aStopped, ['stopStatus' => 'towards'] + $aStopped], time(), $aStationIds) === 1);
+    $Expect('y se queda con la primera vez que lo vio allí', \Engine\Renfe\PassageLog::record([['timestamp' => $iPassed + 40] + $aStopped], time(), $aStationIds) === 0
+        && \Engine\Renfe\PassageLog::forTrains($sTrainDate, [$sTrain => ['B']]) === [$sTrain => ['B' => T0 + 320]]);
+    [$aEngine, $TrainMatcher] = $TrainAt('J1', 'C', 2, T0 + 240);
+    $Expect('con su paso por Ametzola, llega a Zabalburu 2 min después (los del horario), no con el retraso de Renfe', ($aEngine['etaSeconds'] ?? null) === T0 + 440 && $aEngine['status'] === 'live' && $aEngine['delaySeconds'] === 200, json_encode($aEngine));
+    $Expect('la comprobación de que se enseña lo del operador no cuenta las horas del motor', $TrainMatcher->diagnostics()['compared'] === 0, json_encode($TrainMatcher->diagnostics()));
+    [$aNotLeft] = $TrainAt('J2', 'B', 1, T0 + 720);
+    $Expect('el que aún no ha salido sigue con el retraso de Renfe', ($aNotLeft['etaSeconds'] ?? null) === T0 + 720 + 60, json_encode($aNotLeft));
+} finally {
+    putenv('UPSTASH_REDIS_REST_URL');
+    putenv('UPSTASH_REDIS_REST_TOKEN');
+    proc_terminate($TrainServer);
+    proc_close($TrainServer);
+    @unlink($sTrainStore);
+    Config::set(Core\Networks::defaultSlug());
 }
 
 /* ------------------------------------------------------------------ */
