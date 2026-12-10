@@ -1173,7 +1173,22 @@ header p,
     color: var(--text-secondary);
     font-weight: 600;
 }
+/* El mapa base propio (js/route/basemap.js, si no llegan las teselas de OSM) con los colores del mapa del viaje */
 .line-map {
+    --map-land: #f2f0ea;
+    --map-water: #b7d6e6;
+    --map-green: #d3e8c4;
+    --map-wood: #c3ddb2;
+    --map-urban: #e9e6df;
+    --map-sand: #f2e8c9;
+    --map-building: #ddd8ce;
+    --map-road: var(--bide-surface);
+    --map-road-casing: #d2ccc0;
+    --map-path: #8a6f52;
+    --map-steps: var(--bide-red);
+    --map-rail: #9aa39d;
+    --map-label: var(--bide-muted);
+    --map-label-halo: var(--bide-surface);
     position: relative;
     z-index: 0;
     height: 240px;
