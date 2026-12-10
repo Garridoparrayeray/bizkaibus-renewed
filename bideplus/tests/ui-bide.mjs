@@ -204,6 +204,11 @@ if (await ev('BideNetworks.packs.length > 0')) {
     check('Redes locales: y salen en la columna del ordenador', await ev(`BideNetworks.packs[0].networks.every((slug) => !document.querySelector('[data-local-app="' + slug + '"]').hidden)`));
     // Con una vista abierta el inicio no se ve: se mira que esté puesto.
     check('Redes locales: y salen en el inicio, con su chip y en «Todas las redes»', await ev(`!document.querySelector('#locals [data-locals-chip=${pack}]').hidden && BideNetworks.packs[0].networks.every((slug) => !!document.querySelector('#tiles-rest a[data-app="' + slug + '"], #tiles-fav a[data-app="' + slug + '"]'))`));
+    // Plegar «Redes locales» en el inicio: queda el título con sus comarcas debajo, y se recuerda.
+    await ev("document.getElementById('locals-toggle').click(); true");
+    check('Redes locales: el inicio las pliega y deja sus comarcas bajo el título', await ev(`document.getElementById('locals-body').hidden && document.getElementById('locals-toggle').getAttribute('aria-expanded') === 'false' && !document.getElementById('locals-summary').hidden && document.getElementById('locals-summary').textContent.includes(document.querySelector('#locals [data-locals-chip=${pack}]').textContent) && localStorage.getItem('bide-locals-closed') === '1'`));
+    await ev("document.getElementById('locals-toggle').click(); true");
+    check('Redes locales: y las vuelve a desplegar', await ev("!document.getElementById('locals-body').hidden && document.getElementById('locals-summary').hidden && localStorage.getItem('bide-locals-closed') === null"));
     // «Tus redes» con una red local: al desactivar su comarca se queda guardada detrás y vuelve con ella.
     const slug = await ev('BideNetworks.packs[0].networks[0]');
     const pin = `#tr .tile-pin[data-pin="${slug}"]`;
