@@ -17,13 +17,21 @@ class Download
     private const ATTEMPTS = 3;
     private const WAITS = [15, 45];
 
-    public static function resolveZipPath(string $sSource, ?string $sFallbackSource = null): string
+    /*
+     * $sSavedName: el nombre de su copia guardada (la red, o «red-fuente» en las que juntan varios GTFS).
+     * Cada GTFS que se baja bien se copia tal cual a BIDE_GTFS_NUEVOS, y el despliegue lo sube a la release
+     * «gtfs-guardados». Si un día no responde ni la fuente ni su respaldo, se usa la última copia guardada (la
+     * baja el despliegue a BIDE_GTFS_GUARDADOS): es el fichero exacto que publicó el operador, y si es tan viejo
+     * que ya no trae viajes en los próximos días, build-database.php lo rechaza como a cualquier otro.
+     */
+    public static function resolveZipPath(string $sSource, ?string $sFallbackSource = null, ?string $sSavedName = null): string
     {
         if (preg_match('#^(https?|ftp)://#i', $sSource)) {
             echo "  -> Downloading from primary source: $sSource\n";
             [$bOk, $sResult] = self::fetchWithRetries($sSource);
             if ($bOk) {
                 self::$sLastSource = 'primary';
+                self::keepCopy($sResult, $sSavedName);
                 return $sResult;
             }
 
@@ -34,9 +42,17 @@ class Download
                 [$bFallbackOk, $sFallbackResult] = self::fetchWithRetries($sFallbackSource);
                 if ($bFallbackOk) {
                     self::$sLastSource = 'fallback';
+                    self::keepCopy($sFallbackResult, $sSavedName);
                     return $sFallbackResult;
                 }
                 fwrite(STDERR, "  -> Fallback download failed: $sFallbackResult\n");
+            }
+
+            $sSaved = self::savedCopy($sSavedName);
+            if ($sSaved !== null) {
+                self::$sLastSource = 'saved';
+                fwrite(STDERR, "AVISO: $sSavedName: no responde ni la fuente ni su respaldo; se usa su copia guardada del GTFS\n");
+                return $sSaved;
             }
 
             exit(1);
@@ -47,6 +63,32 @@ class Download
             exit(1);
         }
         return $sSource;
+    }
+
+    // Deja una copia exacta del GTFS recién bajado en BIDE_GTFS_NUEVOS, para guardarla (si se pide).
+    private static function keepCopy(string $sPath, ?string $sSavedName): void
+    {
+        $sDir = getenv('BIDE_GTFS_NUEVOS');
+        if ($sSavedName === null || $sDir === false || $sDir === '' || !is_dir($sDir)) {
+            return;
+        }
+        copy($sPath, $sDir . '/' . $sSavedName . '.zip');
+    }
+
+    // Una copia de trabajo de la copia guardada del GTFS, si la hay y es un GTFS; o null.
+    private static function savedCopy(?string $sSavedName): string|null
+    {
+        $sDir = getenv('BIDE_GTFS_GUARDADOS');
+        if ($sSavedName === null || $sDir === false || $sDir === '') {
+            return null;
+        }
+        $sSaved = $sDir . '/' . $sSavedName . '.zip';
+        if (!is_file($sSaved) || self::notGtfs($sSaved) !== null) {
+            return null;
+        }
+        $sTmp = tempnam(sys_get_temp_dir(), 'bbgtfs') . '.zip';
+        copy($sSaved, $sTmp);
+        return $sTmp;
     }
 
     // [true, ruta del zip] o [false, el último error], tras ATTEMPTS intentos.
