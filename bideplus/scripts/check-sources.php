@@ -14,8 +14,14 @@ require_once __DIR__ . '/build/download.php';
 use Build\Download;
 
 $aOptions = getopt('', ['red:', 'resumen:']);
+// También las fichas preparadas de api/Networks/pending: su respaldo ya tiene que ser el mismo dato al publicarlas.
+$aNetworks = \Core\Networks::all();
+foreach (glob(__DIR__ . '/../api/Networks/pending/*.php') as $sPending) {
+    $aPending = require $sPending;
+    $aNetworks[$aPending['slug']] ??= $aPending;
+}
 $aPairs = [];
-foreach (\Core\Networks::all() as $sSlug => $aNetwork) {
+foreach ($aNetworks as $sSlug => $aNetwork) {
     if (isset($aOptions['red']) && $aOptions['red'] !== $sSlug) {
         continue;
     }

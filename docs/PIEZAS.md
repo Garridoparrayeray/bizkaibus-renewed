@@ -49,8 +49,9 @@ Las 16 redes activas salen de `bideplus/api/Networks/*.php`, ordenadas por su cl
 | `sncf` | SNCF+ | train | `trip-updates` | — | `sncf` |
 | `villavesas` | Villavesas+ | bus | — (sus URL de GTFS-Realtime están a `null`) | — | `villavesas` |
 
-`bideplus/api/Networks/pending/navarra.php` no se carga: espera un GTFS válido. Villavesas está fuera del
-planificador (`--except=villavesas`, la línea `REDES_RESERVADAS` de `.github/workflows/rebuild-schedule.yml`).
+`bideplus/api/Networks/pending/` (Navarra, el Puente Bizkaia y Sopelbus) no se carga: esas fichas esperan un GTFS
+vigente. Villavesas está fuera del planificador (`--except=villavesas`, la línea `REDES_RESERVADAS` de
+`.github/workflows/rebuild-schedule.yml`).
 
 ## 2. Dónde corre hoy y cómo saber quién ha respondido
 
