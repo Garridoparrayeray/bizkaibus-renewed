@@ -167,6 +167,11 @@ jobs:
               REDES=todas
             fi
           fi
+          # Las reservadas no están en la release «bases»: en el modo rápido su única base sería la copia de git, que
+          # caduca. Se rehacen siempre desde su GTFS (un minuto); si falla, queda esa copia, como hasta ahora.
+          if [ "$REDES" != "todas" ] && [ -n "$REDES_RESERVADAS" ]; then
+            REDES="$(echo $REDES $REDES_RESERVADAS | xargs)"
+          fi
           echo "redes=$REDES" >> "$GITHUB_OUTPUT"
           echo "### Redes reconstruidas en este despliegue: ${REDES:-ninguna}" >> "$GITHUB_STEP_SUMMARY"
 
