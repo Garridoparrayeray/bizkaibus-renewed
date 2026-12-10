@@ -196,6 +196,19 @@ try {
     @(new VisitsController())->summary(new Request(), []);
     $aRead = json_decode((string)ob_get_clean(), true);
     $Expect('con la clave, el recuento sale (el de hoy, 30 días y 13 meses)', count($aRead['days'] ?? []) === 30 && count($aRead['months'] ?? []) === 13);
+    // La clave propia del recuento (la del panel de estadísticas) lo lee, pero no abre el cron.
+    putenv('BIDE_VISITS_KEY=solo-recuento');
+    $_GET = ['key' => 'solo-recuento'];
+    ob_start();
+    @(new VisitsController())->summary(new Request(), []);
+    $aReadOwn = json_decode((string)ob_get_clean(), true);
+    $Expect('con BIDE_VISITS_KEY, el recuento sale', count($aReadOwn['days'] ?? []) === 30);
+    $Expect('y esa clave no abre el endpoint del cron', !LiveRecordController::authorized(new Request()));
+    putenv('BIDE_VISITS_KEY');
+    ob_start();
+    @(new VisitsController())->summary(new Request(), []);
+    $sGone = (string)ob_get_clean();
+    $Expect('sin BIDE_VISITS_KEY configurada, esa clave ya no vale', json_decode($sGone, true) === ['error' => 'Not found'], $sGone);
     $_GET = [];
 } finally {
     proc_terminate($Server);
