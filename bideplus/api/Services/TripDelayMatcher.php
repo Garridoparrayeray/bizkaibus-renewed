@@ -24,6 +24,8 @@ class TripDelayMatcher
     private array $aByJourney = [];
     // Los viajes del feed con un retraso que no se cree (implausible): salen sin dato, no a su hora.
     private array $aNoData = [];
+    // Los viajes con las horas del motor (Renfe) y no del feed: la comprobación de offOperator no los cuenta.
+    private array $aEngineTimed = [];
     private int $iMidnight;
     private int $iZone = 0;
     private int $iShifted = 0;
@@ -74,10 +76,36 @@ class TripDelayMatcher
         if ($this->bCopiesSchedule || $this->bContradictsVehicles) {
             $this->aByJourney = array_filter($this->aByJourney, fn(array $aLive) => $aLive['canceled']);
         }
+        $this->withEngineTimes($aTrips, $aJourneyIds, $JourneyModel, $Today);
         $this->aByJourney += $Vehicles->entries();
         // Donde manda el GPS (solo posiciones o prefer_vehicles), uno fuera del tope no deja el viaje «a su hora».
         foreach ($Vehicles->rejected() as $sRejected) {
             $this->aNoData[(string)$sRejected] = true;
+        }
+    }
+
+    // Con motor de horas por viaje (Renfe), los viajes que solo traen un retraso llevan las horas del motor desde el
+    // último paso real de su tren; los que aún no tienen ninguno siguen con el retraso, y los de ayer que pasan de las
+    // 24:00 también (sus pasos se apuntan en el día en que ocurren, no en el de su horario).
+    private function withEngineTimes(array $aTrips, array $aJourneyIds, ServiceJourney $JourneyModel, \DateTime $Today): void
+    {
+        if (!\Core\Live::hasEngineTimes()) {
+            return;
+        }
+        $aAsk = [];
+        foreach ($aTrips as $aTrip) {
+            $sJourneyId = (string)($aJourneyIds[$aTrip['tripId']] ?? '');
+            $aLive = $this->aByJourney[$sJourneyId] ?? null;
+            if ($aLive === null || $aLive['canceled'] || !empty($aLive['times']) || $aLive['shift'] !== 0) {
+                continue;
+            }
+            $aStops = array_map(fn(array $aStop) => [(string)$aStop['stop_id'], (int)$aStop['arrival_seconds']],
+                $this->Stops->of($sJourneyId));
+            $aAsk[$sJourneyId] = ['tripId' => $aTrip['tripId'], 'stops' => $aStops, 'now' => $this->nowSeconds()];
+        }
+        foreach (\Core\Live::engineTimes($aAsk, $JourneyModel, $Today) as $sJourneyId => $aTimes) {
+            $this->aByJourney[(string)$sJourneyId]['times'] = $aTimes;
+            $this->aEngineTimed[(string)$sJourneyId] = true;
         }
     }
 
@@ -264,13 +292,14 @@ class TripDelayMatcher
     }
 
     // Comprobación de que lo que se enseña es lo que publica el operador: de los viajes con horas del feed, en cuántos
-    // la llegada a su primera parada con hora por venir se aparta dos minutos o más de esa hora.
+    // la llegada a su primera parada con hora por venir se aparta dos minutos o más de esa hora. Las horas del motor no
+    // son del operador y no cuentan.
     private function offOperator(): array
     {
         $iCompared = 0;
         $iOff = 0;
         foreach ($this->aByJourney as $sJourneyId => $aLive) {
-            if ($aLive['canceled'] || empty($aLive['times'])) {
+            if ($aLive['canceled'] || empty($aLive['times']) || isset($this->aEngineTimed[(string)$sJourneyId])) {
                 continue;
             }
             foreach ($this->Stops->of((string)$sJourneyId) as $aStop) {

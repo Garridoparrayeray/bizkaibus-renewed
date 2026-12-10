@@ -13,12 +13,14 @@ use Services\TripUpdatesMatcher;
 
 // Elige el motor de llegadas de la red activa (clave «engine» de su ficha). Sin motor, sin directo o sin engine/ a
 // mano (el algoritmo es un repositorio aparte), devuelve uno sin datos en vivo: el horario oficial pasa tal cual.
+// Una red con horas previstas por viaje y posiciones (Renfe) puede tener también motor: apunta los pasos de sus trenes
+// cada minuto y da sus horas a TripDelayMatcher (engineTimes).
 class Live
 {
-    private static function engineClass(string $sName): string|null
+    private static function engineClass(string $sName, string $sLive = 'vehicle-monitoring'): string|null
     {
         $sEngine = Config::current()['engine'] ?? null;
-        if ($sEngine === null || !Config::hasLive('vehicle-monitoring')) {
+        if ($sEngine === null || !Config::hasLive($sLive)) {
             return null;
         }
         $sClass = 'Engine\\' . ucfirst($sEngine) . '\\' . $sName;
@@ -61,12 +63,15 @@ class Live
             foreach (Networks::all() as $sSlug => $aNetwork) {
                 Config::set($sSlug);
                 $sClass = self::engineClass('Live');
+                // Con motor de horas por viaje, record() lee él mismo las posiciones.
+                $bPositions = $sClass === null;
+                $sClass ??= self::engineClass('Live', 'vehicle-positions');
                 if ($sClass === null || !method_exists($sClass, 'record')) {
                     continue;
                 }
                 $aRecorded[$sSlug] = 0;
                 // record() vuelve a pedir el feed, pero lo encuentra en la caché de esta lectura.
-                if (!empty(self::vehicles())) {
+                if ($bPositions || !empty(self::vehicles())) {
                     $aRecorded[$sSlug] = $sClass::record(Config::current());
                 }
             }
@@ -84,6 +89,33 @@ class Live
             return null;
         }
         return $sClass::history(Config::current(), $sDate, $sLineId);
+    }
+
+    // El motor de horas por viaje de la red (Renfe), o null si no tiene.
+    private static function timesEngine(): string|null
+    {
+        $sClass = self::engineClass('Live', 'vehicle-positions');
+        if ($sClass === null || !method_exists($sClass, 'times')) {
+            return null;
+        }
+        return $sClass;
+    }
+
+    public static function hasEngineTimes(): bool
+    {
+        return self::timesEngine() !== null;
+    }
+
+    // Las horas del motor para los viajes del directo que solo traen un retraso: [id del viaje => [parada =>
+    // segundos]], desde el último paso real de cada tren. Vacío sin motor de horas por viaje: siguen con el retraso.
+    public static function engineTimes(array $aTrips, ServiceJourney $JourneyModel, \DateTime $Today): array
+    {
+        $sClass = self::timesEngine();
+        if ($sClass === null || empty($aTrips)) {
+            return [];
+        }
+        $sDate = $Today->format('Y-m-d');
+        return $sClass::times($aTrips, $sDate, $JourneyModel->isHoliday($sDate));
     }
 
     // Horas previstas (GTFS-Realtime) de la red, o null si no tiene: por viaje o por paradas y hora; con ids de otro

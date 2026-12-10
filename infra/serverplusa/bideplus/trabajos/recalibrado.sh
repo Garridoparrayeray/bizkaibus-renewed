@@ -9,14 +9,19 @@
 # la captura de GitHub), pasa las vueltas del bus de ayer al acumulado completo (esas no tienen «solo las nuevas») y
 # comprime con xz los meses acabados del acumulado completo.
 #
+# Renfe aprende de sus capturas en bruto, no de acumulados: las de los últimos DIAS_CAPTURAS días del archivo de casa,
+# descomprimidas, van a su propio recalibrar.sh (engine/renfe/tools), el mismo que usa GitHub.
+#
 # Variables:
 #   REDES   redes a recalibrar, separadas por espacios (por defecto, todas las que tienen motor)
 #   FECHA   carpeta del resultado en HISTORIAL/recalibrado (hoy, AAAAMMDD, por defecto)
+#   DIAS_CAPTURAS  días de capturas para los motores que aprenden de ellas (28, como en GitHub)
 set -uo pipefail
 
 source "$(dirname "$0")/comun.sh"
 
 FECHA=${FECHA:-$(TZ=Europe/Madrid date +%Y%m%d)}
+DIAS_CAPTURAS=${DIAS_CAPTURAS:-28}
 SALIDA="$HISTORIAL/recalibrado/$FECHA"
 RESUMEN="$SALIDA/resumen.md"
 # Los pasos que fallan: trabajos.sh manda entonces el aviso de healthchecks como «fail».
@@ -105,12 +110,49 @@ comprimir_meses() {
   done
 }
 
+# Un motor que aprende de sus capturas en bruto (Renfe): las del archivo de casa de los últimos DIAS_CAPTURAS días,
+# descomprimidas, a su recalibrar.sh con CAPTURAS (así no baja nada). Si falla, sus datos se quedan como estaban.
+recalibrar_capturas() {
+  local sMotor sDb sCapturas sDesde sTar sDia
+  sMotor=$(motor_de "$RED")
+  sDb=$(base_de "$RED")
+  if [ ! -s "bideplus/data/$sDb.sqlite" ]; then
+    echo "Sin la base de $RED en la versión servida ($BASES_SERVIDAS): no se recalibra" | tee -a "$RESUMEN"
+    echo "$RED: sin base" >>"$FALLOS"
+    return 0
+  fi
+  sCapturas="$TRABAJO/capturas-$RED"
+  rm -rf -- "$sCapturas"
+  mkdir -p "$sCapturas"
+  sDesde=$(TZ=Europe/Madrid date -d "$DIAS_CAPTURAS days ago" +%Y%m%d)
+  for sTar in "$HISTORIAL/capturas/$RED"/*/vm-*.tar.xz; do
+    [ -f "$sTar" ] || continue
+    sDia=$(basename "$sTar" | sed -nE 's/^vm-([0-9]{8})-[0-9]{4}\.tar\.xz$/\1/p')
+    if [ -n "$sDia" ] && [ "$sDia" -ge "$sDesde" ]; then
+      tar -xJf "$sTar" -C "$sCapturas" --no-same-owner || aviso "$RED: no se ha podido abrir $(basename "$sTar")"
+    fi
+  done
+  if [ -z "$(find "$sCapturas" -name '*.pb' -print -quit)" ]; then
+    echo "Sin capturas todavía: no se recalibra" | tee -a "$RESUMEN"
+  else
+    paso "los desvíos por tramo" --resumen env CAPTURAS="$sCapturas" \
+      bash "bideplus/engine/$sMotor/tools/recalibrar.sh" "bideplus/data/$sDb.sqlite" "$DIAS_CAPTURAS"
+  fi
+  rm -rf -- "$sCapturas"
+}
+
 enlazar_bases
 if [ -z "${REDES:-}" ]; then
-  REDES=$(redes_con_motor)
+  REDES="$(redes_con_motor) $(redes_con_capturas)"
 fi
+CON_CAPTURAS=" $(redes_con_capturas) "
 
 for RED in $REDES; do
+  if [[ "$CON_CAPTURAS" == *" $RED "* ]]; then
+    echo "## $RED (capturas)" | tee -a "$RESUMEN"
+    recalibrar_capturas
+    continue
+  fi
   ACUM="$ACUMULADOS/$RED"
   DATOS="$TRABAJO/recalibrado-$RED"
   echo "## $RED" | tee -a "$RESUMEN"
