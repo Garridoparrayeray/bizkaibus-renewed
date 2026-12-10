@@ -28,7 +28,22 @@ let fakeLineRoute = null;
 let fakeNotice = null;
 // La ficha de una parada (no sus salidas): con fakeStop, la respuesta de /api/stops/{id} la da la prueba.
 let fakeStop = null;
+// Las teselas de OpenStreetMap: con osmTiles 'ok', la prueba da una imagen; con 'blocked', fallan (OSM caído o bloqueado).
+const OSM_TILES = 'https://tile.openstreetmap.org/';
+const TILE_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+let osmTiles = null;
+const answerTile = (requestId) => {
+    if (osmTiles === 'blocked') {
+        send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
+        return;
+    }
+    send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'image/png' }], body: TILE_PNG });
+};
 const answerPaused = (requestId, url) => {
+    if (osmTiles && url.startsWith(OSM_TILES)) {
+        answerTile(requestId);
+        return;
+    }
     let fake = fakeAppVersion;
     if (url.includes('/departures')) fake = fakeDepartures;
     if (/\/lines\/[^/]+\/route/.test(url)) fake = fakeLineRoute;
@@ -803,10 +818,27 @@ await send('Fetch.disable');
 // ===== El mapa de la línea: su recorrido parada a parada, sin vehículos =====
 const mapStops = [{ id: 13200, name: 'Bilbao-Abando', lat: 43.2601, lon: -2.9286 }, { id: 13206, name: 'Ametzola', lat: 43.2545, lon: -2.9437 }];
 fakeLineRoute = { line: { id: '60T0001C1', code: 'C1', name: 'Abando -Santurtzi' }, patterns: [{ id: 'p1', headsign: '', stops: mapStops }] };
-await send('Fetch.enable', { patterns: [{ urlPattern: '*/route*' }] });
+osmTiles = 'ok';
+await send('Fetch.enable', { patterns: [{ urlPattern: '*/route*' }, { urlPattern: OSM_TILES + '*' }] });
 await go('/lines/60T0001C1?red=renfe', 3000);
 check('mapa de la línea · dibuja el recorrido', await waitTrue("document.querySelectorAll('#line-map path.leaflet-interactive').length === 1"));
 check('mapa de la línea · sin vehículos encima', await ev("document.querySelectorAll('#line-map .leaflet-marker-icon').length === 0"));
+// De fondo, las teselas de OSM; la librería del mapa base propio (lib/protomaps-leaflet) no se baja si llegan.
+check('mapa de la línea · con OSM, sus teselas y sin bajar el mapa base propio', await waitTrue("!!document.querySelector('#line-map img.leaflet-tile-loaded')") && (await ev("!window.protomapsL && !document.querySelector('script[src*=protomaps]')")));
+// Con OSM bloqueado, el mapa base propio, como en el mapa de la red. Sin él (lo hace el despliegue:
+// .github/scripts/mapa-base.sh), basta con que lo intente: baja su librería y el recorrido sigue a la vista.
+osmTiles = 'blocked';
+await go('/lines/60T0001C1?red=renfe', 3000);
+const ownBasemap = (await fetch(BASE + '/map-data/euskal-herria.pmtiles', { method: 'HEAD' }).catch(() => null))?.ok;
+let ownBase = "document.querySelectorAll('#line-map canvas.leaflet-tile').length > 0 && !document.querySelector('#line-map img.leaflet-tile')";
+let ownBaseName = 'el mapa base propio (PMTiles)';
+if (!ownBasemap) {
+    ownBase = '!!window.protomapsL';
+    ownBaseName = 'intenta el mapa base propio (no hay PMTiles)';
+}
+check(`mapa de la línea · sin OSM, ${ownBaseName}`, await waitTrue(`document.querySelectorAll('#line-map path.leaflet-interactive').length === 1 && ${ownBase}`, 15000));
+check('mapa de la línea · sin OSM, sigue la atribución de OpenStreetMap', /OpenStreetMap/.test(await ev("document.querySelector('#line-map .leaflet-control-attribution').textContent")));
+osmTiles = null;
 fakeLineRoute = null;
 await send('Fetch.disable');
 

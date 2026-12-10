@@ -353,17 +353,22 @@ for (const [sLang, sTitle, sChoose, sTrip] of [['es', 'Cómo llegar', 'Elegir es
         await checkLeaveTicks();
         check('mapa del viaje: entre el resumen y los tramos', await ev("(() => { const m = document.querySelector('.route-trip-map'); return m.previousElementSibling.classList.contains('route-hero') || m.previousElementSibling.classList.contains('route-notice'); })()"));
         check('mapa del viaje: fuera de Bizkaia, las teselas de siempre', await ev(`(async () => {
+            // Fuera del recuadro del mapa base, addBasemap dice que no y el viaje pone las teselas del planificador.
             const { addBasemap } = await import('/js/route/basemap.js');
+            const { addBase } = await import('/planificador/pantallas/map-base.js');
             const box = document.createElement('div');
             box.className = 'route-trip-map';
             document.body.append(box);
             const bounds = L.latLngBounds([[40.41, -3.71], [40.42, -3.70]]);
             const map = L.map(box).fitBounds(bounds);
-            await addBasemap(L, map, bounds);
+            const bOwn = await addBasemap(map, bounds);
+            if (!bOwn) {
+                addBase(L, map, bounds);
+            }
             const bRaster = Object.values(map._layers).some((layer) => layer instanceof L.TileLayer && !!layer._url);
             map.remove();
             box.remove();
-            return bRaster;
+            return bOwn === false && bRaster;
         })()`));
     }
     check(`${sLang} · «Empezar» lleva a la parada donde subes`, /^\/stops\/.+\?red=/.test(await ev("document.querySelector('.route-start-button').getAttribute('href')")));

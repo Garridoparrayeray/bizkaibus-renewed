@@ -771,14 +771,14 @@ casa cuando no llega a R2 ([FLUJOS.md](FLUJOS.md), sección 4.6). Cómo lo recog
 
 ### 9.1 El mapa base
 
-`bideplus/map-data/euskal-herria.pmtiles` es el fondo del mapa del viaje y del mapa de la red (`/mapa`), con
-`bideplus/js/route/basemap.js` y `lib/protomaps-leaflet`:
+`bideplus/map-data/euskal-herria.pmtiles` es el fondo del mapa del viaje, del mapa de la red (`/mapa`) y del mapa de
+cada línea en la app de cada red, con `bideplus/js/route/basemap.js` y `lib/protomaps-leaflet`:
 
 - En el viaje, si el viaje no cabe entero en su recuadro, o si no carga, el mapa usa las teselas de OpenStreetMap.
-- En `/mapa`, las teselas de OpenStreetMap y, si dejan de llegar (4 fallidas y más fallidas que cargadas), el mapa
-  base. No va siempre: el mapa base lo dibuja el móvil, y al acercar y arrastrar costaba unas diez veces más.
-
-El mapa de cada línea usa siempre las teselas de OpenStreetMap.
+- En `/mapa` y en el mapa de cada línea (`js/app/line-map.js`), las teselas de OpenStreetMap y, si dejan de llegar (4
+  fallidas y más fallidas que cargadas), el mapa base (`addAreaBasemap()`). No va siempre: el mapa base lo dibuja el
+  móvil, y al acercar y arrastrar costaba unas diez veces más. `lib/protomaps-leaflet` y el mapa base solo se bajan
+  entonces.
 
 Lo hace `.github/scripts/mapa-base.sh`:
 
