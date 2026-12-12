@@ -59,7 +59,9 @@ for RED in $REDES; do
       echo "Sin base de $RED: no se recalibra" | tee -a "$RESUMEN"
       continue
     fi
-    paso "los desvíos por tramo" --resumen env GH_TOKEN="${MOTOR_TOKEN:-${GH_TOKEN:-}}" \
+    # El secreto puede llevar un salto de línea al final, y gh lo rechaza en la cabecera Authorization: fuera.
+    TOKEN_MOTOR=$(printf '%s' "${MOTOR_TOKEN:-${GH_TOKEN:-}}" | tr -d '[:space:]')
+    paso "los desvíos por tramo" --resumen env GH_TOKEN="$TOKEN_MOTOR" \
       bash "bideplus/engine/$MOTOR_RED/tools/recalibrar.sh" "bideplus/data/$DB.sqlite"
     continue
   fi
