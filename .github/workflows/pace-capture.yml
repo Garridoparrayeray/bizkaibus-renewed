@@ -232,10 +232,17 @@ jobs:
           git add $FILES
           git commit -m "chore(bideplus): recalibra el ritmo de los buses (factor k, tiempos por tramo, corrección por viaje y vuelta anterior del bus)"
           # También a planificador, el motor de la copia de prueba, para que no se quede atrás; solo si avanza sin más
-          # (con cambios propios allí no se pisan: queda el aviso).
+          # (con cambios propios allí no se pisan: queda el aviso). La copia del algoritmo es superficial: sin traer
+          # planificador y su historia, git no sabe que avanza sin más y rechaza el envío («fetch first»).
           for i in 1 2 3; do
             if git pull --rebase origin main && git push origin HEAD:main; then
-              git push origin HEAD:planificador || echo "::warning::planificador tiene cambios que no están en main: no se le suben los datos recalibrados"
+              git fetch --quiet --unshallow origin 2>/dev/null || true
+              if git fetch --quiet origin +refs/heads/planificador:refs/remotes/origin/planificador \
+                && git merge-base --is-ancestor origin/planificador HEAD; then
+                git push origin HEAD:planificador || echo "::warning::no se han podido subir los datos recalibrados a planificador"
+              else
+                echo "::warning::planificador tiene cambios que no están en main: no se le suben los datos recalibrados"
+              fi
               exit 0
             fi
             sleep $((i * 10))
