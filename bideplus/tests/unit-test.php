@@ -945,6 +945,19 @@ $aLate = $RowsToday->invoke(null, $NextDayModel, '1', 4, null, 86280);
 $Expect('a las 23:58 sin más salidas hoy: las de las 00:03 y 00:18 van como las de hoy; la de las 08:20 de mañana, como «mañana»',
     array_map(fn(array $aRow) => [(int)$aRow['departure_seconds'], !empty($aRow['nextDay']), !empty($aRow['tomorrow'])], $aLate) === [[86400, true, false], [86580, true, false], [87480, true, false], [116400, false, true]],
     json_encode($aLate));
+// Un tren nocturno de hoy que pasa a las 31:31 (las 07:31 de mañana): a las 20:39, sin más trenes hoy en ese andén,
+// sale como «mañana», no como de hoy (en Bayona iba detrás de un tren de mañana de las 06:59).
+$NextDayModel->aDays = [0 => [['ICN', 113460]], 1 => [['ICN', 1200]]];
+$NextDayModel->iFakeNow = 74340;
+$aNight = $RowsToday->invoke(null, $NextDayModel, '1', 4, null, 74340);
+$Expect('a las 20:39, la de las 00:20 del día siguiente va con las de hoy y el nocturno de las 31:31 de hoy, como «mañana»',
+    array_map(fn(array $aRow) => [(int)$aRow['departure_seconds'], !empty($aRow['nextDay']), !empty($aRow['tomorrow'])], $aNight) === [[87600, true, false], [113460, false, true]],
+    json_encode($aNight));
+$NextDayModel->aDays = [0 => [['L3', 75000], ['L3', 113460]]];
+$aMixed = $RowsToday->invoke(null, $NextDayModel, '1', 4, null, 74340);
+$Expect('con un tren de hoy dentro de la ventana, el de las 31:31 no se mezcla (la ventana es de 4 horas)',
+    array_map(fn(array $aRow) => [(int)$aRow['departure_seconds'], !empty($aRow['tomorrow'])], $aMixed) === [[75000, false]],
+    json_encode($aMixed));
 $WithLiveRows = new ReflectionMethod(Controllers\StopsController::class, 'withLive');
 $aLateLive = $WithLiveRows->invoke(null, [new \Services\ScheduleOnlyMatcher()], null, '1', $aLate);
 $Expect('las del día siguiente dentro de la ventana van con su horario, sin pasar por el directo de hoy', array_unique(array_column($aLateLive, 'status')) === ['scheduled'], json_encode(array_column($aLateLive, 'status')));
