@@ -12,6 +12,7 @@ require __DIR__ . '/../api/Views/bide-components.php';
 use Core\Lang;
 use Core\Networks;
 use Services\Calendar;
+use Services\Fares;
 
 $aOptions = getopt('', ['output:', 'splashes:']);
 $sOutput = $aOptions['output'] ?? __DIR__ . '/../js/networks.js';
@@ -33,6 +34,8 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
         'live' => !empty($aNetwork['live']),
         'features' => $aNetwork['features'],
         'local' => $aNetwork['local'] ?? null,
+        // El billete sencillo, para el coste del planificador (js/route/fares.js).
+        'fares' => Fares::browser($aNetwork['fares']),
         'texts' => $aTexts,
     ];
 }

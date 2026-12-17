@@ -154,6 +154,21 @@ return [
             . 'y manda él.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'zones',
+        'gtfs' => true,
+        'prices' => ['1.95', '2.00', '2.20', '2.25', '2.90', '3.40', '4.50', '5.40', '7.20', '7.90'],
+        'cards' => ['Barik', 'BAT', 'Mugi'],
+        'source' => 'https://euskotren.euskadi.eus/tren-tarifas/webetren00-contren/es/',
+        'checked' => '2026-12-17',
+        'note' => 'Billete de ida («Tarifas 2026» y BOPV del 14-4-2026): en Bizkaia, de 1 a 5 zonas, de 2,00 a '
+            . '4,50 €; en Gipuzkoa (tarifa de la ATTG), de 1,95 a 7,90 €; entre los dos territorios, 7,20 €. El '
+            . 'GTFS coincide.',
+    ],
+
     'gtfs' => [
         // Publica solo los próximos días y lo renueva a diario: el resumen del flujo avisa y falla con 2 días o menos.
         'expiry_alert_days' => 2,

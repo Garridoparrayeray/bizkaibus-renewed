@@ -1,8 +1,8 @@
 <?php
 
 // El planificador que se despliega en /planificador/: pantallas, WebAssembly y datos del motor, con las bases del
-// día. Los paquetes y los recorridos del mapa salen siempre; las tablas de andar, los lugares y las calles del mapa se
-// reutilizan de ayer (--previous) si valen, y si no, --walk los rehace con --osm y --near. Opciones en «Uso».
+// día. Los paquetes, los recorridos del mapa y los precios (build-fares.php) salen siempre; las tablas de andar, los
+// lugares y las calles del mapa se reutilizan de ayer (--previous) si valen, y si no, --walk los rehace. Ver «Uso».
 
 declare(strict_types=1);
 
@@ -146,6 +146,8 @@ function buildPacks(array $aOptions, string $sOut, string $sEngine): void
     run([PHP_BINARY, $sEngine . '/planner/tools/build-packs.php', '--app=' . dirname(__DIR__), $sDatabases,
         '--skip=' . ($aOptions['except'] ?? ''), '--out=' . $sData]);
     run([PHP_BINARY, $sEngine . '/planner/tools/build-shapes.php', $sDatabases, '--data=' . $sData]);
+    run([PHP_BINARY, __DIR__ . '/build-fares.php', $sDatabases, '--skip=' . ($aOptions['except'] ?? ''),
+        '--out=' . $sData . '/fares.json']);
     $aOrigin = ['generated' => time(), 'tools' => toolsHash($sEngine), 'stops' => stopsHash($sEngine, $sData)];
     $sPrevious = rtrim($aOptions['previous'] ?? '', '/');
     $aPrevious = [];

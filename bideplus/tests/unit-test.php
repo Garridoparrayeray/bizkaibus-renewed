@@ -95,6 +95,35 @@ $aBadAccessibility = array_keys(array_filter(\Core\Networks::all(), fn($aNet) =>
     || !array_key_exists('source', $aNet['accessibility']) || !is_string($aNet['accessibility']['note'] ?? null)));
 $Expect('cada red dice su accesibilidad (flota, paradas, qué hacer con el GTFS, fuente y nota)', $aBadAccessibility === [],
     implode(', ', $aBadAccessibility));
+// El billete sencillo de cada red (fares): tipo, precios comprobados con dos decimales, fuente, fecha y nota.
+$aBadFares = [];
+foreach (\Core\Networks::all() as $sSlug => $aNet) {
+    foreach (\Services\Fares::problems($aNet['fares'] ?? null) as $sProblem) {
+        $aBadFares[] = $sSlug . ': ' . $sProblem;
+    }
+}
+$Expect('cada red dice su billete sencillo (tipo, precios comprobados, fuente, fecha y nota)', $aBadFares === [], implode('; ', $aBadFares));
+$FareOf = fn(string $sSlug) => \Core\Networks::get($sSlug)['fares'];
+$Expect('los precios comprobados del 17-12-2026: Bilbobus 1,70 €, Metro 2,00/2,20/2,25 €, Dbus 1,95 € y 2,65 € de noche',
+    $FareOf('bilbobus')['price'] === '1.70' && $FareOf('metro')['prices'] === ['2.00', '2.20', '2.25']
+    && $FareOf('dbus')['price'] === '1.95' && $FareOf('dbus')['prices'] === ['1.95', '2.65']);
+$Expect('una tarifa mal escrita se ve: sin decimales, fuera de prices, tipo desconocido o sin fecha',
+    \Services\Fares::problems(['kind' => 'flat', 'gtfs' => false, 'price' => '1.7', 'prices' => ['1.7'], 'source' => 'https://a.eus',
+        'checked' => '2026-12-17', 'note' => 'x']) !== []
+    && \Services\Fares::problems(['kind' => 'flat', 'gtfs' => false, 'price' => '2.00', 'prices' => ['1.70'], 'source' => 'https://a.eus',
+        'checked' => '2026-12-17', 'note' => 'x']) !== []
+    && \Services\Fares::problems(['kind' => 'gratis', 'source' => null, 'checked' => '2026-12-17', 'note' => 'x']) !== []
+    && \Services\Fares::problems(['kind' => 'none', 'source' => null, 'note' => 'x']) !== []
+    && \Services\Fares::problems(null) === ['falta fares']);
+$Expect('Info: precio único con su nocturno; por zonas con su explicación; sin tabla, de cuánto a cuánto; sin precio, nada',
+    \Services\Fares::rows($FareOf('dbus')) === [['bide.fares.single', ['1.95']], ['bide.fares.night', ['2.65']]]
+    && \array_slice(\Services\Fares::rows($FareOf('metro')), 0, 2) === [['bide.fares.byZones', []], ['bide.fares.zones.1', ['2.00']]]
+    && \Services\Fares::rows($FareOf('alavabus')) === [['bide.fares.range', ['1.55', '12.30']]]
+    && \Services\Fares::rows($FareOf('renfe')) === []);
+$Expect('Info: el precio como en las webs de los operadores, «1,95 €»', \Services\Fares::money('1.95') === '1,95 €');
+$Expect('al navegador va lo que usa el planificador, sin la fuente, la fecha ni la nota',
+    \Services\Fares::browser($FareOf('irunbus')) === ['kind' => 'flat', 'gtfs' => false, 'price' => '1.65', 'lines' => ['GA' => '2.10'],
+        'cards' => ['Mugi']]);
 $Expect('?red= desconocida cae en la red por defecto', \Core\Networks::fromQuery('no-existe') === 'bus' && \Core\Networks::fromQuery(null) === 'bus' && \Core\Networks::fromQuery('renfe') === 'renfe');
 // Dentro (una ficha que nombra otra red, un aviso guardado), una red que no existe es un error, no la red por defecto.
 $sUnknownError = '';

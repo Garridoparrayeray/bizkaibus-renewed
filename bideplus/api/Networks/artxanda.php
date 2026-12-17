@@ -119,6 +119,21 @@ return [
         'checked' => null,
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => false,
+        'price' => '3.50',
+        'prices' => ['3.50'],
+        'cards' => ['Barik'],
+        'source' => 'https://www.ctb.eus/es/tarifas-funiculares',
+        'checked' => '2026-12-17',
+        'note' => 'Ocasional 3,50 € (Comisión de Precios de Euskadi, BOPV del 14-4-2026, y Consorcio de '
+            . 'Transportes de Bizkaia). El GTFS dice 3,00, de antes.',
+    ],
+
     'gtfs' => [
         'holidays' => [
             'calendar' => 'euskadi',

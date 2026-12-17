@@ -27,6 +27,7 @@ STEPS = [
     ('Horarios sin conexión', ['node', 'tests/offline-schedule.mjs']),
     ('Periodos del horario oficial', ['node', 'tests/schedule-periods.mjs']),
     ('Enlaces de los avisos', ['node', 'tests/linkify.mjs']),
+    ('Precio del billete sencillo en el planificador', ['node', 'tests/fares.mjs']),
     ('Aviso general (script del workflow)', [PY, 'tests/aviso-script.py']),
     ('Vigilante del directo (retrasos)', [PY, 'tests/live-health.py']),
     ('Poda de los acumulados de la captura', [PY, 'tests/podar-acumulado.py']),

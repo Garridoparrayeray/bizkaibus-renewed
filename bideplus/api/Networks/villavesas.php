@@ -134,6 +134,21 @@ return [
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => false,
+        'price' => '1.70',
+        'prices' => ['1.70'],
+        'cards' => [],
+        'source' => 'https://www.pamplona.es/node/80040',
+        'checked' => '2026-12-17',
+        'note' => 'Billete sencillo 1,70 € de día y de noche (tarifas 2026); del 6 al 14 de julio (San Fermín), '
+            . '2,00 €. Fuera del planificador.',
+    ],
+
     'gtfs' => [
         'source' => 'https://nap.transportes.gob.es/api/Fichero/download/1177',
         'fallback_source' => null,

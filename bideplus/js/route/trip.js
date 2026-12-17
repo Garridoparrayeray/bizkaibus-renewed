@@ -6,7 +6,8 @@ import { normalizeMoment, nowHere, ridesOf, sameRides } from '/planificador/pant
 import { MILLIS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_MINUTE, clock, dayNote, distance, duration, minutesOf, spareText } from '/planificador/pantallas/texts.js';
 import { inkOn } from '/planificador/pantallas/dom.js';
 import { byId, colorOf, el, namesOf, ridesIn, svgIcon } from './common.js';
-import { liveOf } from './options.js';
+import { costOf, legText, totalShort } from './fares.js';
+import { costRow, liveOf } from './options.js';
 import { closeTripMap, tripMapNode } from './trip-map.js';
 
 // «Sal en N min» solo si falta poco; si no (o ya ha salido), la hora de salida.
@@ -87,7 +88,7 @@ const hero = (app, chosen) => {
     }
     stats.append(stat(duration(option.arrive - option.depart), I18n.t('route.trip.total')),
         stat(String(Math.max(0, option.rides - 1)), sTransfers), stat(distance(option.walk_meters), I18n.t('route.trip.onFoot')),
-        stat(I18n.t('route.cost.unknown'), I18n.t('route.trip.cost')));
+        stat(totalShort(costOf(option)), I18n.t('route.trip.cost')));
     box.append(top, splitBar(app, option), stats);
     return box;
 };
@@ -101,7 +102,7 @@ const row = (sIcon, sTitle, sText) => {
 };
 
 // La tarjeta de un vehículo, con el color y el icono de su red como las fichas de «Tus redes».
-const rideCard = (app, leg, iDay) => {
+const rideCard = (app, leg, iDay, fare) => {
     const network = app.networkOf(leg.network);
     const card = el('li', 'route-ride');
     const head = el('div', 'route-ride-head');
@@ -125,7 +126,7 @@ const rideCard = (app, leg, iDay) => {
         card.append(el('span', 'route-ride-towards', I18n.t('route.trip.towards', { headsign: leg.headsign })));
     }
     card.append(el('span', 'route-ride-time', clock(leg.depart)), el('strong', 'route-ride-stops', leg.from.name + ' → ' + leg.to.name),
-        el('span', 'route-ride-facts', facts.join(' · ')));
+        el('span', 'route-ride-facts', facts.join(' · ')), el('span', 'route-ride-facts route-ride-fare', legText(fare)));
     return card;
 };
 
@@ -158,6 +159,7 @@ const legsList = (app, chosen, option, journey) => {
     const aTransfers = transfersOf(option.legs);
     const last = option.legs[option.legs.length - 1];
     const iEndWalk = endWalkOf(option);
+    const cost = costOf(option);
     if (option.legs[0].kind === 'walk') {
         let sPlace = names.to;
         if (aRides.length > 0) {
@@ -178,7 +180,7 @@ const legsList = (app, chosen, option, journey) => {
             }
             list.append(row('transfer', sTitle, sText));
         }
-        list.append(rideCard(app, leg, chosen.day));
+        list.append(rideCard(app, leg, chosen.day, cost.legs[i]));
         if (i > 0) {
             list.append(row('clock', I18n.t('route.trip.planBTitle'), planBText(journey, i, iEndWalk)));
         }
@@ -274,7 +276,7 @@ const paint = (app, chosen, journey) => {
     const shown = Object.assign({}, chosen, { option });
     trip.shown = shown;
     byId('route-trip-body').replaceChildren(hero(app, shown), ...lostNotice(chosen, option, journey),
-        tripMapNode(app, chosen, option, journey), legsList(app, shown, option, journey), startLink(chosen, option));
+        tripMapNode(app, chosen, option, journey), legsList(app, shown, option, journey), costRow(app, option), startLink(chosen, option));
 };
 
 const stopLeaveTick = () => {

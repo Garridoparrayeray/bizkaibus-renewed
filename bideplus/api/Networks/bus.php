@@ -142,6 +142,28 @@ return [
             . 'cuentan.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'zones',
+        'gtfs' => true,
+        'prices' => ['2.00', '2.20', '2.25', '3.40', '4.50', '5.00'],
+        'table' => [
+            ['zones' => 1, 'price' => '2.00'],
+            ['zones' => 2, 'price' => '2.20'],
+            ['zones' => 3, 'price' => '2.25'],
+            ['zones' => 4, 'price' => '3.40'],
+            ['zones' => 5, 'price' => '4.50'],
+            ['label' => 'airport', 'price' => '5.00'],
+        ],
+        'cards' => ['Barik'],
+        'source' => 'https://www.bizkaia.eus/es/web/bizkaibus/tarifas',
+        'checked' => '2026-12-17',
+        'note' => 'Billete ocasional por las zonas que incluye el viaje (tarifas del 20-4-2026) y 5 € en la A3247 '
+            . 'al aeropuerto. El GTFS coincide.',
+    ],
+
     'gtfs' => [
         // Festivos de los que su GTFS no dice nada (sin calendar_dates o pasado su periodo), con el servicio
         // de domingo: los del calendario laboral (Build\Holidays) de toda Euskadi, del territorio y del

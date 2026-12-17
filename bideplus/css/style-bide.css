@@ -1067,6 +1067,37 @@ html.bide .bide-data {
     html.bide .bide-data details[open] summary {
         margin-bottom: 4px;
     }
+    html.bide .bide-fares-list {
+        display: grid;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+        html.bide .bide-data .bide-fares-list li {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0 8px;
+        }
+            html.bide .bide-fares-amount {
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+            }
+    html.bide .bide-fares-cards {
+        margin: 4px 0 0;
+        color: var(--bide-muted);
+    }
+    html.bide .bide-fares-link {
+        display: inline-block;
+        min-height: 24px;
+        margin-top: 4px;
+        color: inherit;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
 
 /* Versión nueva de la app */
 html.bide .bide-update-badge {

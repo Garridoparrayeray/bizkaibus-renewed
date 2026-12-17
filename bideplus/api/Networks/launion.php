@@ -123,6 +123,17 @@ return [
             . 'dice otra cosa. Se respeta el GTFS hasta aclararlo.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'none',
+        'source' => 'https://www.autobuseslaunion.com/',
+        'checked' => '2026-12-17',
+        'note' => 'Precio por origen y destino. La web publica los bonos y el aeropuerto, pero no la tabla del '
+            . 'billete sencillo: los unos 700 precios del GTFS no se pueden comprobar.',
+    ],
+
     'gtfs' => [
         'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/la_union/gtfs_la_union.zip',
         // Respaldo: el mismo fichero en el almacenamiento de MoveUskadi, al que redirige opendata.euskadi.eus

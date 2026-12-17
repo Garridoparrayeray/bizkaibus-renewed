@@ -348,6 +348,7 @@ Ejemplo real: `bideplus/api/Networks/metro.php`.
 | `direction_reference_stop_id` | `7` | parada que fija el sentido |
 | `map` | `label`, `splits` (L1 y L2 dentro de la línea `MB`), `colors` | mapa de la red |
 | `accessibility` | `fleet` `'all'`, `stops` `'all'`, `gtfs` `'trust'`, `unknown_stops_with_accessible_fleet` `'no'`, `source`, `checked` `'2026-11-15'`, `note` | silla de ruedas para el planificador |
+| `fares` | `kind` `'zones'` (`flat`, `zones`, `od` o `none`), `gtfs` true, `prices` `['2.00', '2.20', '2.25']`, `table` (zonas o `label` `night`/`airport`), `cards` `['Barik']`, `source`, `checked` `'2026-12-17'`, `note`; en otras, `price` y `lines` (por código de línea; `null`, sin precio) y `transfer_minutes` | billete sencillo sin tarjeta, comprobado en la web oficial: «Tarifas» en Info y coste del planificador (`Services\Fares`, `js/route/fares.js`). Con `gtfs`, el precio de cada tramo sale de las reglas del GTFS (`fare_rules`) si es uno de `prices` |
 | `gtfs` | `holidays` (calendario, territorio, municipio, redes de respaldo), `source`, `fallback_source`, `agency_id`, `stops`, `skip_geocode`, `merge_calendars`, `required` true | construcción de la base (ver [DATOS.md](DATOS.md)) |
 
 Claves que salen en otras fichas: `engine` (motor privado: `bizkaibus`, `lurraldebus`, `bilbobus`),
@@ -638,7 +639,9 @@ El motor está en el repositorio privado `bideplus-engine`. Aquí solo los punto
   `place-field.js`, `link.js`, `share.js`, `worker.js`, `planificador/js/bideplan.js` y
   `planificador/dist/bideplan.wasm`. Ejecuta las herramientas del motor `engine/planner/tools/build-packs.php` y
   `build-shapes.php` (los paquetes de datos y los recorridos), y las de andar con `--walk --osm --near`. Los datos
-  quedan en `planificador/build/data` con `manifest.json`. Lleva `--except=villavesas`.
+  quedan en `planificador/build/data` con `manifest.json`. Lleva `--except=villavesas`. Añade `fares.json`
+  (`scripts/build-fares.php`, de la app): las reglas de tarifa y las zonas de las redes con `fares.gtfs`, sacadas de
+  sus bases (tablas `fare_zones` y `fare_rules`, que escribe `build-database.php`) y solo con precios comprobados.
 - `bideplus/planificador/` no va en git: el flujo de producción lo deja en la release `planificador`, y
   `.github/scripts/publicar-planificador.py` publica solo los módulos que importa la app.
 - `bideplus/tests/planner-check.php` prueba consultas (`tests/planner-queries.json`) con
@@ -672,7 +675,7 @@ El motor está en el repositorio privado `bideplus-engine`. Aquí solo los punto
 | `i18n.js`, `lang-offer.js`, `menu-lang.js` | idiomas (sección 13) |
 | `theme.js` | tema «mi amor» en su dominio o con `?tema=miamor` |
 | `app/` | la app de una red: `main.js` (arranque), `core.js`, `search.js`, `stop.js`, `timetable.js`, `vehicle-modal.js`, `favorites.js`, `alerts.js`, `stop-alerts.js`, `reduced.js`, `schedule-modal.js`, `schedule-periods.js`, `line-map.js`, `navigation.js`, `side-menu.js`, `share.js`, `ui.js`, `arrival-alerts.js` |
-| `route/` | el planificador del inicio: `main.js`, `card.js`, `options.js`, `trip.js`, `trip-map.js`, `basemap.js` (el fondo de los mapas: también el de `/mapa` y el de cada línea), `filters.js`, `live.js`, `share.js`, `common.js` |
+| `route/` | el planificador del inicio: `main.js`, `card.js`, `options.js`, `trip.js`, `trip-map.js`, `basemap.js` (el fondo de los mapas: también el de `/mapa` y el de cada línea), `filters.js`, `live.js`, `share.js`, `common.js`, `fares.js` (el billete sencillo de cada tramo y el total) |
 | `menu.js`, `menu-view.js`, `menu-favorites.js` | el inicio |
 | `bide.js`, `bide-mode.js`, `bide-info.js`, `deferred.js`, `settings.js` | vistas comunes, Info, Ajustes, aviso legal diferido |
 | `estado.js`, `network-map.js`, `screen.js` | `/estado`, `/mapa`, `/pantalla` |

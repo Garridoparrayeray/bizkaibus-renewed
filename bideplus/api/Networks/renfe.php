@@ -148,6 +148,17 @@ return [
         'note' => 'El GTFS marca cada tren como accesible o no; las estaciones sin dato no cuentan.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'none',
+        'source' => 'https://www.renfe.com/es/es/cercanias',
+        'checked' => '2026-12-17',
+        'note' => 'Cercanías Bilbao y San Sebastián, por zonas (en Bilbao, de 1,65 a 3,35 € según el Consorcio de '
+            . 'Transportes de Bizkaia). El GTFS no trae ni zonas ni tarifas: sin precio.',
+    ],
+
     // El horario lo publica Renfe a diario, con los mismos viajes que su directo. La copia del NAP llega con semanas de
     // retraso y solo queda de reserva.
     'gtfs' => [

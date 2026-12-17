@@ -7,6 +7,7 @@ require_once __DIR__ . '/../api/autoload.php';
 use Build\Calendars;
 use Build\Download;
 use Build\Expiry;
+use Build\Fares;
 use Build\Gtfs;
 use Build\Journeys;
 use Build\Shapes;
@@ -203,6 +204,47 @@ $aDatesOnly = Calendars::loadCalendars($Zip);
 $Zip->close();
 unlink($sZipPath);
 $Expect('sin calendar.txt, cada servicio sale de calendar_dates.txt', isset($aDatesOnly['LAB']) && $aDatesOnly['LAB']['activeDateCount'] === 2);
+
+// Tarifas del GTFS (Build\Fares): la zona de cada parada (la de su estación si no trae) y las reglas sin repetir, con
+// dos decimales; para el planificador, solo las de líneas que existen y con un precio comprobado de la ficha.
+$sZipPath = tempnam(sys_get_temp_dir(), 'bide-gtfs-');
+$Zip = new ZipArchive();
+$Zip->open($sZipPath, ZipArchive::OVERWRITE);
+$Zip->addFromString('stops.txt', "stop_id,stop_name,zone_id,location_type,parent_station\n1,Ariz,B0,1,\n1.0,Ariz,,0,1\n"
+    . "7.0,Moyua,A,0,7\n9,Sin zona,,0,\n");
+$Zip->addFromString('fare_attributes.txt', "fare_id,price,currency_type\nUNA,   2.00000,EUR\nDOS,2.2,EUR\n");
+$Zip->addFromString('fare_rules.txt', "fare_id,route_id,origin_id,destination_id\nUNA,MB,A,A\nDOS,MB,A,B0\nDOS,MB,A,B0\n"
+    . "NO,MB,B0,B0\n");
+$Zip->close();
+$Zip->open($sZipPath);
+$aFareZones = Fares::stopZones($Zip, ['1', '7', '9']);
+$aFareRules = Fares::rules($Zip);
+$Zip->close();
+unlink($sZipPath);
+$Expect('tarifas: la zona de cada parada de la base, la de su estación si no trae la suya, y sin zona no sale',
+    $aFareZones === ['1' => 'B0', '7' => 'A']);
+$Expect('tarifas: cada regla una vez, con su precio en dos decimales, y sin las de una tarifa que no existe',
+    $aFareRules === [['MB', 'A', 'A', '2.00'], ['MB', 'A', 'B0', '2.20']]);
+$FarePdo = new PDO('sqlite::memory:');
+$FarePdo->exec('CREATE TABLE stops (id TEXT PRIMARY KEY)');
+$FarePdo->exec('CREATE TABLE lines (id TEXT PRIMARY KEY)');
+$FarePdo->exec("INSERT INTO stops VALUES ('1'), ('7'), ('8')");
+$FarePdo->exec("INSERT INTO lines VALUES ('MB'), ('L5')");
+$aFareWarnings = [];
+$FareWarn = function (string $sText) use (&$aFareWarnings): void {
+    $aFareWarnings[] = $sText;
+};
+$Expect('tarifas: una base sin ellas no da nada al planificador', Fares::plannerData($FarePdo, ['prices' => ['2.00']], $FareWarn) === null);
+Fares::save($FarePdo, ['1' => 'B0', '7' => 'A', '8' => 'A', '99' => 'A'], [['MB', 'A', 'A', '2.00'], ['MB', 'A', 'B0', '2.20'],
+    ['MB', 'B0', 'B0', '1.30'], ['XX', 'A', 'A', '2.00'], ['L5', 'A', 'A', '2.00'], ['L5', 'A', 'A', '2.25']]);
+$aFarePlan = Fares::plannerData($FarePdo, ['prices' => ['2.00', '2.20', '2.25']], $FareWarn);
+$Expect('tarifas para el planificador: sin el precio que no está comprobado, sin la línea que no existe ni la que tiene dos precios',
+    $aFarePlan['rules'] === [['MB', 'A', 'A', '2.00'], ['MB', 'A', 'B0', '2.20']] && count($aFareWarnings) === 2);
+$Expect('tarifas para el planificador: las zonas de las paradas que existen', $aFarePlan['zones'] === ['A' => ['7', '8'], 'B0' => ['1']]);
+$FarePdo->exec("UPDATE fare_zones SET zone_id = '1'");
+$FarePdo->exec("UPDATE fare_rules SET origin_zone = '1', destination_zone = '1' WHERE origin_zone = 'A' AND destination_zone = 'A'");
+$Expect('tarifas para el planificador: con una sola zona en la red, solo el precio de cada línea y sin zonas',
+    Fares::plannerData($FarePdo, ['prices' => ['2.00', '2.20', '2.25']], $FareWarn) === ['rules' => [['MB', '', '', '2.00']]]);
 
 $Expect('nombre de línea con su código delante: sin él', Gtfs::withoutCode('L1 - Zaisa-ospitalea', 'L1') === 'Zaisa-ospitalea'
     && Gtfs::withoutCode('uk01-azkoitia', 'UK01') === 'azkoitia');

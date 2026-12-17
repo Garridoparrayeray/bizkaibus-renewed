@@ -329,11 +329,26 @@
         });
     }
 
+    // ===== Tarifas de cada red =====
+
+    // Sus precios (<data class="bide-price">, bideFares() en bide-components.php), en el formato del idioma.
+    function formatPrices() {
+        if (!window.I18n) {
+            return;
+        }
+        const format = new Intl.NumberFormat(I18n.getLang(), { style: 'currency', currency: 'EUR' });
+        document.querySelectorAll('data.bide-price').forEach((node) => {
+            node.textContent = format.format(Number(node.value));
+        });
+    }
+
     renderOffline();
     setUpLocals();
     loadOfflineSizes();
     setUpFeedback();
+    formatPrices();
     window.addEventListener('bide:deferred', setUpFeedback);
+    window.addEventListener('bide:deferred', formatPrices);
     if (offlineLoaded()) {
         const refreshOffline = () => BideOffline.refresh().then((updated) => {
             if (updated) renderOffline();
@@ -354,5 +369,6 @@
     window.addEventListener('bide:lang', () => {
         renderOffline();
         renderLocalLines();
+        formatPrices();
     });
 })();

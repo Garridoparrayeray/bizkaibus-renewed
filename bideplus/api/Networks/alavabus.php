@@ -149,6 +149,24 @@ return [
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'od',
+        'gtfs' => true,
+        'prices' => [
+            '1.55', '2.00', '2.50', '3.05', '4.65', '6.70', '6.80', '6.85', '7.50', '8.20', '8.45', '8.65', '8.80',
+            '9.20', '9.50', '9.75', '9.90', '10.25', '10.95', '12.30',
+        ],
+        'cards' => ['BAT', 'Barik', 'Mugi'],
+        'source' => 'https://alavabus.eus/es/tarifas-y-otros',
+        'checked' => '2026-12-17',
+        'note' => 'Billete sencillo: líneas 1 a 16, 18 y 19, por zonas (de 1,55 € en la misma zona a 8,65 € con 5 '
+            . 'saltos, desde el 1-4-2026); Transporte Comarcal, 2,50 €; líneas 17 (de 6,85 a 12,30 €) y 20 (6,70 y '
+            . '9,90 €), con su tabla. El GTFS coincide.',
+    ],
+
     'gtfs' => [
         // Festivos de los que su GTFS no dice nada (sin calendar_dates o pasado su periodo), con el servicio
         // de domingo: los del calendario laboral (Build\Holidays) de toda Euskadi, del territorio y del

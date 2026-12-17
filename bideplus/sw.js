@@ -94,6 +94,7 @@ const SHELL_FILES = [
     '/js/route/live.js',
     '/js/route/card.js',
     '/js/route/common.js',
+    '/js/route/fares.js',
     '/js/route/filters.js',
     '/js/route/options.js',
     '/js/route/share.js',
