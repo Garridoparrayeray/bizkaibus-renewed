@@ -149,6 +149,24 @@ return [
             . '«Autobús accesible; parada sin confirmar».',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => true,
+        'price' => '1.40',
+        'prices' => ['1.40', '1.85'],
+        'table' => [
+            ['label' => 'night', 'price' => '1.85'],
+        ],
+        'cards' => ['BAT', 'Barik', 'Mugi'],
+        'source' => 'https://www.vitoria-gasteiz.org/wb021/was/contenidoAction.do?idioma=es&uid=5ba1b04d_11cdab178fb__7fb8',
+        'checked' => '2026-12-17',
+        'note' => 'Billete 1,40 € y Gautxori (noche) 1,85 € (Ayuntamiento de Vitoria-Gasteiz, 29-12-2025). El GTFS '
+            . 'coincide; las especiales nocturnas (N) no tienen regla: sin precio.',
+    ],
+
     'gtfs' => [
         // Festivos de los que su GTFS no dice nada (sin calendar_dates o pasado su periodo), con el servicio
         // de domingo: los del calendario laboral (Build\Holidays) de toda Euskadi, del territorio y del

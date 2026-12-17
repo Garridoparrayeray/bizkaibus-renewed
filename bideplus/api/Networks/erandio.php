@@ -147,6 +147,20 @@ return [
         'checked' => null,
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'od',
+        'gtfs' => false,
+        'prices' => ['0.66', '0.78', '0.99', '1.25'],
+        'cards' => ['Barik'],
+        'source' => 'https://www.ctb.eus/es/otras-tarifas',
+        'checked' => '2026-12-17',
+        'note' => 'Billete ordinario de 0,66 a 1,25 € según el tramo (tarifas 1 a 4, Consorcio de Transportes de '
+            . 'Bizkaia). El GTFS no dice qué tarifa es cada viaje: en el planificador, sin precio.',
+    ],
+
     'gtfs' => [
         'holidays' => [
             'calendar' => 'euskadi',

@@ -13,6 +13,7 @@ require_once __DIR__ . '/../api/Models/Search.php';
 
 use Build\Calendars;
 use Build\Download;
+use Build\Fares;
 use Build\Geocode;
 use Build\Gtfs;
 use Build\Holidays;
@@ -27,6 +28,7 @@ require_once __DIR__ . '/build/holidays.php';
 require_once __DIR__ . '/build/journeys.php';
 require_once __DIR__ . '/build/shapes.php';
 require_once __DIR__ . '/build/schema.php';
+require_once __DIR__ . '/build/fares.php';
 
 // Valor de una variable de entorno, o el de por defecto si no está definida (o está vacía, con $bEmptyIsUnset).
 function envOrDefault(string $sName, string|int $Default, bool $bEmptyIsUnset = false): string|int
@@ -227,6 +229,14 @@ function main(array $aArgv): void
     }
     if (!empty($aGtfs['line_aliases'])) {
         echo '  ' . Schema::addLineAliases($Pdo, $aGtfs['line_aliases']) . " line ids changed by the operator, from the network sheet\n";
+    }
+
+    // Las tarifas del GTFS, para el coste del planificador (scripts/build-fares.php), en las redes que lo piden.
+    if (!empty($aNetwork['fares']['gtfs'])) {
+        $aFareRules = Fares::rules($Zip);
+        $aStopIds = $Pdo->query('SELECT id FROM stops')->fetchAll(PDO::FETCH_COLUMN);
+        Fares::save($Pdo, Fares::stopZones($Zip, $aStopIds), $aFareRules);
+        echo '  ' . count($aFareRules) . " fare rules from the GTFS\n";
     }
 
     echo "Building indexes...\n";

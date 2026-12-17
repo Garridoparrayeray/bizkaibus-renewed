@@ -281,6 +281,7 @@ Las tablas las crea `bideplus/scripts/build/schema.php`:
 | `service_calendars` | `id`, `from_date`, `to_date`, `weekday_mask` |
 | `service_calendar_exceptions` | `calendar_id`, `date`, `available` |
 | `meta` | `key`, `value` |
+| `fare_zones` / `fare_rules` | Solo en las redes con `fares.gtfs` en su ficha (`bideplus/scripts/build/fares.php`): `stop_id`, `zone_id` y `line_id`, `origin_zone`, `destination_zone`, `price` (las tarifas del GTFS, vacío es «cualquiera»). De ellas sale el `fares.json` del planificador, solo con los precios comprobados de la ficha |
 
 Claves de `meta`: `schedule_source_published`, `schedule_source` (`primary` o `fallback`), `schedule_zip_date`,
 `feed_start_date` y `feed_end_date`. `Services\ScheduleRange` saca la fecha final del horario de `feed_end_date`; si

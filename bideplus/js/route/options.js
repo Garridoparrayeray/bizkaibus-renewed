@@ -5,6 +5,7 @@ import { momentOf, nowHere, ridesOf } from '/planificador/pantallas/query.js';
 import { MIN_DELAY_SECONDS, clock, dayNote, dayShift, distance, duration, spareText, transfers } from '/planificador/pantallas/texts.js';
 import { t } from '/planificador/pantallas/lang.js';
 import { byId, colorOf, el, linePill, namesOf, optionTags, ridesIn, svgIcon, tagPill } from './common.js';
+import { costOf, legText, noteText, totalText } from './fares.js';
 import { liveEntry, reducedOf, reducedOn } from './live.js';
 
 const MAX_OPTIONS = 5;
@@ -143,6 +144,7 @@ const timeline = (app, option, query, iDay) => {
     const names = namesOf(option.legs, query);
     const aTransfers = transfersOf(option.legs);
     const aRides = ridesIn(option.legs);
+    const cost = costOf(option);
     const first = option.legs[0];
     const last = option.legs[option.legs.length - 1];
     if (first.kind === 'walk') {
@@ -163,7 +165,7 @@ const timeline = (app, option, query, iDay) => {
             sLiveClass += ' is-extra';
         }
         list.append(step(clock(leg.depart), 'ride', colorOf(app.networkOf(leg.network)), [['route-step-title', leg.from.name],
-            ['route-step-sub', rideText(app, leg)], [sLiveClass, live.text]]));
+            ['route-step-sub', rideText(app, leg)], [sLiveClass, live.text], ['route-step-sub route-step-fare', legText(cost.legs[i])]]));
     });
     if (last.kind === 'walk' && aRides.length > 0) {
         const ride = aRides[aRides.length - 1];
@@ -173,10 +175,17 @@ const timeline = (app, option, query, iDay) => {
     return list;
 };
 
-const costRow = () => {
+// «Coste total» con el billete sencillo y, debajo, que con tarjeta sale más barato. También en la pantalla del viaje.
+export const costRow = (app, option) => {
+    const cost = costOf(option);
+    const box = el('div', 'route-cost-box');
     const row = el('div', 'route-cost');
-    row.append(el('span', '', I18n.t('route.cost.total')), el('strong', '', I18n.t('route.cost.unknown')));
-    return row;
+    row.append(el('span', '', I18n.t('route.cost.total')), el('strong', '', totalText(app, cost)));
+    box.append(row);
+    if (cost.legs.length > 0) {
+        box.append(el('p', 'route-cost-note', noteText(cost)));
+    }
+    return box;
 };
 
 // ===== Tarjeta de una opción =====
@@ -247,7 +256,7 @@ const optionCard = (app, option, query, iDay, iPosition) => {
     head.addEventListener('click', () => toggle(item, !item.classList.contains('is-open') || window.matchMedia(SIDE_BY_SIDE).matches));
     choose.type = 'button';
     choose.addEventListener('click', () => app.chooseOption(option));
-    body.append(timeline(app, option, query, iDay), costRow(), choose);
+    body.append(timeline(app, option, query, iDay), costRow(app, option), choose);
     item.dataset.rides = JSON.stringify(ridesOf(option));
     item.append(head, body);
     toggle(item, false);

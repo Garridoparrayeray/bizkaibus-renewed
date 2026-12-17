@@ -449,7 +449,8 @@ function bideSourceList(bool $bDisclaimer): string
 }
 
 // Lo que publica cada operador, cómo calcula Bide+ sus llegadas y sus límites: dataPublished, dataMethod y dataLimits
-// de cada ficha (api/Networks). Una red sin esos textos no sale. Info (una red por desplegable) y Estado de las redes.
+// de cada ficha (api/Networks). Una red sin esos textos no sale. Info (una red por desplegable, también con sus
+// tarifas) y Estado de las redes.
 function bideNetworkData(bool $bFold = false): string
 {
     $aLabels = [
@@ -473,12 +474,54 @@ function bideNetworkData(bool $bFold = false): string
             $sHtml .= '<dd data-i18n="net.' . $sSlug . '.' . $sKey . '">' . htmlspecialchars(\Core\Networks::text($aNetwork, $sKey)) . '</dd>';
         }
         if ($bFold) {
+            $sHtml .= bideFares($aNetwork['fares'] ?? []);
             $sHtml .= '</dl></details></li>';
         } else {
             $sHtml .= '</dl></li>';
         }
     }
     return $sHtml . '</ul>';
+}
+
+// Tarifas de una red en Info (Services\Fares): el billete sencillo, con qué tarjeta sale más barato y el enlace a
+// las tarifas oficiales. Sin precio comprobado, solo el enlace; sin enlace tampoco, nada. js/bide-info.js pone cada
+// precio (<data>) en el formato del idioma.
+function bideFares(array $aFares): string
+{
+    $aRows = \Services\Fares::rows($aFares);
+    $sSource = $aFares['source'] ?? null;
+    if ($aRows === [] && $sSource === null) {
+        return '';
+    }
+    $sHtml = '<dt data-i18n="bide.fares.title">Tarifas</dt><dd class="bide-fares">';
+    if ($aRows !== []) {
+        $sHtml .= '<ul class="bide-fares-list">';
+        foreach ($aRows as [$sKey, $aPrices]) {
+            $aMoney = array_map(fn($sPrice) => '<data class="bide-price" value="' . $sPrice . '">' . \Services\Fares::money($sPrice) . '</data>', $aPrices);
+            $sHtml .= '<li><span data-i18n="' . $sKey . '">' . htmlspecialchars(\Core\Lang::t($sKey, 'es')) . '</span>';
+            if ($aMoney !== []) {
+                $sHtml .= ' <span class="bide-fares-amount">' . implode(' – ', $aMoney) . '</span>';
+            }
+            $sHtml .= '</li>';
+        }
+        $sHtml .= '</ul>' . bideFaresCards($aFares['cards'] ?? null);
+    }
+    if ($sSource !== null) {
+        $sHtml .= '<a class="bide-fares-link" href="' . htmlspecialchars($sSource) . '" target="_blank" rel="noopener" data-i18n="bide.fares.official">' . htmlspecialchars(\Core\Lang::t('bide.fares.official', 'es')) . '</a>';
+    }
+    return $sHtml . '</dd>';
+}
+
+// Que con tarjeta sale más barato: con sus nombres (cards) o, con una lista vacía, sin ellos. Sin cards, nada.
+function bideFaresCards(array|null $aCards): string
+{
+    if ($aCards === null) {
+        return '';
+    }
+    if ($aCards === []) {
+        return '<p class="bide-fares-cards" data-i18n="bide.fares.cheaperCard">' . htmlspecialchars(\Core\Lang::t('bide.fares.cheaperCard', 'es')) . '</p>';
+    }
+    return '<p class="bide-fares-cards"><span data-i18n="bide.fares.cheaper">' . htmlspecialchars(\Core\Lang::t('bide.fares.cheaper', 'es')) . '</span> ' . htmlspecialchars(implode(', ', $aCards)) . '</p>';
 }
 
 // El texto que acompaña a la lista de bideNetworkData.

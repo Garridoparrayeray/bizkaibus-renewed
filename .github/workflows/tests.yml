@@ -117,6 +117,9 @@ jobs:
             else
               echo "::warning::No se han podido rehacer los paquetes del planificador con este motor"
             fi
+            # Los precios del billete sencillo, con las fichas de esta rama y estas bases (como build-planner.php).
+            php scripts/build-fares.php --databases=data --out=planificador/build/data/fares.json --skip=villavesas \
+              || echo "::warning::No se han podido sacar los precios del planificador"
           else
             echo "::warning::Sin el planificador publicado: la prueba de su pantalla no probará nada"
           fi
@@ -172,6 +175,9 @@ jobs:
 
       - name: Enlaces de los avisos (direcciones web en los textos)
         run: node tests/linkify.mjs
+
+      - name: Precio del billete sencillo en el planificador (por tramo y en total)
+        run: node tests/fares.mjs
 
       - name: Aviso general (el script del workflow y lo que acepta la app)
         run: python tests/aviso-script.py

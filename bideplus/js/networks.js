@@ -43,6 +43,13 @@
             }
         },
         "local": null,
+        "fares": {
+            "kind": "zones",
+            "gtfs": true,
+            "cards": [
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Bizkaibus+",
@@ -117,6 +124,13 @@
             "alerts_detail": false
         },
         "local": null,
+        "fares": {
+            "kind": "zones",
+            "gtfs": true,
+            "cards": [
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "el Consorcio de Transportes de Bizkaia",
@@ -195,6 +209,15 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "zones",
+            "gtfs": true,
+            "cards": [
+                "Barik",
+                "BAT",
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Euskotren",
@@ -274,6 +297,9 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "none"
+        },
         "texts": {
             "es": {
                 "liveSource": "Renfe",
@@ -352,6 +378,13 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "zones",
+            "gtfs": false,
+            "cards": [
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Lurraldebus+",
@@ -426,6 +459,16 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "2.00",
+            "cards": [
+                "Barik",
+                "BAT",
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Euskotren",
@@ -512,6 +555,16 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "2.00",
+            "cards": [
+                "BAT",
+                "Barik",
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Euskotren",
@@ -611,6 +664,25 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.70",
+            "lines": {
+                "G1": null,
+                "G2": null,
+                "G3": null,
+                "G4": null,
+                "G5": null,
+                "G6": null,
+                "G7": null,
+                "G8": null,
+                "BT": null
+            },
+            "cards": [
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Bilbobus+",
@@ -685,6 +757,16 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": true,
+            "price": "1.40",
+            "cards": [
+                "BAT",
+                "Barik",
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Tuvisa",
@@ -763,6 +845,16 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": true,
+            "price": "1.95",
+            "cards": [
+                "Mugi",
+                "BAT",
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Dbus",
@@ -855,6 +947,15 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "od",
+            "gtfs": true,
+            "cards": [
+                "BAT",
+                "Barik",
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Álavabus",
@@ -946,6 +1047,9 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "none"
+        },
         "texts": {
             "es": {
                 "name": "La Unión+",
@@ -1020,6 +1124,9 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "none"
+        },
         "texts": {
             "es": {
                 "liveSource": "Renfe",
@@ -1098,6 +1205,15 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.40",
+            "transfer_minutes": 90,
+            "cards": [
+                "Pass Liberté"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "el Syndicat des Mobilités Pays Basque-Adour",
@@ -1176,6 +1292,9 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "none"
+        },
         "texts": {
             "es": {
                 "liveSource": "SNCF",
@@ -1254,6 +1373,12 @@
             "alerts_detail": true
         },
         "local": null,
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.70",
+            "cards": []
+        },
         "texts": {
             "es": {
                 "name": "Villavesas+",
@@ -1329,6 +1454,14 @@
         },
         "local": {
             "pack": "ezkerraldea"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.42",
+            "cards": [
+                "Barik"
+            ]
         },
         "texts": {
             "es": {
@@ -1414,6 +1547,13 @@
         "local": {
             "pack": "eskuinaldea"
         },
+        "fares": {
+            "kind": "od",
+            "gtfs": false,
+            "cards": [
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "liveSource": "Erandio Busa",
@@ -1498,6 +1638,14 @@
         "local": {
             "pack": "eskuinaldea"
         },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.00",
+            "cards": [
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Lejoan+",
@@ -1577,6 +1725,17 @@
         },
         "local": {
             "pack": "bidasoa"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.65",
+            "lines": {
+                "GA": "2.10"
+            },
+            "cards": [
+                "Mugi"
+            ]
         },
         "texts": {
             "es": {
@@ -1658,6 +1817,18 @@
         "local": {
             "pack": "bidasoa"
         },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.65",
+            "lines": {
+                "U1": "2.10",
+                "U2": "2.10"
+            },
+            "cards": [
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Errenteria+",
@@ -1737,6 +1908,14 @@
         },
         "local": {
             "pack": "bidasoa"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "cards": [
+                "Mugi"
+            ]
         },
         "texts": {
             "es": {
@@ -1818,6 +1997,17 @@
         "local": {
             "pack": "donostialdea"
         },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "lines": {
+                "SIDRERIAS": null
+            },
+            "cards": [
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Hernani+",
@@ -1897,6 +2087,17 @@
         },
         "local": {
             "pack": "donostialdea"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "lines": {
+                "L4G": "2.10"
+            },
+            "cards": [
+                "Mugi"
+            ]
         },
         "texts": {
             "es": {
@@ -1978,6 +2179,14 @@
         "local": {
             "pack": "donostialdea"
         },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "cards": [
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Zarautz+",
@@ -2057,6 +2266,14 @@
         },
         "local": {
             "pack": "deba"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "cards": [
+                "Mugi"
+            ]
         },
         "texts": {
             "es": {
@@ -2138,6 +2355,14 @@
         "local": {
             "pack": "deba"
         },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "cards": [
+                "Mugi"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Arrasate+",
@@ -2217,6 +2442,14 @@
         },
         "local": {
             "pack": "deba"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "1.45",
+            "cards": [
+                "Mugi"
+            ]
         },
         "texts": {
             "es": {
@@ -2298,6 +2531,14 @@
         "local": {
             "pack": "bilbo-inguruak"
         },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "0.70",
+            "cards": [
+                "Barik"
+            ]
+        },
         "texts": {
             "es": {
                 "name": "Etxebarri+",
@@ -2378,6 +2619,9 @@
         "local": {
             "pack": "kostaldea"
         },
+        "fares": {
+            "kind": "none"
+        },
         "texts": {
             "es": {
                 "name": "Bermeo+",
@@ -2457,6 +2701,14 @@
         },
         "local": {
             "pack": "bilbo-inguruak"
+        },
+        "fares": {
+            "kind": "flat",
+            "gtfs": false,
+            "price": "3.50",
+            "cards": [
+                "Barik"
+            ]
         },
         "texts": {
             "es": {

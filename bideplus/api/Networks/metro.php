@@ -193,6 +193,24 @@ return [
             . 'implantación.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'zones',
+        'gtfs' => true,
+        'prices' => ['2.00', '2.20', '2.25'],
+        'table' => [
+            ['zones' => 1, 'price' => '2.00'],
+            ['zones' => 2, 'price' => '2.20'],
+            ['zones' => 3, 'price' => '2.25'],
+        ],
+        'cards' => ['Barik'],
+        'source' => 'https://www.metrobilbao.eus/es/todas-las-tarifas',
+        'checked' => '2026-12-17',
+        'note' => 'Ocasional por zonas (1, 2 o 3), en la web de Metro Bilbao. El GTFS coincide.',
+    ],
+
     'gtfs' => [
         // Festivos de los que su GTFS no dice nada (sin calendar_dates o pasado su periodo), con el servicio
         // de domingo: los del calendario laboral (Build\Holidays) de toda Euskadi, del territorio y del

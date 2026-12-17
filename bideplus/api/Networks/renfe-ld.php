@@ -160,6 +160,16 @@ return [
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'none',
+        'source' => 'https://www.renfe.com/es/es',
+        'checked' => '2026-12-17',
+        'note' => 'Precio por trayecto, tren y día: sin precio fijo.',
+    ],
+
     'gtfs' => [
         'source' => 'https://opendata.euskadi.eus/transport/moveuskadi/renfe_media/gtfs_renfe_media.zip',
         // Respaldo: el mismo fichero en el almacenamiento de MoveUskadi, al que redirige opendata.euskadi.eus

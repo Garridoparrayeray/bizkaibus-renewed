@@ -921,6 +921,12 @@ function config(array $aSet): string
         . 'gtfs, trust|ignore. El GTFS (1 o 2) manda salvo con ignore, y esto nunca dice «no». Con '
         . 'unknown_stops_with_accessible_fleet = yes, las paradas sin dato de una flota toda accesible cuentan como '
         . 'accesibles.';
+    $aConfig['fares'] = ['kind' => 'none', 'source' => null, 'checked' => null,
+        'note' => 'Sin tarifa oficial comprobada: sin precio en Info ni en el planificador.'];
+    $aComments['fares'] = 'Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; '
+        . 'price y lines (por código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. '
+        . 'Comprobado en source el día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué '
+        . 'tarjeta sale más barato.';
     $aConfig['gtfs'] = $aGtfs;
     $sPhp = phpValue($aConfig, '');
     foreach ($aComments as $sKey => $sComment) {

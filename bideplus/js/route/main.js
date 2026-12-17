@@ -12,6 +12,7 @@ import { t } from '/planificador/pantallas/lang.js';
 import { defaultOrigin, fillWhen, initCard, readWhen } from './card.js';
 import { byId } from './common.js';
 import { initFilters, refreshFilters } from './filters.js';
+import { loadFares } from './fares.js';
 import { initLive, refreshLive, refreshReduced, scheduleLive, unaskedLegs } from './live.js';
 import { renderProblem, renderReceived, renderResults, sharedJourneys, showSearching } from './options.js';
 import { shareLink } from './share.js';
@@ -25,7 +26,7 @@ const LINK_HASH = /^v\d+\./;
 const PLANNER_HASH = 'planificador';
 
 const app = {
-    started: false, manifest: null, networks: new Map(), slugs: [], stopKeys: new Set(), hubs: null,
+    started: false, manifest: null, networks: new Map(), slugs: [], stopKeys: new Set(), hubs: null, fares: null,
     filters: readFilters(), home: [], homeSaved: false, lines: readLines(), position: null,
     query: null, request: null, answer: null, answerKey: '', firstOk: null, received: null, fields: null,
 };
@@ -77,7 +78,8 @@ const onReady = (message) => {
     app.stopKeys = new Set(message.stops.map((stop) => stop.network + '|' + stop.id));
     engine.indexStops(message.stops, message.manifest.networks.map((network) => ({ slug: network.slug, kind: network.kind })));
     refreshFilters(app);
-    markReady();
+    // Las opciones salen ya con su precio: los de las redes con GTFS llegan con el planificador (o no, y sin precio).
+    app.fares.then(markReady);
 };
 
 const onPlaces = (message) => {
@@ -105,6 +107,7 @@ app.wake = () => {
         return;
     }
     app.started = true;
+    app.fares = loadFares();
     engine.start({ ready: onReady, failed: onFailed, places: onPlaces, more: onMore });
 };
 

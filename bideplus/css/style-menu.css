@@ -1174,22 +1174,36 @@ main {
                             .route-step-live.is-live {
                                 color: var(--bide-green);
                             }
+                            .route-step-fare {
+                                font-variant-numeric: tabular-nums;
+                            }
+                .route-cost-box {
+                    margin-top: 14px;
+                }
                 .route-cost {
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
                     gap: 10px;
-                    margin-top: 14px;
                     padding: 12px 14px;
                     border-radius: 14px;
                     background: var(--bide-bg);
                     color: #3D473F;
                     font-size: calc(14px * var(--text-scale, 1));
                 }
+                    .route-cost > span {
+                        flex: none;
+                    }
                     .route-cost strong {
                         color: var(--bide-ink);
                         font-size: calc(16px * var(--text-scale, 1));
+                        text-align: right;
                     }
+                .route-cost-note {
+                    margin: 6px 4px 0;
+                    color: var(--bide-muted);
+                    font-size: calc(12px * var(--text-scale, 1));
+                }
                 .route-choose {
                     min-height: 50px;
                     margin-top: 12px;
@@ -1520,6 +1534,14 @@ html.route-trip-open body {
         margin: 0 auto;
         padding: 14px 14px calc(24px + env(safe-area-inset-bottom));
     }
+        .route-trip-body > .route-cost-box {
+            margin-top: 0;
+        }
+            .route-trip-body .route-cost {
+                border: 1px solid var(--bide-line);
+                border-radius: 18px;
+                background: var(--bide-surface);
+            }
         .route-hero {
             display: flex;
             flex-direction: column;
@@ -1699,6 +1721,9 @@ html.route-trip-open body {
                 .route-ride-towards,
                 .route-ride-facts {
                     font-size: calc(14px * var(--text-scale, 1));
+                }
+                .route-ride-fare {
+                    font-weight: 700;
                 }
                 .route-ride-time {
                     margin-top: auto;
