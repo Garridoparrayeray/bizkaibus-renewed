@@ -154,6 +154,22 @@ return [
             . 'del operador dice otra cosa. Se respeta el GTFS hasta aclararlo.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => false,
+        'price' => '1.40',
+        'transfer_minutes' => 90,
+        'prices' => ['1.40'],
+        'cards' => ['Pass Liberté'],
+        'source' => 'https://www.txiktxak.fr/titres-et-tarifs/titres-occasionnels/',
+        'checked' => '2026-12-17',
+        'note' => 'Ticket 1 voyage, 1,40 €: vale 1 h 30 desde que se valida, con transbordos, salvo para volver '
+            . 'por la misma línea.',
+    ],
+
     'gtfs' => [
         'source' => 'https://www.data.gouv.fr/api/1/datasets/r/a6c39f5b-9e05-4dc6-be13-f2620ff73216',
         // Respaldo: el fichero del productor, al que redirige data.gouv.fr: el feed de Mecatran, con la clave pública

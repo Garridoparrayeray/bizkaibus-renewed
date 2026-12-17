@@ -119,6 +119,22 @@ return [
         'checked' => null,
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => false,
+        'price' => '1.45',
+        'lines' => ['SIDRERIAS' => null],
+        'prices' => ['1.45'],
+        'cards' => ['Mugi'],
+        'source' => 'https://www.mugi.eus/index.php/es/tarjetas/tarifas',
+        'checked' => '2026-12-17',
+        'note' => 'Urbano 3 de la ATTG (Mugi): 1,45 €. El GTFS dice 0,70, que no está en ninguna tarifa oficial de '
+            . 'hoy. La línea de las sidrerías, sin precio comprobado.',
+    ],
+
     'gtfs' => [
         'holidays' => [
             'calendar' => 'euskadi',

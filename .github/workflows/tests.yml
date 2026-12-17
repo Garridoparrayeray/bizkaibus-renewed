@@ -173,6 +173,9 @@ jobs:
       - name: Enlaces de los avisos (direcciones web en los textos)
         run: node tests/linkify.mjs
 
+      - name: Precio del billete sencillo en el planificador (por tramo y en total)
+        run: node tests/fares.mjs
+
       - name: Aviso general (el script del workflow y lo que acepta la app)
         run: python tests/aviso-script.py
 

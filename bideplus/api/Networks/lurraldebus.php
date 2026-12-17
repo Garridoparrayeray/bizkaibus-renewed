@@ -147,6 +147,20 @@ return [
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'zones',
+        'gtfs' => false,
+        'prices' => ['1.45', '1.95', '2.90', '5.40', '7.90', '10.25', '13.65'],
+        'cards' => ['Mugi'],
+        'source' => 'https://www.mugi.eus/index.php/es/tarjetas/tarifas',
+        'checked' => '2026-12-17',
+        'note' => 'Tarifa de la ATTG (Mugi) por saltos de zona: de 1,95 € sin salto a 13,65 € con 5; el urbano de '
+            . 'Tolosa, 1,45 €. El GTFS no trae las zonas: en el planificador, sin precio.',
+    ],
+
     // Un GTFS por operador; build-database.php los junta (ver mergeGtfsZips).
     'gtfs' => [
         // Tramos con el tiempo inflado en el GTFS (850 m en 16 minutos): se acortan (Gtfs::withoutInflatedSegments).

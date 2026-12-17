@@ -303,6 +303,16 @@ for (const [sLang, sTitle, sChoose, sTrip] of [['es', 'Cómo llegar', 'Elegir es
     check(`${sLang} · título «${sTitle}» con Filtros y compartir`, (await text('#route-title')) === sTitle && (await ev(shown('#route-filters-open'))) && (await ev(shown('#route-share'))));
     check(`${sLang} · hasta cinco opciones`, await ev("document.querySelectorAll('#route-options .route-option').length <= 5"));
     check(`${sLang} · la primera, desplegada con su línea de tiempo, el coste y «${sChoose}»`, await ev(`(() => { const o = document.querySelector('.route-option'); return o.classList.contains('is-open') && o.querySelectorAll('.route-step').length >= 2 && !!o.querySelector('.route-cost') && o.querySelector('.route-choose').textContent === ${JSON.stringify(sChoose)}; })()`));
+    if (sLang === 'es') {
+        // El billete sencillo: cada tramo en vehículo con el suyo y, si todos lo tienen (Gobela-Gernika va en metro,
+        // Euskotren o Bizkaibus), el coste total es la suma; debajo, que con tarjeta sale más barato.
+        const aFares = await ev(`[...document.querySelectorAll('.route-option')].map((o) => ({ legs: [...o.querySelectorAll('.route-step[data-mark=ride] .route-step-fare')].map((n) => n.textContent), rides: o.querySelectorAll('.route-step[data-mark=ride]').length, total: o.querySelector('.route-cost strong').textContent, note: (o.querySelector('.route-cost-note') || {}).textContent }))`);
+        const cents = (sText) => Math.round(Number(sText.replace(/[^\d,]/g, '').replace(',', '.')) * 100);
+        const bFares = Array.isArray(aFares) && aFares.length > 0 && aFares.every((o) => o.legs.length === o.rides
+            && o.legs.every((sLeg) => /^Billete sencillo: \d+,\d\d\s€$/.test(sLeg)) && /^\d+,\d\d\s€$/.test(o.total)
+            && o.legs.reduce((iSum, sLeg) => iSum + cents(sLeg), 0) === cents(o.total) && /^Con billete sencillo, sin tarjeta\. Con tarjeta \(.*Barik.*\) sale más barato\.$/.test(o.note));
+        check('es · el billete sencillo: cada tramo con su precio y el coste total, su suma, con la nota de la tarjeta', bFares, JSON.stringify(aFares));
+    }
     check(`${sLang} · cada opción con horas, duración y pastillas de línea`, await ev("[...document.querySelectorAll('.route-option')].every((o) => /\\d\\d:\\d\\d → \\d\\d:\\d\\d/.test(o.querySelector('.route-option-times').textContent) && o.querySelectorAll('.route-line').length > 0)"));
     await ev("document.querySelectorAll('.route-option-head')[1].click(); true");
     check(`${sLang} · otra opción se despliega al tocarla`, await ev("document.querySelectorAll('.route-option')[1].classList.contains('is-open') && document.querySelectorAll('.route-option-head')[1].getAttribute('aria-expanded') === 'true'"));
@@ -322,6 +332,9 @@ for (const [sLang, sTitle, sChoose, sTrip] of [['es', 'Cómo llegar', 'Elegir es
 
     await ev("document.querySelector('.route-option.is-open .route-choose').click(); true");
     check(`${sLang} · «${sChoose}» abre la pantalla del viaje`, await waitTrue(`${shown('#route-trip .route-hero')} && document.getElementById('route-trip-title').textContent.startsWith(${JSON.stringify(sTrip)})`));
+    if (sLang === 'es') {
+        check('es · el viaje: el coste en el resumen y el billete de cada vehículo', await ev("(() => { const stat = [...document.querySelectorAll('#route-trip .route-stat')].find((n) => n.lastElementChild.textContent === 'coste'); const rides = document.querySelectorAll('#route-trip .route-ride').length; const fares = [...document.querySelectorAll('#route-trip .route-ride-fare')]; return !!stat && /^\\d+,\\d\\d\\s€$/.test(stat.firstElementChild.textContent) && rides > 0 && fares.length === rides && fares.every((n) => /^Billete sencillo: \\d+,\\d\\d\\s€$/.test(n.textContent)) && /^Coste total\\d+,\\d\\d\\s€$/.test(document.querySelector('#route-trip .route-cost').textContent); })()"));
+    }
     check(`${sLang} · el viaje: salida, llegada, reparto y cada vehículo con su red`, await ev("!!document.querySelector('.route-hero-big') && /\\d\\d:\\d\\d/.test(document.querySelector('.route-hero-clock').textContent) && document.querySelectorAll('.route-split-part').length > 1 && document.querySelectorAll('.route-ride').length > 0"));
     if (sLang === 'fr') {
         const aTrip = spanishIn(await ev(PLANNER_TEXT));
@@ -526,6 +539,14 @@ if (!(await liveSearch('mixed'))) {
 // Lo que queda, otra vez con el directo sin datos y el servicio reducido de verdad.
 live.mode = 'none';
 await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/planner/live*' }] });
+
+// Renfe Cercanías no tiene precio comprobado: su tramo dice «Sin datos» y el total no se inventa (solo Renfe, «Sin
+// datos»; con otra red, lo que se sabe «+ Renfe Cercanías+: sin datos»).
+await go('/planificador?de=parada&de_red=renfe&de_id=13400&de_nombre=Desertu-Barakaldo&a=parada&a_red=renfe&a_id=13200&a_nombre=Abando');
+await waitTrue(optionsReady, PLANNER_MS);
+const aRenfe = await ev(`[...document.querySelectorAll('.route-option')].map((o) => ({ steps: [...o.querySelectorAll('.route-step[data-mark=ride]')].map((n) => [n.querySelector('.route-step-sub').textContent, n.querySelector('.route-step-fare').textContent]), total: o.querySelector('.route-cost strong').textContent })).filter((o) => o.steps.some(([sRide]) => sRide.startsWith('Renfe')))`);
+check('sin datos · el tramo de Renfe dice «Sin datos» y el total no se inventa', Array.isArray(aRenfe) && aRenfe.length > 0 && aRenfe.every((o) => o.steps.every(([sRide, sFare]) => !sRide.startsWith('Renfe') || sFare === 'Billete sencillo: Sin datos')
+    && (o.total === 'Sin datos' && o.steps.every(([sRide]) => sRide.startsWith('Renfe')) || /^\d+,\d\d\s€ \+ Renfe Cercanías\+: sin datos$/.test(o.total))), JSON.stringify(aRenfe));
 
 // «Cómo llegar aquí» o «Salir desde aquí» (js/planner-link.js) y la dirección vieja /planificador llevan al inicio,
 // que rellena la tarjeta y busca.

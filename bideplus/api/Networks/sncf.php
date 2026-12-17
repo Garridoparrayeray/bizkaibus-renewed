@@ -139,6 +139,16 @@ return [
         'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'none',
+        'source' => null,
+        'checked' => '2026-12-17',
+        'note' => 'TER Nouvelle-Aquitaine: precio por trayecto; su web no deja leer sus tarifas.',
+    ],
+
     'gtfs' => [
         'source' => 'https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942',
         // Respaldo: el fichero del productor, al que redirige data.gouv.fr: el fichero de SNCF en Opendatasoft.

@@ -147,6 +147,21 @@ return [
         'note' => 'Todas las paradas son accesibles al cien por cien y los tranvías son de piso bajo.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => false,
+        'price' => '2.00',
+        'prices' => ['2.00'],
+        'cards' => ['BAT', 'Barik', 'Mugi'],
+        'source' => 'https://euskotren.euskadi.eus/tranvia-tarifas/webetren00-contranvia/es/',
+        'checked' => '2026-12-17',
+        'note' => 'Billete de ida, 2,00 € («Tarifas tranvía Vitoria-Gasteiz 2026» y BOPV del 14-4-2026). El GTFS '
+            . 'coincide.',
+    ],
+
     'gtfs' => [
         // Publica solo los próximos días y lo renueva a diario: el resumen del flujo avisa y falla con 2 días o menos.
         'expiry_alert_days' => 2,

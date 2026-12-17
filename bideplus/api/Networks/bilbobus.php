@@ -135,6 +135,26 @@ return [
         'note' => 'Su GTFS marca todas las paradas y todos los viajes como accesibles.',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => false,
+        'price' => '1.70',
+        'lines' => [
+            'G1' => null, 'G2' => null, 'G3' => null, 'G4' => null, 'G5' => null, 'G6' => null, 'G7' => null,
+            'G8' => null, 'BT' => null,
+        ],
+        'prices' => ['1.70'],
+        'cards' => ['Barik'],
+        'source' => 'https://www.ctb.eus/es/tarifas-bilbobus',
+        'checked' => '2026-12-17',
+        'note' => 'Ocasional 1,70 € (Consorcio de Transportes de Bizkaia; la página de bilbao.eus no se deja '
+            . 'leer). El GTFS dice 1,30, de antes de 2025. Los Gautxori (G) y el Bus Turístico, sin precio '
+            . 'comprobado.',
+    ],
+
     // El GTFS del CTB es la versión más reciente; el de Open Data Euskadi, la misma con un par de días de retraso.
     'gtfs' => [
         // Festivos de los que su GTFS no dice nada (sin calendar_dates o pasado su periodo), con el servicio

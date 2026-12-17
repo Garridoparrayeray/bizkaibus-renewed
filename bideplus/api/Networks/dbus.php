@@ -147,6 +147,23 @@ return [
             . 'oficial parada a parada: cuentan como accesibles con «Autobús accesible; parada sin confirmar».',
     ],
 
+    // Billete sencillo, sin tarjeta (Info y coste del planificador): kind flat, zones, od o none; price y lines (por
+    // código de línea; null, sin precio) o, con gtfs, el de las fare_rules si está en prices. Comprobado en source el
+    // día checked; table, lo que enseña Info (si no, de cuánto a cuánto), y cards, con qué tarjeta sale más barato.
+    'fares' => [
+        'kind' => 'flat',
+        'gtfs' => true,
+        'price' => '1.95',
+        'prices' => ['1.95', '2.65'],
+        'table' => [
+            ['label' => 'night', 'price' => '2.65'],
+        ],
+        'cards' => ['Mugi', 'BAT', 'Barik'],
+        'source' => 'https://dbus.eus/es/usuarios/tarifas-y-precios/',
+        'checked' => '2026-12-17',
+        'note' => 'Billete ocasional 1,95 € y nocturno 2,65 € (tarifas 2026 de Dbus y de Mugi). El GTFS coincide.',
+    ],
+
     'gtfs' => [
         // Festivos de los que su GTFS no dice nada (sin calendar_dates o pasado su periodo), con el servicio
         // de domingo: los del calendario laboral (Build\Holidays) de toda Euskadi, del territorio y del
