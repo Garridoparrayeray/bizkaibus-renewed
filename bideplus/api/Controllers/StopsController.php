@@ -272,7 +272,7 @@ class StopsController
         // Con alguna que sale de ahora en adelante; solo las que ya salieron (el margen de 15 min para las que van tarde)
         // no bastan: sin esto, pasado el último bus del día la parada se quedaba vacía 15 min en vez de dar las de mañana.
         if (self::anyComing($aRows, $iNow)) {
-            return self::withNextDay($JourneyModel, $StopId, $iLimit, $iNow, $iNow + $iWindow, $aRows);
+            return self::laterTomorrow(self::withNextDay($JourneyModel, $StopId, $iLimit, $iNow, $iNow + $iWindow, $aRows), $iNow);
         }
         $iNext = $JourneyModel->nextDepartureSeconds($StopId);
         if ($iNext !== null) {
@@ -284,7 +284,8 @@ class StopsController
             $aRows = $JourneyModel->upcomingAtStop($StopId, $iLimit, $iWindow, 0, $iPast);
         }
         if (self::anyComing($aRows, $iNow)) {
-            return self::withNextDay($JourneyModel, $StopId, $iLimit, $iNow, $iNow + min($iWindow, self::WINDOW_SECONDS), $aRows);
+            return self::laterTomorrow(
+                self::withNextDay($JourneyModel, $StopId, $iLimit, $iNow, $iNow + min($iWindow, self::WINDOW_SECONDS), $aRows), $iNow);
         }
         // Hoy ya no sale ninguna más: detrás de las que acaban de salir (puede venir alguna con retraso), las primeras de
         // mañana con su horario; las que salen dentro de las 4 horas, como las de hoy (a las 23:58, la de las 00:03 es
@@ -321,6 +322,20 @@ class StopsController
         }
         if ($bAdded) {
             usort($aRows, fn(array $aA, array $aB) => (int)$aA['departure_seconds'] <=> (int)$aB['departure_seconds']);
+        }
+        return $aRows;
+    }
+
+    // Las de hoy que, por su día de servicio, pasan mañana y fuera de la ventana (un tren nocturno a las 31:31, que son
+    // las 07:31 de mañana): como «mañana», con su horario. Sin esto salían como de hoy y, en una estación con varios tipos
+    // de tren (SNCF), detrás de uno de mañana que pasa antes.
+    private static function laterTomorrow(array $aRows, int $iNow): array
+    {
+        $iFrom = max($iNow + self::WINDOW_SECONDS, Calendar::DAY_SECONDS);
+        foreach ($aRows as $iKey => $aRow) {
+            if (empty($aRow['nextDay']) && empty($aRow['tomorrow']) && (int)$aRow['departure_seconds'] > $iFrom) {
+                $aRows[$iKey] = ['tomorrow' => true] + $aRow;
+            }
         }
         return $aRows;
     }
