@@ -35,7 +35,7 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
         'features' => $aNetwork['features'],
         'local' => $aNetwork['local'] ?? null,
         // El billete sencillo, para el coste del planificador (js/route/fares.js).
-        'fares' => Fares::browser($aNetwork['fares']),
+        'fares' => Fares::browser($aNetwork['fares'] ?? []),
         'texts' => $aTexts,
     ];
 }
