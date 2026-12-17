@@ -1381,11 +1381,36 @@ html.bide body.page-menu > plusa-footer {
     width: 100vw;
     margin-left: calc(50% - 50vw);
 }
-/* Instalada, al final de Info, como una tarjeta más */
+/* Instalada, al final de Info: en escritorio, una tarjeta más */
 html.bide .bide-view > plusa-footer {
     max-width: 1000px;
     border-radius: 14px;
     overflow: hidden;
+}
+/* En el móvil, de borde a borde y pegado a la barra de secciones. Los -61 px son los 24 px de abajo de la vista más los
+   37 que reserva la portada bajo la barra (96 frente a sus 59); en las páginas de app, 24 + 17 (76 frente a 59). */
+@media (max-width: 1023px) {
+    /* La zona que recorta el deslizamiento de las vistas llega al borde de la pantalla, para que el pie pueda ir de borde
+       a borde; el relleno compensa el margen y el contenido no se mueve (en las páginas de app, 2 px más por el suyo). */
+    html.bide.is-standalone .bide-views {
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        padding-left: calc(50vw - 50%);
+        padding-right: calc(50vw - 50%);
+    }
+    html.bide.is-standalone body.page-app .bide-views {
+        padding-left: calc(50vw - 50% + 2px);
+        padding-right: calc(50vw - 50% + 2px);
+    }
+    html.bide .bide-view > plusa-footer {
+        width: 100vw;
+        max-width: none;
+        margin: 0 0 -61px calc(50% - 50vw);
+        border-radius: 0;
+    }
+    html.bide body.page-app .bide-view > plusa-footer {
+        margin-bottom: -41px;
+    }
 }
 
 /* ===== Página de cada app ===== */
