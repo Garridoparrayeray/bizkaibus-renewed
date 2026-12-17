@@ -474,7 +474,7 @@ function bideNetworkData(bool $bFold = false): string
             $sHtml .= '<dd data-i18n="net.' . $sSlug . '.' . $sKey . '">' . htmlspecialchars(\Core\Networks::text($aNetwork, $sKey)) . '</dd>';
         }
         if ($bFold) {
-            $sHtml .= bideFares($aNetwork['fares']);
+            $sHtml .= bideFares($aNetwork['fares'] ?? []);
             $sHtml .= '</dl></details></li>';
         } else {
             $sHtml .= '</dl></li>';

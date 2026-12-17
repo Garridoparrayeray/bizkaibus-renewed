@@ -82,7 +82,7 @@ class Fares
     // zonas, tras la que lo explica, sin precio); sin table ni precio único, de cuánto a cuánto. Sin precio, ninguna.
     public static function rows(array $aFares): array
     {
-        if ($aFares['kind'] === 'none') {
+        if (($aFares['kind'] ?? 'none') === 'none') {
             return [];
         }
         $aRows = [];
