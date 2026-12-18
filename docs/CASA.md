@@ -31,6 +31,8 @@ Vercel es la reserva caliente: tiene la misma versión y volver a él es cambiar
 | `bideplus.eus` (sin www) | en Vercel, que redirige a `www` (DOMINGO.md, bloque 7) |
 | Despliegue | automático, `bideplus-deploy.timer` cada 5 minutos |
 | Vigía | `bideplus-vigia.timer` cada 2 minutos, con `VIGIA_FUTBOL=ip` en `.env` (lo normal sin valor es `franja`) |
+| Vigía externo | el Worker `bideplus-vigia-externo` de Cloudflare, cada minuto: si casa no responde desde fuera, `www` a Vercel (`infra/cloudflare/vigia-externo`) |
+| Red del portátil | `red-vigilante.timer` cada minuto: si deja de llegar al router, reconecta la red (`infra/serverplusa/host/red-vigilante.sh`) |
 | Almacén (Redis) | en casa desde la tarde del 6-12-2026 (fase 2: `redis` + `srh`). Upstash queda como reserva para Vercel, con `bideplus-reserva.timer` cada 10 minutos (sección 20) |
 | Trabajos (`docker-compose.trabajos.yml`) | apagados hasta encenderlos con un token de GitHub (sección 21) |
 | Copias | cada día a las 03:45, cifradas con age y subidas con rclone a Google Drive, 30 días |
@@ -203,7 +205,7 @@ systemd).
 | `deploy.sh` | baja y pone versiones de R2 (si R2 no responde, de la copia cifrada de GitHub); `estado`, `atras`, `poner`, `reanudar` | `bideplus-deploy.timer` (5 min) y a mano | `R2_REMOTO`, `CASA_AGE_IDENTITY`, `CF_ZONE_ID`, `CF_PURGE_TOKEN`, `DEPLOY_PING_URL` | 0 bien, 1 error, 2 orden desconocida |
 | `smoke.sh` | pruebas de humo; `paridad` casa frente a Vercel (directo) y su certificado | `deploy.sh`, `cambio.sh casa` y a mano | `VERCEL_CNAME` (paridad) | 0 bien, 1 algo falla |
 | `cambio.sh` | `www` entre casa y Vercel; `estado`, `casa`, `vercel` | `vigia.sh` y a mano | `CF_ZONE_ID`, `CF_CAMBIO_TOKEN`, `TUNNEL_TOKEN`, `CF_PURGE_TOKEN`, `VERCEL_CNAME` | 0 bien, 1 error |
-| `vigia.sh` | `www` a Vercel si casa no responde o por el fútbol, y de vuelta | `bideplus-vigia.timer` (2 min) y a mano | `VIGIA_FUTBOL`, `VIGIA_PING_URL`, `COMPOSE_PROFILES` | 0 normal, 1 error al volver u orden desconocida |
+| `vigia.sh` | `www` a Vercel si casa no responde o por el fútbol, y de vuelta (también cuando la sacó el vigía externo) | `bideplus-vigia.timer` (2 min) y a mano | `VIGIA_FUTBOL`, `VIGIA_PING_URL`, `COMPOSE_PROFILES` | 0 normal, 1 error al volver u orden desconocida |
 | `check-env.sh` | qué variables faltan y si la clave de avisos es la de Vercel | a mano | todas (solo mira si están) | 0 bien, 1 falta algo |
 | `backup.sh` | `.env`, `rclone.conf` y Redis, cifrados, a Google Drive; el historial aparte | `bideplus-backup.timer` (03:45) y a mano | `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO`, `BACKUP_PING_URL`, `BACKUP_HISTORIAL`, `TRABAJOS_HISTORIAL` | 0 bien, 1 error |
 | `reserva.sh` | fase 2: `almacen reserva`, en pausa con `www` en Vercel | `bideplus-reserva.timer` (10 min) y a mano | `RESERVA_PING_URL` (y las de `cambio.sh estado`) | 0 bien o en pausa, 1 error |

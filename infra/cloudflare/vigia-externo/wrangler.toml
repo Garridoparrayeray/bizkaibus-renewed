@@ -1,0 +1,14 @@
+# El vigía externo de www.bideplus.eus (worker.js). Se puede publicar con «npx wrangler deploy» desde esta carpeta o
+# pegando worker.js en el panel de Cloudflare (Workers & Pages › Create › Worker). Los secretos van aparte:
+#   npx wrangler secret put CF_DNS_TOKEN
+name = "bideplus-vigia-externo"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[vars]
+# Zone ID de bideplus.eus (panel › bideplus.eus › Overview, columna de la derecha).
+CF_ZONE_ID = ""
+
+[triggers]
+crons = ["* * * * *"]

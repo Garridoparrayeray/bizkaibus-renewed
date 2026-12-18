@@ -1,0 +1,8 @@
+[Unit]
+Description=Vigilante de la red del portátil: reconecta si deja de llegar al router (red-vigilante.sh)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/red-vigilante.sh
+TimeoutStartSec=3min
