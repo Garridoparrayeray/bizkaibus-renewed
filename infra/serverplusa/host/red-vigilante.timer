@@ -1,0 +1,10 @@
+[Unit]
+Description=Vigilante de la red del portátil cada minuto
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

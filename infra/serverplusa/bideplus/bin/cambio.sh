@@ -96,6 +96,20 @@ vaciar_cache() {
   fi
 }
 
+# ¿Ha sido el vigía externo (infra/cloudflare/vigia-externo) el último en tocar el registro? Deja en el comentario
+# «vigia-externo <hora>» en el mismo cambio, así que esa hora y la del último cambio del registro coinciden; si después
+# lo ha tocado otro (este script o el panel), ya no.
+del_vigia_externo() {
+  local COMENTARIO MARCA CAMBIADO
+  COMENTARIO=$(jq -r '.comment // ""' <<<"$1")
+  case "$COMENTARIO" in
+    "vigia-externo "*) ;;
+    *) return 1 ;;
+  esac
+  MARCA=$(date -d "${COMENTARIO#vigia-externo }" +%s 2>/dev/null) || return 1
+  CAMBIADO=$(date -d "$(jq -r '.modified_on // ""' <<<"$1")" +%s 2>/dev/null) || return 1
+  [ $((CAMBIADO - MARCA)) -le 300 ] && [ $((MARCA - CAMBIADO)) -le 300 ]
+}
 estado() {
   local REG CONTENIDO NUBE CONF
   REG=$(registro_www)
@@ -106,6 +120,9 @@ estado() {
     "$VERCEL") log "$NOMBRE va a VERCEL ($NUBE)" ;;
     *) log "$NOMBRE va a otro sitio: $(jq -r '.type' <<<"$REG") $CONTENIDO ($NUBE)" ;;
   esac
+  if [ "$CONTENIDO" = "$VERCEL" ] && del_vigia_externo "$REG"; then
+    log "lo ha pasado a Vercel el vigía externo ($(jq -r '.comment' <<<"$REG"))"
+  fi
   CONF=$(configuracion)
   if jq -e --arg n "$NOMBRE" 'any(.ingress[]?; .hostname == $n)' <<<"$CONF" > /dev/null; then
     log "el túnel tiene la ruta de $NOMBRE"
