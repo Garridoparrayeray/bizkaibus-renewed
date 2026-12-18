@@ -2,9 +2,13 @@
 
 `www.bideplus.eus` va por Cloudflare y un túnel hasta el portátil de casa (serverplusa, por Euskaltel). Vercel es la
 reserva: tiene la misma versión y se vuelve a él cambiando un registro DNS. Cada 2 minutos, el vigía manda `www` a
-Vercel si casa no responde por Cloudflare o si hay bloqueos del fútbol, y la trae de vuelta cuando pasan. **Lo que el
-vigía no puede arreglar es que se caiga el propio portátil o la conexión de casa**, porque cae con ellos. Para eso
-está la parte A, y se hace desde el móvil.
+Vercel si casa no responde por Cloudflare o si hay bloqueos del fútbol, y la trae de vuelta cuando pasan. Lo que ese
+vigía no puede arreglar es que se caiga el propio portátil o la conexión de casa, porque cae con ellos. Para eso hay
+dos más: el **vigilante de la red** del portátil (`red-vigilante.timer`), que reconecta la red si deja de llegar al
+router (lo del 18-12-2026: el router se reinició de madrugada y el Wi-Fi no volvió solo), y el **vigía externo**, un
+Worker de Cloudflare que cada minuto prueba casa desde fuera y, si no responde en todo un minuto, pasa `www` a Vercel
+(`infra/cloudflare/vigia-externo`). El vigía de casa la trae de vuelta cuando casa vuelve. La parte A, a mano desde
+el móvil, queda para cuando falle también eso.
 
 Las órdenes de esta guía van por SSH (Tailscale) en el servidor, como root o con `sudo`.
 
@@ -26,7 +30,8 @@ Las órdenes de esta guía van por SSH (Tailscale) en el servidor, como root o c
 
 ## A. Se ha caído todo el servidor (luz, internet, portátil colgado)
 
-Desde el móvil, en 2 minutos:
+Lo normal es que el vigía externo ya haya pasado `www` a Vercel en 1-2 minutos (sus registros: Cloudflare › Workers ›
+`bideplus-vigia-externo` › Logs). Si no lo ha hecho, desde el móvil, en 2 minutos:
 
 1. **dash.cloudflare.com** › `bideplus.eus` › **DNS › Records**.
 2. En el registro `www`, pulsa **Edit**.

@@ -20,7 +20,8 @@
 #   no      solo lo que se ve desde aquí.
 # Sin dato reciente de hayahora (caído, o sin red hacia él) se decide solo con lo de aquí, como antes.
 #
-# Solo trae de vuelta lo que sacó él: si www está en Vercel porque lo pusiste tú (cambio.sh vercel), no la toca.
+# Solo trae de vuelta lo que sacó él o el vigía externo (infra/cloudflare/vigia-externo, que la saca si casa se queda
+# sin luz o sin red): si www está en Vercel porque lo pusiste tú (cambio.sh vercel), no la toca.
 # Con la fase 2 (Redis en casa), antes de salir manda a Upstash lo último (almacen reserva); mientras www va a Vercel,
 # la reserva de cada 10 minutos (bin/reserva.sh) se para sola. Antes de volver suma a casa lo que llegó a Upstash
 # mientras servía Vercel (almacen copiar).
@@ -148,6 +149,7 @@ donde() {
   SALIDA=$("$CAMBIO" estado 2>&1) || { log "AVISO: no se sabe a dónde va www: $SALIDA"; echo nose; return 0; }
   case "$SALIDA" in
     *"va a CASA"*) echo casa ;;
+    *"vigía externo"*) echo vercel-externo ;;
     *"va a VERCEL"*) echo vercel ;;
     *) echo otro ;;
   esac
@@ -203,6 +205,16 @@ pasada() {
     exit 0
   fi
   LUGAR=$(donde)
+  # Si la ha sacado el vigía externo (casa sin red ni luz, por ejemplo), es como si la hubiera sacado este: se trae de
+  # vuelta igual, con la suma de Upstash y mirando el fútbol.
+  if [ "$LUGAR" = vercel-externo ]; then
+    LUGAR=vercel
+    if [ ! -f "$ESTADO/fuera" ]; then
+      echo "$(date -Is) (el vigía externo: casa no respondía desde fuera)" > "$ESTADO/fuera"
+      rm -f "$ESTADO/fallos" "$ESTADO/aciertos"
+      log "www está en Vercel por el vigía externo: volverá sola tras $ACIERTOS pasadas buenas seguidas"
+    fi
+  fi
   # Solo hace falta mirar el fútbol si www está en casa o fuera por el vigía.
   FUTBOL=1
   if [ "$LUGAR" = casa ] || { [ "$LUGAR" = vercel ] && [ -f "$ESTADO/fuera" ]; }; then
