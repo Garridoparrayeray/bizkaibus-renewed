@@ -821,11 +821,13 @@ const findTerminus = async (red) => {
             if (pattern.stops.length > 0) ends.add(String(pattern.stops[pattern.stops.length - 1].id));
         }
     }
+    // La de más líneas: con una sola, la tarjeta no las lista.
+    let best = null;
     for (const stopId of ends) {
         const stop = await apiJson(`/api/stops/${encodeURIComponent(stopId)}?red=${red}`);
-        if (stop?.terminusOnly && stop.departureStop && stop.lines.length > 0) return stop;
+        if (stop?.terminusOnly && stop.departureStop && stop.lines.length > (best?.lines.length || 0)) best = stop;
     }
-    return null;
+    return best;
 };
 // «la L3 y la L4» en la página (como linesList de js/app/stop.js) y la distancia como formatDistance de js/app/ui.js.
 const linesListJs = (codes) => `(() => { const names = ${JSON.stringify(codes)}.map((code) => I18n.t('app.terminus.line', { line: code })); if (names.length < 2) return names.join(''); return names.slice(0, -1).join(', ') + ' ' + I18n.t('bide.and') + ' ' + names[names.length - 1]; })()`;
@@ -833,6 +835,9 @@ const distanceText = (meters) => {
     if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
     return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
 };
+// Sin el service worker: las peticiones que hace él no pasan por la interceptación de la página (Fetch.enable).
+await send('Network.enable');
+await send('Network.setBypassServiceWorker', { bypass: true });
 const terminus = await findTerminus('irunbus');
 if (!terminus) {
     results.push('SKIP Irunbus · parada donde sus líneas solo terminan: en la base de hoy no hay ninguna con una parada cerca de la que salgan (se saltan sus 4 comprobaciones)');
@@ -852,7 +857,11 @@ if (!terminus) {
     if (departing.length > 0 && departing.length < codes.length) boardText = `I18n.t('app.terminus.boardLines', { ...${vars}, lines: ${linesListJs(departing)} })`;
     const departureHref = `/stops/${encodeURIComponent(departureStop.id)}?red=irunbus`;
     check(`Irunbus · y enlaza ${departureStop.name} (${departureStop.id}), de la que salen, con lo que hay que andar`, await waitTrue(`${shown('#live-departure-stop')} && document.getElementById('live-departure-stop').textContent === ${boardText} && document.getElementById('live-departure-stop').getAttribute('href').startsWith(${JSON.stringify(departureHref)})`), await ev("document.getElementById('live-departure-stop').textContent"));
-    check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
+    if (codes.length > 1) {
+        check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
+    } else {
+        results.push(`SKIP Irunbus · sus líneas en la lista: en ${named} solo termina una y la tarjeta no las lista`);
+    }
     fakeStop = null;
     fakeDepartures = null;
     await ev("window.__sameApp = true; document.getElementById('live-departure-stop').click(); true");
@@ -884,6 +893,8 @@ if (!renumberedStop) {
     await ev("localStorage.removeItem('irunbus_favorites'); true");
     await send('Fetch.disable');
 }
+await send('Network.setBypassServiceWorker', { bypass: false });
+await send('Network.disable');
 
 // ===== El mapa de la línea: su recorrido parada a parada, sin vehículos =====
 const mapStops = [{ id: 13200, name: 'Bilbao-Abando', lat: 43.2601, lon: -2.9286 }, { id: 13206, name: 'Ametzola', lat: 43.2545, lon: -2.9437 }];
