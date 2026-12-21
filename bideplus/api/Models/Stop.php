@@ -13,6 +13,7 @@ class Stop
     {
     }
 
+    // Con un id que el operador ha cambiado (stop_aliases), la parada de ahora, con su id nuevo y el viejo en oldId.
     public function find(int|string $iId): array|null
     {
         $Stmt = $this->safeQuery(
@@ -30,9 +31,31 @@ class Stop
             $aRow = $Stmt->fetch();
         }
         if (!$aRow) {
+            $aRow = $this->renumbered((string)$iId);
+        }
+        if (!$aRow) {
             return null;
         }
         $aRow['id'] = Ids::forOutput($aRow['id']);
+        return $aRow;
+    }
+
+    // La parada de ahora de un id viejo, con él en oldId, o null. Las bases de antes de stop_aliases no tienen la tabla.
+    private function renumbered(string $sOldId): array|null
+    {
+        if (!$this->Pdo->query("SELECT 1 FROM sqlite_master WHERE name = 'stop_aliases'")->fetchColumn()) {
+            return null;
+        }
+        $Stmt = $this->safeQuery(
+            'SELECT s.id, s.name, s.area, s.lat, s.lon FROM stop_aliases a JOIN stops s ON s.id = a.stop_id WHERE a.old_id = ?',
+            'SELECT s.id, s.name, \'\' AS area, s.lat, s.lon FROM stop_aliases a JOIN stops s ON s.id = a.stop_id WHERE a.old_id = ?',
+            [$sOldId]
+        );
+        $aRow = $Stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!$aRow) {
+            return null;
+        }
+        $aRow['oldId'] = Ids::forOutput($sOldId);
         return $aRow;
     }
 

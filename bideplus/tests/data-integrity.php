@@ -137,6 +137,13 @@ foreach (\Core\Networks::all() as $aNetwork) {
         $iBadAlias = $Count('SELECT COUNT(*) FROM trip_aliases a LEFT JOIN service_journeys sj ON sj.id = a.service_journey_id WHERE sj.id IS NULL');
         $Expect($sName . ': cada trip_alias apunta a un viaje que existe', $iBadAlias === 0, (string)$iBadAlias);
     }
+    // Paradas renumeradas: el id viejo no es una parada de hoy y lleva a una que existe.
+    if (\in_array('stop_aliases', $aTables, true)) {
+        $iBadStopAlias = $Count('SELECT COUNT(*) FROM stop_aliases a LEFT JOIN stops s ON s.id = a.stop_id
+            WHERE s.id IS NULL OR a.old_id IN (SELECT id FROM stops)');
+        $Expect($sName . ': cada parada renumerada lleva a una parada que existe y su id viejo ya no es una parada', $iBadStopAlias === 0,
+            (string)$iBadStopAlias);
+    }
 
     if ($bShapes) {
         $iBadShapeRef = $Count('SELECT COUNT(*) FROM service_journeys sj LEFT JOIN shapes s ON s.id = sj.shape_id WHERE sj.shape_id IS NOT NULL AND s.id IS NULL');

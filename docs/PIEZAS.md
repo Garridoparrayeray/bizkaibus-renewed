@@ -271,7 +271,7 @@ Cada archivo empieza con un comentario que dice para qué sirve. Aquí, una lín
 | `LineModel` | búsqueda, lista, recorridos (`patterns`) y alias de líneas |
 | `Search` | normaliza el texto de búsqueda |
 | `ServiceJourney` | viajes y calendarios: qué circula un día, festivos |
-| `Stop` | búsqueda, paradas cercanas, andenes y líneas que pasan |
+| `Stop` | búsqueda, paradas cercanas, andenes, líneas que pasan y paradas renumeradas (`stop_aliases`) |
 
 ### Servicios (`bideplus/api/Services/`)
 
