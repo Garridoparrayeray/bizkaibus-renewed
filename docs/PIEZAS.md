@@ -772,7 +772,7 @@ se carga nada de fuera.
 ```text
 Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com;
   style-src 'self'; img-src 'self' data: https://*.tile.openstreetmap.org; font-src 'self';
-  connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; worker-src 'self'; object-src 'none';
+  connect-src 'self' https://cloudflareinsights.com https://plusa.es; manifest-src 'self'; worker-src 'self'; object-src 'none';
   base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
 ```
 

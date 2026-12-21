@@ -335,7 +335,7 @@ function bideSegButton(string $sData, string $sValue, bool $bPressed, string $sK
     return '<button type="button" ' . $sData . '="' . htmlspecialchars($sValue) . '" aria-pressed="' . $sPressed . '" data-i18n="' . $sKey . '">' . htmlspecialchars($sLabel) . '</button>';
 }
 
-// Sugerencias y errores: el mensaje se manda por correo desde el móvil de quien escribe (o se copia).
+// Sugerencias y errores: van al buzón de Plusa (plusa.es/portal/consultas); si no responde, se abre el correo.
 function bideFeedback(): string
 {
     $aSite = bideSite();
@@ -350,8 +350,10 @@ function bideFeedback(): string
         . '<label class="bide-feedback-field"><span class="bide-visually-hidden" data-i18n="bide.feedback.message">Mensaje</span>'
         . '<textarea maxlength="1500" rows="5" data-feedback-text data-i18n-attr="placeholder:bide.feedback.placeholder" placeholder="Cuéntame qué ha pasado o qué te gustaría, y en qué pantalla."></textarea>'
         . '<span class="bide-feedback-count" data-feedback-count>0 / 1500</span></label>'
+        . '<label class="bide-feedback-email"><span data-i18n="bide.feedback.emailLabel">Tu correo</span><small data-i18n="bide.feedback.emailHint">Opcional, solo si quieres respuesta.</small>'
+        . '<input type="email" maxlength="190" autocomplete="email" inputmode="email" data-feedback-reply></label>'
         . '<label class="bide-feedback-tech"><input type="checkbox" checked data-feedback-tech><span><strong data-i18n="bide.feedback.tech">Incluir datos técnicos</strong><small data-i18n="bide.feedback.techHint">Versión, sistema y pantalla. Nunca tu ubicación ni tus datos.</small></span></label>'
-        . '<div class="bide-feedback-actions"><button type="button" class="bide-button" data-feedback-send data-i18n="bide.feedback.send">Enviar por correo</button>'
+        . '<div class="bide-feedback-actions"><button type="button" class="bide-button" data-feedback-send data-i18n="bide.feedback.send">Enviar</button>'
         . '<button type="button" class="bide-button is-secondary" data-feedback-copy data-i18n="bide.feedback.copy">Copiar mensaje</button></div>'
         . '<p class="bide-feedback-status" data-feedback-status role="status"></p></section>';
 }
