@@ -16,10 +16,20 @@ if ($sSavedDir === null || $sNewDir === null || !is_dir($sNewDir)) {
     fwrite(STDERR, "Uso: php scripts/gtfs-principales.php GUARDADOS NUEVOS\n");
     exit(1);
 }
-$sOldFile = $sSavedDir . '/principales.json';
-$aOld = is_file($sOldFile) ? (json_decode((string)file_get_contents($sOldFile), true) ?: []) : [];
-$sTsvFile = $sNewDir . '/principales.tsv';
-$sTsv = is_file($sTsvFile) ? (string)file_get_contents($sTsvFile) : '';
+$aOld = [];
+if (is_file($sSavedDir . '/principales.json')) {
+    $aOld = json_decode((string)file_get_contents($sSavedDir . '/principales.json'), true);
+}
+if (!is_array($aOld)) {
+    $aOld = [];
+}
+$sTsv = '';
+if (is_file($sNewDir . '/principales.tsv')) {
+    $sTsv = (string)file_get_contents($sNewDir . '/principales.tsv');
+}
 $aNew = Download::mergePrimaryHashes($aOld, $sTsv, gmdate('Y-m-d'));
 file_put_contents($sNewDir . '/principales.json', json_encode($aNew, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
-exit($aNew === $aOld ? 3 : 0);
+if ($aNew === $aOld) {
+    exit(3);
+}
+exit(0);

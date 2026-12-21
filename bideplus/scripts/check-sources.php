@@ -112,17 +112,27 @@ function compareGtfs(string $sPrimary, string $sFallback): array
 // Las versiones que dio cada principal: [nombre de su copia guardada => [sha256 => último día en que la dio]].
 function primaryHashes(?string $sFile): array
 {
-    if ($sFile !== null) {
-        $sJson = is_file($sFile) ? (string)file_get_contents($sFile) : '';
-    } else {
-        $sRepo = getenv('GITHUB_REPOSITORY') ?: 'Garridoparrayeray/bizkaibus-renewed';
+    $sJson = '';
+    if ($sFile !== null && is_file($sFile)) {
+        $sJson = (string)file_get_contents($sFile);
+    }
+    if ($sFile === null) {
+        $sRepo = getenv('GITHUB_REPOSITORY');
+        if (!$sRepo) {
+            $sRepo = 'Garridoparrayeray/bizkaibus-renewed';
+        }
         $Ch = curl_init("https://github.com/$sRepo/releases/download/gtfs-guardados/principales.json");
         curl_setopt_array($Ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 60]);
-        $sJson = (string)curl_exec($Ch);
-        $sJson = curl_getinfo($Ch, CURLINFO_RESPONSE_CODE) === 200 ? $sJson : '';
+        $sBody = (string)curl_exec($Ch);
+        if (curl_getinfo($Ch, CURLINFO_RESPONSE_CODE) === 200) {
+            $sJson = $sBody;
+        }
     }
     $aHashes = json_decode($sJson, true);
-    return is_array($aHashes) ? $aHashes : [];
+    if (!is_array($aHashes)) {
+        return [];
+    }
+    return $aHashes;
 }
 
 // Si el respaldo es una versión anterior de la principal: [vale, texto]; o null si no lo es.
@@ -138,7 +148,10 @@ function laggingCopy(string $sFallbackPath, array $aSeen, string $sToday): array
     if ($iDays === 0) {
         return [true, 'AVISO: va por detrás, pero es byte a byte una versión que la principal dio hoy'];
     }
-    return [true, "AVISO: va $iDays " . ($iDays === 1 ? 'día' : 'días') . ' por detrás, pero es byte a byte una versión que dio la principal'];
+    if ($iDays === 1) {
+        return [true, 'AVISO: va 1 día por detrás, pero es byte a byte una versión que dio la principal'];
+    }
+    return [true, "AVISO: va $iDays días por detrás, pero es byte a byte una versión que dio la principal"];
 }
 
 // Entre reintentos, 10 s (salvo que se pida otra espera).
@@ -164,7 +177,12 @@ foreach ($aPairs as [$sName, $sPrimary, $sFallback]) {
         if (!$bSame) {
             // «red/fuente» se guarda como «red-fuente».
             $aLag = laggingCopy($sFallbackPath, $aPrimaryHashes[str_replace('/', '-', $sName)] ?? [], gmdate('Y-m-d'));
-            [$bSame, $sWhy] = $aLag === null ? [false, $sWhy] : [$aLag[0], $aLag[0] ? $aLag[1] : $aLag[1] . " ($sWhy)"];
+            if ($aLag !== null && $aLag[0]) {
+                [$bSame, $sWhy] = $aLag;
+            }
+            if ($aLag !== null && !$aLag[0]) {
+                $sWhy = $aLag[1] . " ($sWhy)";
+            }
         }
         $sResult = $sWhy;
         if (!$bSame) {
