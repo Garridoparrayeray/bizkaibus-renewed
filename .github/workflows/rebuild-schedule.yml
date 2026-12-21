@@ -189,7 +189,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/gtfs-guardados" "$RUNNER_TEMP/gtfs-nuevos"
-          gh release download gtfs-guardados --repo "${{ github.repository }}" -D "$RUNNER_TEMP/gtfs-guardados" -p '*.zip' \
+          gh release download gtfs-guardados --repo "${{ github.repository }}" -D "$RUNNER_TEMP/gtfs-guardados" -p '*.zip' -p 'principales.json' \
             || echo "::notice::Aún no hay copias guardadas de los GTFS (release «gtfs-guardados»)"
           echo "BIDE_GTFS_GUARDADOS=$RUNNER_TEMP/gtfs-guardados" >> "$GITHUB_ENV"
           echo "BIDE_GTFS_NUEVOS=$RUNNER_TEMP/gtfs-nuevos" >> "$GITHUB_ENV"
@@ -264,6 +264,10 @@ jobs:
               NUEVAS+=("$f")
             fi
           done
+          # Las huellas de lo que dio cada fuente principal (para scripts/check-sources.php): cambian aunque los GTFS no.
+          if php bideplus/scripts/gtfs-principales.php "$BIDE_GTFS_GUARDADOS" "$BIDE_GTFS_NUEVOS"; then
+            NUEVAS+=("$BIDE_GTFS_NUEVOS/principales.json")
+          fi
           if [ ${#NUEVAS[@]} -eq 0 ]; then
             echo "Las copias guardadas de los GTFS ya están al día"
             exit 0
