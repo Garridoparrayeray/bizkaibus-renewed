@@ -46,6 +46,13 @@ class Schema
                 line_id TEXT NOT NULL
             )
         ');
+        // Ids de parada que el operador ha cambiado (Build\StopAliases): el viejo lleva a la parada de ahora.
+        $Pdo->exec('
+            CREATE TABLE stop_aliases (
+                old_id TEXT PRIMARY KEY,
+                stop_id TEXT NOT NULL
+            )
+        ');
         $Pdo->exec('
             CREATE TABLE journey_patterns (
                 id TEXT PRIMARY KEY,

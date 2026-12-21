@@ -138,6 +138,11 @@ jobs:
                 fi
                 REDES="$REDES $RED"
               done
+              # Una red con paradas sembradas a mano (bideplus/scripts/stop-aliases/<red>.json) que cambian: solo esa.
+              for RED in $(printf '%s\n' "$CAMBIOS" | sed -nE 's#^bideplus/scripts/stop-aliases/([^/]+)\.json$#\1#p'); do
+                [ -f "bideplus/api/Networks/$RED.php" ] || continue
+                REDES="$REDES $RED"
+              done
               REDES="$(echo $REDES | xargs)"
             fi
           fi
@@ -197,6 +202,8 @@ jobs:
           # Lo que el constructor descarta del origen (paradas que faltan) va a los avisos del dueño.
           grep -h "quitados de sus viajes" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- bus: /' >> "$RUNNER_TEMP/avisos.md" || true
           grep -h "copia guardada" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
+          # Los cambios grandes frente a la base de ayer (paradas renumeradas, líneas, viajes): Build\Changes.
+          grep -h "^CAMBIO: " "$RUNNER_TEMP/bus-build.log" | sed 's/^CAMBIO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
 
       # Cada base se genera aparte y solo sustituye a la de ayer si termina bien y no está vacía (build-database.php
       # también falla si no hay ningún viaje en los próximos 14 días). Si falla una obligatoria (gtfs.required), el
@@ -222,6 +229,8 @@ jobs:
               echo "OK: $network reconstruida"
               # Lo que el constructor descarta del origen (paradas que faltan) va a los avisos del dueño.
               grep -h "quitados de sus viajes" "$RUNNER_TEMP/build-$network.err" | sort -u | sed "s/^AVISO: /- $network: /" >> "$RUNNER_TEMP/avisos.md" || true
+              # Los cambios grandes frente a la base de ayer (paradas renumeradas, líneas, viajes): Build\Changes.
+              grep -h "^CAMBIO: " "$RUNNER_TEMP/build-$network.err" | sed 's/^CAMBIO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
               continue
             fi
             echo "$network" >> "$RUNNER_TEMP/redes-fallidas"

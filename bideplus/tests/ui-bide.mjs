@@ -800,23 +800,90 @@ check('Bizkaibus · uno en directo pasado hace 1 min ya no sale, ni uno sin dire
 fakeDepartures = null;
 await send('Fetch.disable');
 
-// ===== Irunbus 1592: la L3 y la L4 solo terminan ahí; la tarjeta lo dice y enlaza la parada de la que salen =====
-fakeStop = { id: 1592, name: 'Fermín Calbetón-guilló', area: 'Beraun, Irun', lat: 43.3393, lon: -1.7882,
-    lines: [{ id: 3, code: 'L3', name: 'San Juan-artia' }, { id: 4, code: 'L4', name: 'San Juan-anzaran-olaberria' }],
-    terminusOnly: true, departureStop: { id: 1517, name: 'Irun - Fermín Calbetón Kalea 3', distanceM: 59, lineCodes: ['L3', 'L4'] } };
-fakeDepartures = { stop: { id: 1592, name: 'Fermín Calbetón-guilló' }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
-await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/stops/*' }] });
-await go('/stops/1592?red=irunbus', 3000);
-const terminusText = "I18n.count('app.terminus', 2, { lines: [I18n.t('app.terminus.line', { line: 'L3' }), I18n.t('app.terminus.line', { line: 'L4' })].join(' ' + I18n.t('bide.and') + ' ') })";
-check('Irunbus · donde la L3 y la L4 solo terminan: «Aquí terminan la L3 y la L4», no «Sin próximas salidas»', await waitTrue(`document.getElementById('live-headsign').textContent === ${terminusText}`), await ev("document.getElementById('live-headsign').textContent"));
-const boardText = "I18n.count('app.terminus.boardAt', 2, { stop: 'Irun - Fermín Calbetón Kalea 3', distance: '60 m' })";
-check('Irunbus · y enlaza la parada de la que salen, con lo que hay que andar', await waitTrue(`${shown('#live-departure-stop')} && document.getElementById('live-departure-stop').textContent === ${boardText} && document.getElementById('live-departure-stop').getAttribute('href').startsWith('/stops/1517?red=irunbus')`), await ev("document.getElementById('live-departure-stop').textContent"));
-check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
-fakeStop = null;
-fakeDepartures = null;
-await ev("window.__sameApp = true; document.getElementById('live-departure-stop').click(); true");
-check('Irunbus · el enlace abre esa parada dentro de la app, como las demás', await waitTrue("location.pathname === '/stops/1517' && window.__sameApp === true && !document.getElementById('live-card').hidden && document.getElementById('live-departure-stop').hidden"));
-await send('Fetch.disable');
+// ===== Irunbus: una parada donde sus líneas solo terminan; la tarjeta lo dice y enlaza la parada de la que salen =====
+// La parada sale de la base de hoy, por la API (la página la pinta el servidor, así que tiene que existir): un final de
+// recorrido donde todas sus líneas solo terminan y con una parada cerca de la que salen. Sin un número escrito a mano,
+// que el operador puede cambiar (el 21-12-2026 la 1592, «Fermín Calbetón-guilló», pasó a ser la 12004).
+const apiJson = async (path) => {
+    try {
+        const response = await fetch(BASE + path);
+        if (!response.ok) return null;
+        return await response.json();
+    } catch (e) {
+        return null;
+    }
+};
+const findTerminus = async (red) => {
+    const ends = new Set();
+    for (const line of (await apiJson(`/api/lines?red=${red}`))?.lines || []) {
+        const route = await apiJson(`/api/lines/${encodeURIComponent(line.id)}/route?red=${red}`);
+        for (const pattern of route?.patterns || []) {
+            if (pattern.stops.length > 0) ends.add(String(pattern.stops[pattern.stops.length - 1].id));
+        }
+    }
+    for (const stopId of ends) {
+        const stop = await apiJson(`/api/stops/${encodeURIComponent(stopId)}?red=${red}`);
+        if (stop?.terminusOnly && stop.departureStop && stop.lines.length > 0) return stop;
+    }
+    return null;
+};
+// «la L3 y la L4» en la página (como linesList de js/app/stop.js) y la distancia como formatDistance de js/app/ui.js.
+const linesListJs = (codes) => `(() => { const names = ${JSON.stringify(codes)}.map((code) => I18n.t('app.terminus.line', { line: code })); if (names.length < 2) return names.join(''); return names.slice(0, -1).join(', ') + ' ' + I18n.t('bide.and') + ' ' + names[names.length - 1]; })()`;
+const distanceText = (meters) => {
+    if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
+    return `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
+};
+const terminus = await findTerminus('irunbus');
+if (!terminus) {
+    results.push('SKIP Irunbus · parada donde sus líneas solo terminan: en la base de hoy no hay ninguna con una parada cerca de la que salgan (se saltan sus 4 comprobaciones)');
+} else {
+    const departureStop = terminus.departureStop;
+    const codes = terminus.lines.map((line) => line.code);
+    const departing = departureStop.lineCodes || [];
+    const named = `${terminus.name} (${terminus.id})`;
+    fakeStop = terminus;
+    fakeDepartures = { stop: { id: terminus.id, name: terminus.name }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/stops/*' }] });
+    await go(`/stops/${encodeURIComponent(terminus.id)}?red=irunbus`, 3000);
+    const terminusText = `I18n.count('app.terminus', ${codes.length}, { lines: ${linesListJs(codes)} })`;
+    check(`Irunbus · en ${named}, donde ${codes.join(' y ')} solo terminan: «Aquí terminan…», no «Sin próximas salidas»`, await waitTrue(`document.getElementById('live-headsign').textContent === ${terminusText}`), await ev("document.getElementById('live-headsign').textContent"));
+    const vars = JSON.stringify({ stop: departureStop.name, distance: distanceText(departureStop.distanceM) });
+    let boardText = `I18n.count('app.terminus.boardAt', ${codes.length}, ${vars})`;
+    if (departing.length > 0 && departing.length < codes.length) boardText = `I18n.t('app.terminus.boardLines', { ...${vars}, lines: ${linesListJs(departing)} })`;
+    const departureHref = `/stops/${encodeURIComponent(departureStop.id)}?red=irunbus`;
+    check(`Irunbus · y enlaza ${departureStop.name} (${departureStop.id}), de la que salen, con lo que hay que andar`, await waitTrue(`${shown('#live-departure-stop')} && document.getElementById('live-departure-stop').textContent === ${boardText} && document.getElementById('live-departure-stop').getAttribute('href').startsWith(${JSON.stringify(departureHref)})`), await ev("document.getElementById('live-departure-stop').textContent"));
+    check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
+    fakeStop = null;
+    fakeDepartures = null;
+    await ev("window.__sameApp = true; document.getElementById('live-departure-stop').click(); true");
+    check('Irunbus · el enlace abre esa parada dentro de la app, como las demás', await waitTrue(`location.pathname === ${JSON.stringify('/stops/' + encodeURIComponent(departureStop.id))} && window.__sameApp === true && !document.getElementById('live-card').hidden && document.getElementById('live-departure-stop').hidden`));
+    await send('Fetch.disable');
+}
+
+// ===== Parada renumerada por el operador: el favorito con el número viejo pasa al nuevo, sin repetirse =====
+// La API da la parada de ahora con el número viejo en oldId (interceptada: no depende de que la base tenga ninguna).
+const renumberedStop = (await apiJson('/api/nearby?red=irunbus&lat=43.3393&lon=-1.7882&limit=1'))?.stops?.[0];
+if (!renumberedStop) {
+    results.push('SKIP favoritos de una parada renumerada: Irunbus no da ninguna parada cerca de su centro');
+} else {
+    const newId = String(renumberedStop.id);
+    fakeStop = { id: renumberedStop.id, name: renumberedStop.name, area: '', lat: renumberedStop.lat, lon: renumberedStop.lon, oldId: 'VIEJA-1', lines: [], terminusOnly: false, departureStop: null };
+    fakeDepartures = { stop: { id: renumberedStop.id, name: renumberedStop.name, oldId: 'VIEJA-1' }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/stops/*' }] });
+    await go('/?red=irunbus', 1500);
+    await ev(`localStorage.setItem('irunbus_favorites', JSON.stringify([{ type: 'stop', refId: 'VIEJA-1' }, { type: 'line', refId: '3' }])); true`);
+    await go('/?red=irunbus', 2000);
+    await ev("document.getElementById('menu-favorites-open').click(); true");
+    const renamedOnly = JSON.stringify([{ type: 'stop', refId: newId }, { type: 'line', refId: '3' }]);
+    check('parada renumerada · en Favoritos, el número viejo pasa al nuevo y su enlace también', await waitTrue(`localStorage.getItem('irunbus_favorites') === ${JSON.stringify(renamedOnly)} && [...document.querySelectorAll('#favorites-list a')].some((a) => a.getAttribute('href').startsWith(${JSON.stringify('/stops/' + encodeURIComponent(newId) + '?red=irunbus')}))`), await ev("localStorage.getItem('irunbus_favorites')"));
+    await ev(`localStorage.setItem('irunbus_favorites', JSON.stringify([{ type: 'stop', refId: 'VIEJA-1' }, { type: 'stop', refId: ${JSON.stringify(newId)} }, { type: 'line', refId: '3' }])); true`);
+    await go(`/stops/${encodeURIComponent(newId)}?red=irunbus`, 3000);
+    check('parada renumerada · al abrirla, el favorito viejo pasa al nuevo sin repetirse (ya estaba) y sale marcado', await waitTrue(`localStorage.getItem('irunbus_favorites') === ${JSON.stringify(renamedOnly)} && document.getElementById('live-favorite').getAttribute('aria-pressed') === 'true'`), await ev("localStorage.getItem('irunbus_favorites')"));
+    fakeStop = null;
+    fakeDepartures = null;
+    await ev("localStorage.removeItem('irunbus_favorites'); true");
+    await send('Fetch.disable');
+}
 
 // ===== El mapa de la línea: su recorrido parada a parada, sin vehículos =====
 const mapStops = [{ id: 13200, name: 'Bilbao-Abando', lat: 43.2601, lon: -2.9286 }, { id: 13206, name: 'Ametzola', lat: 43.2545, lon: -2.9437 }];

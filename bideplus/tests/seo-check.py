@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -156,6 +157,22 @@ for path, location in (('/MAPA', '/mapa'), ('/mapa/', '/mapa'), ('/Stops/2877/',
     code, headers, page = fetch(path)
     got = headers.get('Location', '').replace(BASE, '')
     expect(code == 301 and got == location, f'{path}: {code} -> {got!r} (esperaba 301 -> {location})')
+# Una parada que el operador ha renumerado (tabla stop_aliases): su dirección vieja, con 301 a la nueva y la misma
+# consulta; también la pantalla.
+for network, database in (line.split()[:2] for line in subprocess.check_output([PHP, os.path.join(ROOT, 'scripts/networks.php')], text=True).splitlines()):
+    try:
+        connection = sqlite3.connect(f'file:{os.path.join(ROOT, "data", database + ".sqlite")}?mode=ro', uri=True)
+        aliases = connection.execute('SELECT old_id, stop_id FROM stop_aliases LIMIT 2').fetchall()
+        connection.close()
+    except sqlite3.OperationalError:
+        aliases = []
+    for old_id, stop_id in aliases:
+        for page in ('stops', 'pantalla'):
+            path = f'/{page}/{urllib.parse.quote(old_id, safe="")}?red={network}&lang=eu'
+            location = f'/{page}/{urllib.parse.quote(stop_id, safe="")}?red={network}&lang=eu'
+            code, headers, _ = fetch(path)
+            got = headers.get('Location', '').replace(BASE, '')
+            expect(code == 301 and got == location, f'{path}: {code} -> {got!r} (esperaba 301 -> {location})')
 for path, lang in (('/stops/', 'es'), ('/lines/', 'es'), ('/stops', 'es'), ('/nada-por-aqui', 'es'), ('/nada?lang=eu', 'eu'), ('/stops/99999999?lang=en', 'en'), ('/lines/MB/L9?red=metro&lang=fr', 'fr')):
     code, headers, page = fetch(path)
     expect(code == 404 and f'<html lang="{lang}"' in page and 'noindex' in meta_robots(page), f'{path}: {code}, sin 404 en {lang} con noindex')

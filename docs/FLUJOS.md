@@ -687,6 +687,7 @@ Lo deciden los pasos «Decidir el tipo de despliegue» y «Redes que se reconstr
 | push que toca el constructor: `bideplus/scripts/build*`, `bideplus/scripts/networks.php`, `bideplus/api/Core/Networks.php` o `.github/workflows/rebuild-schedule.yml` | todas |
 | push con 300 ficheros cambiados o más, o si no se puede comparar con el commit anterior | todas |
 | push que cambia fichas `bideplus/api/Networks/<red>.php` | solo las redes cuya huella de construcción cambia (`php bideplus/scripts/networks.php --build-hash=<ficha>`, antes y después) |
+| push que cambia paradas sembradas `bideplus/scripts/stop-aliases/<red>.json` | esas redes ([DATOS.md](DATOS.md), sección 3.6) |
 | cualquier otro push | ninguna: van las bases de la release `bases` |
 | en cualquier caso, si las bases de la release son de una completa de hace más de 36 horas o no se pudieron bajar | todas |
 
@@ -884,7 +885,9 @@ En este orden, todo en `rebuild-schedule.yml`:
 8. **Certificado de Vercel para `www`** (aunque algo haya fallado): los días que le quedan, en el resumen; en rojo y
    en la incidencia si son menos de 25 (sección 4.5).
 9. **Avisar al dueño** (siempre, aunque algo haya fallado): si hubo avisos, un comentario en la incidencia abierta
-   «Avisos de la reconstrucción diaria», o la crea. GitHub no avisa de los `::warning::`; la incidencia sí.
+   «Avisos de la reconstrucción diaria», o la crea. GitHub no avisa de los `::warning::`; la incidencia sí. Entre los
+   avisos van las líneas `CAMBIO: ` de cada construcción: los cambios grandes de una red frente a su base de ayer
+   («Irunbus+: 52 paradas han cambiado de número; se han creado 52 redirecciones»; [DATOS.md](DATOS.md), sección 3.3).
 
 ### 4.9 Qué cambios no despliegan nada
 

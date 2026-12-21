@@ -41,10 +41,11 @@ STOP_REF = {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM}
 SCHEMAS = {
     'search': {'stops': [{'id': ID, 'name': str, 'area': str, 'lat': NUM, 'lon': NUM}], 'lines': [LINE]},
     # terminusOnly: en la parada solo terminan viajes; departureStop, la más cercana de la que salen sus líneas (o null).
+    # oldId: el id con que se pidió, si es uno viejo de una parada que el operador ha renumerado (si no, null).
     'stop': {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM, 'lines': [LINE], 'terminusOnly': bool,
-             'departureStop': opt({'id': ID, 'name': str, 'distanceM': NUM, 'lineCodes': [str]})},
+             'departureStop': opt({'id': ID, 'name': str, 'distanceM': NUM, 'lineCodes': [str]}), 'oldId': opt(ID)},
     'departures': {
-        'stop': {'id': ID, 'name': str},
+        'stop': {'id': ID, 'name': str, 'oldId': opt(ID)},
         'departures': [{
             'lineId': ID, 'lineCode': str, 'lineName': str, 'headsign': opt(str), 'tripKey': str, 'unscheduled': bool,
             'scheduledTime': 'hm', 'etaMinutes': int, 'etaAt': int, 'status': 'status', 'delayMinutes': opt(int),
