@@ -733,7 +733,13 @@ if (is_file($sAlavaDb)) {
     $aMasterLive = ['15911' => [0, '1'], '20882' => [3, '412'], '21994' => [4, '71'], '22038' => [0, '142'],
         '22046' => [0, '79'], '22151' => [4, '10'], '22195' => [0, '4'], '25426' => [0, '399'], '25902' => [0, '1'],
         '25962' => [0, '135']];
-    $Expect('Álavabus, feed real: los mismos viajes en directo y con el mismo retraso que en master', $aRealLive === $aMasterLive, json_encode($aRealLive));
+    // La base es la de hoy: cuando Álavabus quita viajes de su horario (el 21-12-2026 quitó 293 por Navidad), esos ya
+    // no pueden salir en directo. Se comparan los que siguen en el horario, y tienen que quedar al menos la mitad.
+    $aStillThere = array_flip($PdoReal->query('SELECT id FROM service_journeys')->fetchAll(PDO::FETCH_COLUMN));
+    $aMasterKept = array_intersect_key($aMasterLive, $aStillThere);
+    $Expect('Álavabus, feed real: los mismos viajes en directo y con el mismo retraso que en master (los que siguen en el horario)',
+        count($aMasterKept) >= 5 && array_intersect_key($aRealLive, $aMasterLive) === $aMasterKept,
+        json_encode(['siguen' => count($aMasterKept), 'sale' => $aRealLive]));
     $aRealDiag = $MReal->diagnostics();
     $Expect('Álavabus, feed real: sin retrasos absurdos (p95 de 11 min, como en master)', ($aRealDiag['delayMinutes']['p95'] ?? null) === 11, json_encode($aRealDiag));
     $aStale = $MReal->enrich('828', [['service_journey_id' => '20925', 'trip_number' => '20925', 'stop_seq' => 1, 'arrival_seconds' => 0, 'status' => 'scheduled', 'etaSeconds' => 0, 'delaySeconds' => 0]]);
