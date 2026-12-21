@@ -5,6 +5,7 @@
     if (!root.classList.contains('bide')) return;
 
     const MAX_FEEDBACK = 1500;
+    const FEEDBACK_INBOX = 'https://plusa.es/api/public/inquiries';
     const OFFLINE_START_DELAY_MS = 3000;
     // Si el navegador no queda libre, la descarga empieza igual pasado este tiempo.
     const OFFLINE_IDLE_TIMEOUT_MS = 10000;
@@ -286,6 +287,31 @@
         ].join('\n');
     }
 
+    // Lo mismo que technicalData, con las claves que admite Plusa (cualquier otra la descarta).
+    function technicalContext() {
+        let installed = 'no';
+        if (root.classList.contains('is-standalone')) installed = 'sí';
+        return {
+            version: feedback.dataset.feedbackVersion || '',
+            page: location.pathname,
+            platform: navigator.platform || '',
+            screen: `${window.innerWidth}×${window.innerHeight} (×${window.devicePixelRatio || 1})`,
+            language: root.lang,
+            installed,
+            online: String(navigator.onLine),
+            userAgent: navigator.userAgent,
+        };
+    }
+
+    // El buzón de consultas de Plusa. Va como text/plain para que el navegador no haga la petición previa (CORS).
+    async function sendToPlusa(parts, reply) {
+        const type = feedback.querySelector('[data-feedback-type][aria-pressed="true"]').dataset.feedbackType;
+        const payload = { app: 'bide-plus', kind: type, message: parts.text, email: reply, locale: root.lang, context: {}, website: '' };
+        if (feedback.querySelector('[data-feedback-tech]').checked) payload.context = technicalContext();
+        const response = await fetch(FEEDBACK_INBOX, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+        return response.status;
+    }
+
     function setFeedbackStatus(key, vars) {
         feedback.querySelector('[data-feedback-status]').textContent = translate(key, vars);
     }
@@ -304,13 +330,38 @@
                 feedback.querySelectorAll('[data-feedback-type]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
             });
         });
-        feedback.querySelector('[data-feedback-send]').addEventListener('click', () => {
+        feedback.querySelector('[data-feedback-send]').addEventListener('click', async (event) => {
             const parts = feedbackParts();
             if (!parts.text) {
                 setFeedbackStatus('bide.feedback.empty');
                 textarea.focus();
                 return;
             }
+            const replyField = feedback.querySelector('[data-feedback-reply]');
+            const reply = replyField.value.trim();
+            if (reply && !replyField.checkValidity()) {
+                setFeedbackStatus('bide.feedback.emailInvalid');
+                replyField.focus();
+                return;
+            }
+            const button = event.currentTarget;
+            button.disabled = true;
+            let status = 0;
+            try {
+                status = await sendToPlusa(parts, reply);
+            } catch (error) {
+                status = 0;
+            }
+            button.disabled = false;
+            if (status === 201) {
+                textarea.value = '';
+                count.textContent = `0 / ${MAX_FEEDBACK}`;
+                if (reply) setFeedbackStatus('bide.feedback.sentReply', { email: reply });
+                else setFeedbackStatus('bide.feedback.sent');
+                return;
+            }
+            // Sin conexión, demasiados envíos seguidos o Plusa caído: el correo de siempre.
+            setFeedbackStatus('bide.feedback.fallback');
             location.href = `mailto:${parts.email}?subject=${encodeURIComponent(parts.subject)}&body=${encodeURIComponent(parts.body)}`;
         });
         feedback.querySelector('[data-feedback-copy]').addEventListener('click', async () => {

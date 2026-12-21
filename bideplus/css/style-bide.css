@@ -865,6 +865,33 @@ html.bide .bide-feedback {
             font-size: calc(12px * var(--text-scale, 1));
             font-variant-numeric: tabular-nums;
         }
+    html.bide .bide-feedback-email {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: calc(14.72px * var(--text-scale, 1));
+        font-weight: 600;
+    }
+        html.bide .bide-feedback-email small {
+            color: var(--bide-muted);
+            font-size: calc(12.8px * var(--text-scale, 1));
+            font-weight: 400;
+        }
+        html.bide .bide-feedback-email > input {
+            min-height: 44px;
+            padding: 10px 14px;
+            border: 1px solid var(--bide-line);
+            border-radius: 12px;
+            background: var(--bide-surface);
+            color: var(--bide-ink);
+            font: inherit;
+            font-size: calc(16px * var(--text-scale, 1));
+            font-weight: 400;
+        }
+            html.bide .bide-feedback-email > input:focus-visible {
+                outline: 3px solid var(--primary, var(--bide-green));
+                outline-offset: 1px;
+            }
     html.bide .bide-feedback-tech {
         display: flex;
         align-items: flex-start;
