@@ -80,12 +80,16 @@ async function hydrateFavoriteLabel(favorite, button, cacheKey) {
         let area = '';
         if (favorite.type === 'stop') {
             const details = await Api.stop(favorite.refId);
+            if (renumbered(details) && String(details.id) !== favorite.refId) {
+                renameFavorite('stop', favorite.refId, String(details.id));
+                return;
+            }
             label = details.name;
             area = details.area;
         } else {
             const details = await Api.line(favorite.refId);
             if (String(details.id) !== favorite.refId) {
-                renameLineFavorite(favorite.refId, String(details.id));
+                renameFavorite('line', favorite.refId, String(details.id));
                 return;
             }
             label = `${details.code} ${details.name}`;
@@ -97,13 +101,19 @@ async function hydrateFavoriteLabel(favorite, button, cacheKey) {
     }
 }
 
-// El operador ha cambiado el id de la línea (la API da la de ahora): el favorito pasa al nuevo, sin repetirse.
-function renameLineFavorite(oldId, newId) {
+// Una parada que la API da con el número viejo en oldId: el operador la ha renumerado.
+export function renumbered(stop) {
+    return stop.oldId !== undefined && stop.oldId !== null;
+}
+
+// El operador ha cambiado el id de la línea o de la parada (la API da la de ahora): el favorito pasa al nuevo, sin
+// repetirse si ya estaba.
+export function renameFavorite(type, oldId, newId) {
     const seen = new Set();
     const favorites = [];
     for (const favorite of readFavorites()) {
         let renamed = favorite;
-        if (favorite.type === 'line' && favorite.refId === oldId) renamed = { type: 'line', refId: newId };
+        if (favorite.type === type && favorite.refId === oldId) renamed = { type, refId: newId };
         const key = favoriteKey(renamed.type, renamed.refId);
         if (seen.has(key)) continue;
         seen.add(key);
