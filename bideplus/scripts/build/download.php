@@ -32,6 +32,7 @@ class Download
             if ($bOk) {
                 self::$sLastSource = 'primary';
                 self::keepCopy($sResult, $sSavedName);
+                self::notePrimary($sResult, $sSavedName);
                 return $sResult;
             }
 
@@ -108,6 +109,55 @@ class Download
             return;
         }
         copy($sPath, $sDir . '/' . $sSavedName . '.zip');
+    }
+
+    // Apunta la huella (sha256) del GTFS que dio la fuente principal en BIDE_GTFS_NUEVOS/principales.tsv. El despliegue
+    // las junta en principales.json (release «gtfs-guardados»): así scripts/check-sources.php sabe qué versiones publicó
+    // de verdad cada principal, y un respaldo que copia con retraso (el de Renfe en MoveUskadi, un día después) se
+    // reconoce byte a byte como una de ellas.
+    private static function notePrimary(string $sPath, ?string $sSavedName): void
+    {
+        $sDir = getenv('BIDE_GTFS_NUEVOS');
+        if ($sSavedName === null || $sDir === false || $sDir === '' || !is_dir($sDir)) {
+            return;
+        }
+        file_put_contents($sDir . '/principales.tsv', $sSavedName . "\t" . hash_file('sha256', $sPath) . "\n", FILE_APPEND);
+    }
+
+    /*
+     * Junta las huellas de principales.tsv con las que ya había (principales.json): por cada copia guardada, cada
+     * versión de su fuente principal con el último día (UTC) en que se bajó. Quedan las de los últimos $iKeepDays días.
+     * [nombre => [sha256 => 'AAAA-MM-DD']]
+     */
+    public static function mergePrimaryHashes(array $aOld, string $sTsv, string $sToday, int $iKeepDays = 14): array
+    {
+        $aHashes = $aOld;
+        foreach (preg_split('/\R/', $sTsv, -1, PREG_SPLIT_NO_EMPTY) as $sLine) {
+            $aParts = explode("\t", trim($sLine));
+            if (count($aParts) === 2 && preg_match('/^[0-9a-f]{64}$/', $aParts[1])) {
+                $aHashes[$aParts[0]][$aParts[1]] = $sToday;
+            }
+        }
+        $sOldest = (new \DateTimeImmutable($sToday))->modify("-$iKeepDays days")->format('Y-m-d');
+        foreach ($aHashes as $sName => $aSeen) {
+            $aHashes[$sName] = array_filter($aSeen, fn(string $sDay): bool => $sDay >= $sOldest);
+            if ($aHashes[$sName] === []) {
+                unset($aHashes[$sName]);
+            }
+        }
+        ksort($aHashes);
+        return $aHashes;
+    }
+
+    // Cuántos días hace que la principal dio, byte a byte, el fichero $sPath ($aSeen: [sha256 => último día]); o null
+    // si nunca lo dio.
+    public static function primaryVersionAge(string $sPath, array $aSeen, string $sToday): int|null
+    {
+        $sDay = $aSeen[hash_file('sha256', $sPath)] ?? null;
+        if (!is_string($sDay)) {
+            return null;
+        }
+        return (int)(new \DateTimeImmutable($sDay))->diff(new \DateTimeImmutable($sToday))->days;
     }
 
     // Una copia de trabajo de la copia guardada del GTFS, si la hay y es un GTFS; o null.
