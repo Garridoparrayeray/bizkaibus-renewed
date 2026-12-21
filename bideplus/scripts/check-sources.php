@@ -3,8 +3,11 @@
 // de verdad el mismo dato que la fuente principal: los baja los dos y los compara. Mismos bytes, o los mismos ids de
 // paradas, líneas y viajes y el mismo último día de servicio, vale; cualquier otra cosa es un respaldo que daría datos
 // distintos (otros ids rompen favoritos y enlaces) y sale como fallo. Un respaldo que no se puede bajar, también.
+// Un respaldo que copia la principal con retraso (el de Renfe en MoveUskadi va un día por detrás) vale si es, byte a
+// byte, una versión que esa principal dio de verdad hace como mucho LAG_DAYS días: las huellas que apunta cada
+// despliegue en principales.json (release «gtfs-guardados»; ver Build\Download::notePrimary).
 // Lo corre cada semana .github/workflows/check-sources.yml (con NAP_API_KEY para las fuentes del NAP).
-// Uso: php scripts/check-sources.php [--red=slug] [--resumen=fichero.md]
+// Uso: php scripts/check-sources.php [--red=slug] [--resumen=fichero.md] [--principales=principales.json]
 
 declare(strict_types=1);
 
@@ -13,7 +16,8 @@ require_once __DIR__ . '/build/download.php';
 
 use Build\Download;
 
-$aOptions = getopt('', ['red:', 'resumen:']);
+$aOptions = getopt('', ['red:', 'resumen:', 'principales:']);
+const LAG_DAYS = 3;
 // También las fichas preparadas de api/Networks/pending: su respaldo ya tiene que ser el mismo dato al publicarlas.
 $aNetworks = \Core\Networks::all();
 foreach (glob(__DIR__ . '/../api/Networks/pending/*.php') as $sPending) {
@@ -105,12 +109,45 @@ function compareGtfs(string $sPrimary, string $sFallback): array
     return [false, implode('; ', $aDiff)];
 }
 
+// Las versiones que dio cada principal: [nombre de su copia guardada => [sha256 => último día en que la dio]].
+function primaryHashes(?string $sFile): array
+{
+    if ($sFile !== null) {
+        $sJson = is_file($sFile) ? (string)file_get_contents($sFile) : '';
+    } else {
+        $sRepo = getenv('GITHUB_REPOSITORY') ?: 'Garridoparrayeray/bizkaibus-renewed';
+        $Ch = curl_init("https://github.com/$sRepo/releases/download/gtfs-guardados/principales.json");
+        curl_setopt_array($Ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 60]);
+        $sJson = (string)curl_exec($Ch);
+        $sJson = curl_getinfo($Ch, CURLINFO_RESPONSE_CODE) === 200 ? $sJson : '';
+    }
+    $aHashes = json_decode($sJson, true);
+    return is_array($aHashes) ? $aHashes : [];
+}
+
+// Si el respaldo es una versión anterior de la principal: [vale, texto]; o null si no lo es.
+function laggingCopy(string $sFallbackPath, array $aSeen, string $sToday): array|null
+{
+    $iDays = Download::primaryVersionAge($sFallbackPath, $aSeen, $sToday);
+    if ($iDays === null) {
+        return null;
+    }
+    if ($iDays > LAG_DAYS) {
+        return [false, "va $iDays días por detrás de la principal (es, byte a byte, una versión suya de entonces)"];
+    }
+    if ($iDays === 0) {
+        return [true, 'AVISO: va por detrás, pero es byte a byte una versión que la principal dio hoy'];
+    }
+    return [true, "AVISO: va $iDays " . ($iDays === 1 ? 'día' : 'días') . ' por detrás, pero es byte a byte una versión que dio la principal'];
+}
+
 // Entre reintentos, 10 s (salvo que se pida otra espera).
 if (getenv('BIDE_DOWNLOAD_WAIT') === false) {
     putenv('BIDE_DOWNLOAD_WAIT=10');
 }
 $aLines = ['| Red | Principal | Respaldo | Resultado |', '|---|---|---|---|'];
 $iBad = 0;
+$aPrimaryHashes = primaryHashes($aOptions['principales'] ?? null);
 foreach ($aPairs as [$sName, $sPrimary, $sFallback]) {
     [$bPrimaryOk, $sPrimaryPath] = Download::fetchWithRetries($sPrimary);
     [$bFallbackOk, $sFallbackPath] = Download::fetchWithRetries($sFallback);
@@ -124,6 +161,11 @@ foreach ($aPairs as [$sName, $sPrimary, $sFallback]) {
         $sResult = "AVISO: la principal no responde ($sPrimaryPath); el respaldo sí";
     } else {
         [$bSame, $sWhy] = compareGtfs($sPrimaryPath, $sFallbackPath);
+        if (!$bSame) {
+            // «red/fuente» se guarda como «red-fuente».
+            $aLag = laggingCopy($sFallbackPath, $aPrimaryHashes[str_replace('/', '-', $sName)] ?? [], gmdate('Y-m-d'));
+            [$bSame, $sWhy] = $aLag === null ? [false, $sWhy] : [$aLag[0], $aLag[0] ? $aLag[1] : $aLag[1] . " ($sWhy)"];
+        }
         $sResult = $sWhy;
         if (!$bSame) {
             $iBad++;

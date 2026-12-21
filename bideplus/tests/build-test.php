@@ -869,6 +869,9 @@ $bKept = is_file($sServeDir . '/nuevos/prueba.zip') && hash_file('sha256', $sSer
 copy($sGoodZip, $sServeDir . '/guardados/prueba.zip');
 $sFromSaved = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/no-existe', 'http://127.0.0.1:' . $iServePort . '/html', 'prueba');
 $sSavedSource = Download::$sLastSource;
+// Solo lo que da la fuente principal apunta su huella; lo bajado del respaldo no.
+Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/no-existe', 'http://127.0.0.1:' . $iServePort . '/bueno', 'prueba-respaldo');
+$sPrimaryTsv = (string)@file_get_contents($sServeDir . '/nuevos/principales.tsv');
 // Del NAP: si falla su API, su enlace directo (el mismo fichero).
 $sFromNapLink = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/api/Fichero/download/5');
 $sNapLinkSource = Download::$sLastSource;
@@ -883,6 +886,14 @@ $Expect('descarga: lo que no es un zip falla con su motivo', $bHtmlOk === false 
 $Expect('copia guardada: un GTFS bajado bien se copia tal cual para guardarlo', $bKept);
 $Expect('NAP: si su API falla, se baja el mismo fichero por su enlace directo', is_file($sFromNapLink) && $sNapLinkSource === 'nap-link');
 $Expect('copia guardada: sin fuente ni respaldo que respondan, se usa la copia guardada', is_file($sFromSaved) && $sSavedSource === 'saved' && hash_file('sha256', $sFromSaved) === hash_file('sha256', $sGoodZip));
+$sGoodHash = hash_file('sha256', $sGoodZip);
+$Expect('huellas: lo que da la principal se apunta con su nombre; lo del respaldo o la copia guardada, no', $sPrimaryTsv === "prueba\t$sGoodHash\n", json_encode($sPrimaryTsv));
+$aMerged = Download::mergePrimaryHashes(['renfe' => ['aaa' => '2026-12-01', 'bbb' => '2026-12-19'], 'vieja' => ['ccc' => '2026-11-01']],
+    "renfe\tbbbb" . str_repeat('0', 60) . "\nprueba\t$sGoodHash\nmal\tno-es-huella\n", '2026-12-21');
+$Expect('huellas: se juntan con las de antes, con el día de hoy, y se olvidan las de hace más de 14 días',
+    $aMerged === ['prueba' => [$sGoodHash => '2026-12-21'], 'renfe' => ['bbb' => '2026-12-19', 'bbbb' . str_repeat('0', 60) => '2026-12-21']], json_encode($aMerged));
+$Expect('huellas: un fichero que dio la principal hace 2 días tiene 2 días; uno que nunca dio, null',
+    Download::primaryVersionAge($sGoodZip, [$sGoodHash => '2026-12-19'], '2026-12-21') === 2 && Download::primaryVersionAge($sGoodZip, ['otra' => '2026-12-21'], '2026-12-21') === null);
 foreach (['nuevos', 'guardados'] as $sSub) {
     array_map('unlink', glob($sServeDir . '/' . $sSub . '/*'));
     @rmdir($sServeDir . '/' . $sSub);
