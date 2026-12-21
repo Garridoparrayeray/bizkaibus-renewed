@@ -1160,6 +1160,11 @@ $Expect('solo cuentan esas líneas y no los viajes de prueba: para la L4, K (150
     ($StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 400)['id'] ?? null) === 'K');
 $Expect('más allá del radio no se busca', $StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 120) === null
     && $StopT->nearestDeparture($StopT->find('N'), $aLinesT, 400) === null);
+$Section('Parada renumerada por el operador: la dirección de ahora (el 301 de /stops y /pantalla)');
+$Expect('el id nuevo con la misma consulta (red, idioma, salida elegida)', \Core\PagePath::withId('/stops/1592', '12004', 'red=irunbus&lang=eu&linea=3')
+    === '/stops/12004?red=irunbus&lang=eu&linea=3' && \Core\PagePath::withId('/pantalla/1592', '12004', '') === '/pantalla/12004');
+$Expect('un id con dos puntos va codificado, como en el resto de enlaces', \Core\PagePath::withId('/stops/9', 'ES:Euskotren:StopPlace:2577:', 'red=euskotren')
+    === '/stops/ES%3AEuskotren%3AStopPlace%3A2577%3A?red=euskotren');
 $Section('Ficha de un refuerzo');
 $Expect('la clave de un refuerzo es su parada, su andén y su hora, y se reconoce (también sin andén)', \Core\TripKey::buildExtra('8', 1794410000, '7') === 'extra-8@7-1794410000' && \Core\TripKey::parseExtra('extra-8@7-1794410000') === ['8', 1794410000, '7'] && \Core\TripKey::parseExtra('extra-8-1794410000') === ['8', 1794410000, null] && \Core\TripKey::parseExtra('3514-12-27600') === null);
 $aKnownTimes = [['B', 1000]];

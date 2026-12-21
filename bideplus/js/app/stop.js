@@ -1,6 +1,6 @@
 // Una parada: sus salidas en directo (tarjeta o andenes), refresco periódico y horario guardado sin conexión.
 import { FEATURES, HAS_PLATFORMS, NETWORK, NETWORK_SLUG, appHref, el, networkQuery, openOnClick, savedSchedule, state, syncPageContent, whenVisible } from './core.js';
-import { favoriteKey, toggleFavorite, updateFavoriteButton } from './favorites.js';
+import { favoriteKey, renameFavorite, renumbered, toggleFavorite, updateFavoriteButton } from './favorites.js';
 import { departureWhen, escapeHtml, formatDistance, liveBadgeText, setDelaySub, statusLabel } from './ui.js';
 import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
 import { loadTimetable, selectLine } from './timetable.js';
@@ -98,6 +98,7 @@ export async function selectStop(stopId) {
         }
     }
     if (request !== stopRequest) return;
+    if (renumbered(stop)) stopId = followRenumbered(stop);
     state.currentStop = { id: stop.id, name: stop.name, lines: stop.lines || [], terminusOnly: stop.terminusOnly === true, departureStop: stop.departureStop || null };
     el.liveEmpty.hidden = true;
     updateTitle();
@@ -135,6 +136,20 @@ export async function selectStop(stopId) {
     if (HAS_PLATFORMS) el.platformPanel.hidden = false;
     else el.liveCard.hidden = false;
     startDeparturesRefresh();
+}
+
+// Una parada pedida con el número que tenía antes de que el operador la renumerara (un favorito, un enlace viejo): el
+// favorito y la dirección pasan al número nuevo, que es el que sigue usando la app.
+function followRenumbered(stop) {
+    const newId = String(stop.id);
+    renameFavorite('stop', String(stop.oldId), newId);
+    const url = new URL(window.location.href);
+    if (url.pathname === '/stops/' + encodeURIComponent(String(stop.oldId))) {
+        let entry = history.state;
+        if (entry && entry.view === 'stop') entry = { ...entry, id: newId };
+        history.replaceState(entry, '', '/stops/' + encodeURIComponent(newId) + url.search + url.hash);
+    }
+    return newId;
 }
 
 function startDeparturesRefresh() {

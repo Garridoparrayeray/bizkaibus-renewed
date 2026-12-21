@@ -12,6 +12,7 @@ require_once __DIR__ . '/../api/Core/Networks.php';
 require_once __DIR__ . '/../api/Models/Search.php';
 
 use Build\Calendars;
+use Build\Changes;
 use Build\Download;
 use Build\Fares;
 use Build\Geocode;
@@ -19,6 +20,7 @@ use Build\Gtfs;
 use Build\Holidays;
 use Build\Journeys;
 use Build\Schema;
+use Build\StopAliases;
 use Models\Search;
 require_once __DIR__ . '/build/geocode.php';
 require_once __DIR__ . '/build/download.php';
@@ -29,6 +31,8 @@ require_once __DIR__ . '/build/journeys.php';
 require_once __DIR__ . '/build/shapes.php';
 require_once __DIR__ . '/build/schema.php';
 require_once __DIR__ . '/build/fares.php';
+require_once __DIR__ . '/build/stop-aliases.php';
+require_once __DIR__ . '/build/changes.php';
 
 // Valor de una variable de entorno, o el de por defecto si no está definida (o está vacía, con $bEmptyIsUnset).
 function envOrDefault(string $sName, string|int $Default, bool $bEmptyIsUnset = false): string|int
@@ -223,13 +227,19 @@ function main(array $aArgv): void
         echo "  pruned $iPruned stops with zero real service (e.g. tram/funicular-only stations filtered out by agencyId)\n";
     }
 
+    $Previous = null;
     if ($sPrevious !== null) {
         echo '  ' . Schema::carryLineAliases($Pdo, $sPrevious) . " line ids from yesterday that now go to another line\n";
-        unlink($sPrevious);
+        $Previous = new PDO('sqlite:' . $sPrevious);
+        $Previous->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     }
     if (!empty($aGtfs['line_aliases'])) {
         echo '  ' . Schema::addLineAliases($Pdo, $aGtfs['line_aliases']) . " line ids changed by the operator, from the network sheet\n";
     }
+    // Paradas renumeradas: frente a la de ayer, más las de ayer y las sembradas (scripts/stop-aliases/<red>.json).
+    $aStopChanges = StopAliases::save($Pdo, $Previous, StopAliases::seeds($sNetwork));
+    printf("  %d stop ids changed by the operator today, %d stops gone without a match, %d old stop ids in all\n",
+        $aStopChanges['renumbered'], count($aStopChanges['lost']), $aStopChanges['aliases']);
 
     // Las tarifas del GTFS, para el coste del planificador (scripts/build-fares.php), en las redes que lo piden.
     if (!empty($aNetwork['fares']['gtfs'])) {
@@ -264,8 +274,15 @@ function main(array $aArgv): void
         exit(1);
     }
 
+    // Los cambios grandes frente a la base anterior, para los avisos de la reconstrucción diaria (rebuild-schedule.yml).
+    if ($Previous !== null) {
+        foreach (Changes::notes($sLabel, $Previous, $Pdo, $aStopChanges, new DateTime()) as $sNote) {
+            fwrite(STDERR, 'CAMBIO: ' . $sNote . "\n");
+        }
+    }
+
     // Cerrada antes de moverla (en Windows no se puede mover un fichero abierto).
-    unset($InsertLine, $Pdo);
+    unset($InsertLine, $Pdo, $Previous);
     if (!rename($sBuilding, $sOutput)) {
         fwrite(STDERR, "ERROR: no se ha podido poner la base nueva en $sOutput. Build abortado.\n");
         exit(1);

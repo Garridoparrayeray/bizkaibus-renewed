@@ -501,6 +501,155 @@ $Today = null;
 array_map('unlink', glob($sAliasDir . '/*'));
 rmdir($sAliasDir);
 
+// ===== Paradas renumeradas (stop_aliases): el id viejo lleva a la parada de ahora =====
+// Cada parada: [nombre, metros al norte de Irun, metros al este, estación, andén].
+$StopsDb = function (string $sPath, array $aStops): PDO {
+    $Pdo = new PDO('sqlite:' . $sPath);
+    $Pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $Pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+    Build\Schema::createSchema($Pdo);
+    $Insert = $Pdo->prepare('INSERT INTO stops (id, name, name_normalized, lat, lon, station_id, platform_label) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    foreach ($aStops as $sId => $aStop) {
+        [$sName, $dNorth, $dEast] = $aStop;
+        $Insert->execute([(string)$sId, $sName, Models\Search::normalize($sName), 43.3393 + $dNorth / 111320, -1.7882 + $dEast / 81000,
+            $aStop[3] ?? null, $aStop[4] ?? null]);
+    }
+    return $Pdo;
+};
+$sRenumberDir = sys_get_temp_dir() . '/renumeradas-' . getmypid();
+mkdir($sRenumberDir);
+$RenumberYesterday = $StopsDb($sRenumberDir . '/ayer.sqlite', [
+    '1592' => ['Fermín Calbetón-guilló', 0, 0], '1517' => ['Irun - Fermín Calbetón Kalea 3', 0, 60],
+    'LEJOS' => ['Plaza', 1000, 0], 'CERCA' => ['Calle Estación, 7', 2000, 0], 'MEDIO' => ['Kalea', 3000, 0],
+    'ACERA1' => ['Plaza Bi', 4000, 0], 'ACERA2' => ['Plaza Bi', 4025, 0], 'SIGUE' => ['Elizatxo', 5020, 0],
+    'QUITADA' => ['Elizatxo', 5000, 0], 'ANDEN1' => ['Abando', 6000, 0, 'EST', '1'], 'ANDEN2' => ['Abando', 6000, 0, 'EST', '2'],
+    'EST' => ['Abando', 6000, 0],
+]);
+$RenumberYesterday->exec("INSERT INTO stop_aliases (old_id, stop_id) VALUES ('MUYVIEJA', '1592'), ('MUERTA', 'NINGUNA'), ('VUELVE', '1517')");
+$RenumberToday = $StopsDb($sRenumberDir . '/hoy.sqlite', [
+    '12004' => ['Fermín Calbetón-Guilló', 0, 0], '1517' => ['Irun - Fermín Calbetón Kalea 3', 0, 60],
+    'LEJOS2' => ['Plaza', 1200, 0], 'CERCA2' => ['Geltoki Kalea 7', 2005, 0], 'MEDIO2' => ['Beste Kalea', 3030, 0],
+    'T1' => ['Plaza bi', 4026, 0], 'T2' => ['Plaza bi', 4000, 0], 'SIGUE' => ['Elizatxo', 5020, 0],
+    'ANDEN-B' => ['Abando', 6000, 0, 'EST', '2'], 'ANDEN-A' => ['Abando', 6000, 0, 'EST', '1'], 'EST' => ['Abando', 6000, 0],
+    'ABANDO' => ['Abando', 6001, 0], 'VUELVE' => ['Lejos de todo', 9000, 0],
+]);
+$aRenumberSeeds = ['MEDIO' => 'MEDIO2', 'SEMBRADA' => '1517', '1517' => '12004', 'SINDESTINO' => 'NOPE'];
+$aRenumbered = Build\StopAliases::save($RenumberToday, $RenumberYesterday, $aRenumberSeeds);
+$aStopAliases = $RenumberToday->query('SELECT old_id, stop_id FROM stop_aliases ORDER BY old_id')->fetchAll(PDO::FETCH_KEY_PAIR);
+$Expect('parada renumerada con el mismo nombre (sin contar mayúsculas) en el mismo sitio: el id viejo lleva a la nueva (1592 → 12004)',
+    ($aStopAliases['1592'] ?? null) === '12004');
+$Expect('con otro nombre, solo a muy pocos metros (5 m sí, 30 m no) y con el mismo nombre, no lejos (200 m)',
+    ($aStopAliases['CERCA'] ?? null) === 'CERCA2' && !isset($aStopAliases['LEJOS']) && $aRenumbered['lost'] === ['LEJOS', 'MEDIO', 'QUITADA']);
+$Expect('dos aceras que se llaman igual, renumeradas a la vez: cada una con la suya, la más cercana',
+    ($aStopAliases['ACERA1'] ?? null) === 'T2' && ($aStopAliases['ACERA2'] ?? null) === 'T1');
+$Expect('un andén va con el andén del mismo número, no con el otro ni con la parada de al lado',
+    ($aStopAliases['ANDEN1'] ?? null) === 'ANDEN-A' && ($aStopAliases['ANDEN2'] ?? null) === 'ANDEN-B');
+$Expect('una parada quitada no va a la que ya estaba ayer al lado con su mismo nombre (la otra acera)', !isset($aStopAliases['QUITADA']));
+$Expect('se arrastran las de ayer, con su destino al día si se ha renumerado hoy; sin destino, fuera',
+    ($aStopAliases['MUYVIEJA'] ?? null) === '12004' && !isset($aStopAliases['MUERTA']));
+$Expect('un id viejo que vuelve a ser una parada de verdad deja de llevar a otra', !isset($aStopAliases['VUELVE']));
+$Expect('las sembradas valen si su destino existe y el id viejo no es una parada de hoy',
+    ($aStopAliases['MEDIO'] ?? null) === 'MEDIO2' && ($aStopAliases['SEMBRADA'] ?? null) === '1517' && !isset($aStopAliases['1517'])
+    && !isset($aStopAliases['SINDESTINO']));
+$Expect('recuento: 6 renumeradas hoy y 9 equivalencias en la base', $aRenumbered['renumbered'] === 6 && $aRenumbered['aliases'] === 9
+    && count($aStopAliases) === 9, json_encode($aRenumbered));
+$aCarriedAgain = Build\StopAliases::save($StopsDb($sRenumberDir . '/manana.sqlite', [
+    '12004' => ['Fermín Calbetón-Guilló', 0, 0], '1517' => ['Irun - Fermín Calbetón Kalea 3', 0, 60], '1592' => ['Otra', 8000, 0],
+]), $RenumberToday, []);
+$Expect('al día siguiente se arrastran; el 1592 vuelve a existir y deja de ser equivalencia', $aCarriedAgain['renumbered'] === 0
+    && $aCarriedAgain['aliases'] === 2, json_encode($aCarriedAgain));
+$Expect('sin base de ayer, solo las sembradas', Build\StopAliases::save($StopsDb($sRenumberDir . '/nueva.sqlite', ['1517' => ['A', 0, 0]]), null,
+    ['VIEJA' => '1517'])['aliases'] === 1);
+$aSeedFiles = glob(__DIR__ . '/../scripts/stop-aliases/*.json');
+$bSeedsOk = !empty($aSeedFiles);
+foreach ($aSeedFiles as $sSeedFile) {
+    $sSeedNetwork = basename($sSeedFile, '.json');
+    $bSeedsOk = $bSeedsOk && \Core\Networks::exists($sSeedNetwork) && !empty(Build\StopAliases::seeds($sSeedNetwork));
+}
+$Expect('cada fichero de scripts/stop-aliases es de una red y se entiende', $bSeedsOk);
+$Expect('Irunbus: la 1592 renumerada el 21-12-2026 lleva a la 12004 (sembrada)', (Build\StopAliases::seeds('irunbus')['1592'] ?? null) === '12004');
+file_put_contents($sRenumberDir . '/rota.json', '{"stops": ["1592"');
+$bBrokenSeed = false;
+try {
+    Build\StopAliases::seeds('rota', $sRenumberDir);
+} catch (RuntimeException $Ex) {
+    $bBrokenSeed = str_contains($Ex->getMessage(), 'rota.json');
+}
+$Expect('un fichero sembrado que no se entiende hace fallar la construcción', $bBrokenSeed);
+
+// La API con un id viejo: la parada de ahora, y el id viejo en oldId para que la app cambie sus favoritos.
+$aStopFound = (new Models\Stop($RenumberToday))->find('1592');
+$Expect('Stop::find con el id viejo: la parada de ahora con su id nuevo y el viejo en oldId',
+    $aStopFound !== null && $aStopFound['id'] === 12004 && $aStopFound['oldId'] === 1592 && $aStopFound['name'] === 'Fermín Calbetón-Guilló');
+$Expect('Stop::find con un id de verdad no lleva oldId; con uno que no es nada, null', !isset((new Models\Stop($RenumberToday))->find('1517')['oldId'])
+    && (new Models\Stop($RenumberToday))->find('LEJOS') === null);
+$aNoLive = array_filter(\Core\Networks::all(), fn(array $aNetwork) => empty($aNetwork['live']));
+$aApiNetwork = ['network' => 'prueba-renumeradas', 'db_path' => $sRenumberDir . '/hoy.sqlite'] + reset($aNoLive);
+$ConfigCurrent = new ReflectionProperty(\Core\Config::class, 'aCurrent');
+$ConfigCurrent->setValue(null, $aApiNetwork);
+set_error_handler(fn(int $iError, string $sMessage) => str_contains($sMessage, 'headers already sent'));
+$Api = function (string $sStopId): array|null {
+    ob_start();
+    (new Controllers\StopsController())->show(new \Core\Request(), ['id' => $sStopId]);
+    return json_decode((string)ob_get_clean(), true);
+};
+$aShownOld = $Api('1592');
+$aShownNew = $Api('12004');
+restore_error_handler();
+$Expect('/api/stops/{id viejo}: la parada nueva con oldId; con el nuevo, oldId null', ($aShownOld['id'] ?? null) === 12004
+    && ($aShownOld['oldId'] ?? null) === 1592 && array_key_exists('oldId', $aShownNew ?? []) && $aShownNew['oldId'] === null, json_encode($aShownOld));
+$aDeparturesOld = (new Controllers\StopsController())->departuresData('1592', 8);
+$Expect('/api/stops/{id viejo}/departures: las salidas de la nueva, con oldId', ($aDeparturesOld['stop'] ?? null) === ['id' => 12004,
+    'name' => 'Fermín Calbetón-Guilló', 'oldId' => 1592], json_encode($aDeparturesOld['stop'] ?? null));
+$ConfigCurrent->setValue(null, null);
+
+// Avisos de la reconstrucción: solo lo grande (un cambio de números de 52 de 78 paradas, no 1 de 3000).
+$Expect('aviso: 52 de 78 paradas renumeradas, con las que se van sin pareja', Build\Changes::stopsNote(52, 3, 78)
+    === '52 paradas han cambiado de número; se han creado 52 redirecciones; 3 paradas desaparecen sin pareja');
+$Expect('aviso: una parada renumerada en una red grande no se avisa; en una de 5 paradas, sí y en singular',
+    Build\Changes::stopsNote(1, 0, 3000) === '' && Build\Changes::stopsNote(1, 0, 5) === '1 parada ha cambiado de número; se ha creado 1 redirección');
+$Expect('aviso: paradas que se van sin pareja, solo muchas', Build\Changes::stopsNote(0, 3, 3000) === ''
+    && Build\Changes::stopsNote(0, 12, 3000) === '12 paradas desaparecen sin pareja');
+$Expect('aviso: un 25 % menos de viajes sí; un 15 % o una red casi sin viajes, no', Build\Changes::tripsNote(1000, 750)
+    === 'un 25 % menos de viajes en los próximos 7 días que con la base anterior (1000 → 750)' && Build\Changes::tripsNote(1000, 850) === ''
+    && Build\Changes::tripsNote(40, 0) === '');
+// Cada línea, id => código.
+$ChangesDb = function (string $sPath, array $aLines, int $iTripsPerLine, array $aLineAliases = []) use ($StopsDb): PDO {
+    $Pdo = $StopsDb($sPath, ['A' => ['A', 0, 0]]);
+    $Pdo->exec("INSERT INTO service_calendars (id, from_date, to_date, weekday_mask) VALUES ('todos', '', '', 127)");
+    $InsertJourney = $Pdo->prepare("INSERT INTO service_journeys (id, line_id, journey_pattern_id, calendar_id) VALUES (?, ?, 'p', 'todos')");
+    foreach ($aLines as $sLine => $sCode) {
+        $Pdo->prepare('INSERT INTO lines (id, code, name, name_normalized) VALUES (?, ?, ?, ?)')->execute([$sLine, $sCode, $sLine, $sLine]);
+        for ($iTrip = 0; $iTrip < $iTripsPerLine; $iTrip++) {
+            $InsertJourney->execute([$sLine . '-' . $iTrip, $sLine]);
+        }
+    }
+    foreach ($aLineAliases as $sOldId => $sLineId) {
+        $Pdo->prepare('INSERT INTO line_aliases (old_id, line_id) VALUES (?, ?)')->execute([$sOldId, $sLineId]);
+    }
+    return $Pdo;
+};
+$aBeforeLines = ['1' => 'L1', '2' => 'L2', '3' => 'L3', '4' => 'L4', '5' => 'L5', '6' => 'L6', '7' => 'L7', '7B' => 'L7', '8' => 'L8'];
+$ChangesBefore = $ChangesDb($sRenumberDir . '/cambios-ayer.sqlite', $aBeforeLines, 2);
+$ChangesAfter = $ChangesDb($sRenumberDir . '/cambios-hoy.sqlite', ['1' => 'L1', '2' => 'L2', '3' => 'L3', '4' => 'L4', '5' => 'L5',
+    '77' => 'L7', '88' => 'L88'], 3, ['8' => '88']);
+$aNotes = Build\Changes::notes('Red+', $ChangesBefore, $ChangesAfter, ['renumbered' => 0, 'lost' => []], new DateTime('2026-12-21'));
+$Expect('aviso: en una red de 8 líneas, una que desaparece sí; ni la que pierde una variante ni la que cambia de id o de código (line_aliases)',
+    $aNotes === ['Red+: desaparece 1 línea (L6)'], json_encode($aNotes, JSON_UNESCAPED_UNICODE));
+$ChangesFewer = $ChangesDb($sRenumberDir . '/cambios-menos.sqlite', $aBeforeLines, 1);
+$aNotes = Build\Changes::notes('Red+', $ChangesBefore, $ChangesFewer, ['renumbered' => 0, 'lost' => []], new DateTime('2026-12-21'));
+$Expect('aviso: la mitad de viajes en los próximos 7 días', $aNotes === ['Red+: un 50 % menos de viajes en los próximos 7 días que con la'
+    . ' base anterior (126 → 63)'], json_encode($aNotes, JSON_UNESCAPED_UNICODE));
+$Expect('aviso: sin cambios, nada', Build\Changes::notes('Red+', $ChangesBefore, $ChangesBefore, ['renumbered' => 0, 'lost' => []],
+    new DateTime('2026-12-21')) === []);
+$RenumberYesterday = null;
+$RenumberToday = null;
+$ChangesBefore = null;
+$ChangesAfter = null;
+$ChangesFewer = null;
+array_map('unlink', glob($sRenumberDir . '/*'));
+rmdir($sRenumberDir);
+
 // Accesibilidad de las paradas (wheelchair_boarding): un andén sin dato toma el de su estación; con dato, el suyo.
 $sZipPath = tempnam(sys_get_temp_dir(), 'gtfs');
 $Zip = new ZipArchive();

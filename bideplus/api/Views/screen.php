@@ -16,6 +16,11 @@ $aStop = null;
 if ($sStopId !== '') {
     $aStop = (new Stop(Database::connection()))->find($sStopId);
 }
+// Una parada que el operador ha renumerado: la pantalla que se dejó puesta con el número viejo pasa a la de ahora.
+if (isset($aStop['oldId'])) {
+    header('Location: ' . \Core\PagePath::withId($sPath, (string)$aStop['id'], (string)($_SERVER['QUERY_STRING'] ?? '')), true, 301);
+    exit;
+}
 $sStopName = 'Parada no encontrada';
 $sFound = '0';
 if ($aStop === null) {

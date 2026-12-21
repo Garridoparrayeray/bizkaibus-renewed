@@ -7,6 +7,7 @@ use Core\Database;
 use Core\DisplayName;
 use Core\Lang;
 use Core\Networks;
+use Core\PagePath;
 use Core\Seo;
 use Models\LineModel;
 use Models\Stop;
@@ -97,6 +98,23 @@ function appPageRecord(string $sNetworkSlug, string $sType, string $sId): array|
     return (new LineModel(Database::connection()))->find($sId);
 }
 
+// La otra red con esa parada o línea, para un enlace sin ?red=: antes una donde es una parada de ahora que una donde es
+// un número viejo (oldId) que el operador ha cambiado.
+function appPageOtherNetwork(string $sNetworkSlug, string $sType, string $sId): string|null
+{
+    $sRenumberedIn = null;
+    foreach (array_diff(Networks::slugs(), [$sNetworkSlug]) as $sOtherSlug) {
+        $aRecord = appPageRecord($sOtherSlug, $sType, $sId);
+        if ($aRecord !== null && !isset($aRecord['oldId'])) {
+            return $sOtherSlug;
+        }
+        if ($aRecord !== null && $sRenumberedIn === null) {
+            $sRenumberedIn = $sOtherSlug;
+        }
+    }
+    return $sRenumberedIn;
+}
+
 // Uno de los recorridos de map.splits de la ficha (Metro publica L1 y L2 como una sola línea), o null.
 function appPageSplit(array $aNetwork, string $sLineId, string $sCode): array|null
 {
@@ -147,17 +165,22 @@ try {
         $sId = urldecode($aMatches[2]);
         $aRecord = appPageRecord($sNetworkSlug, $sType, $sId);
         // Un enlace sin ?red= a una parada o línea de otra red lleva a esa red.
+        $sOtherSlug = null;
         if ($aRecord === null && !isset($_GET['red'])) {
-            foreach (array_diff(Networks::slugs(), [$sNetworkSlug]) as $sOtherSlug) {
-                if (appPageRecord($sOtherSlug, $sType, $sId) !== null) {
-                    $sRest = '';
-                    if (isset($aMatches[3])) {
-                        $sRest = '/' . $aMatches[3];
-                    }
-                    header('Location: ' . Lang::url('/' . $sType . '/' . $aMatches[2] . $sRest . '?red=' . $sOtherSlug, $sLang), true, 301);
-                    exit;
-                }
+            $sOtherSlug = appPageOtherNetwork($sNetworkSlug, $sType, $sId);
+        }
+        if ($sOtherSlug !== null) {
+            $sRest = '';
+            if (isset($aMatches[3])) {
+                $sRest = '/' . $aMatches[3];
             }
+            header('Location: ' . Lang::url('/' . $sType . '/' . $aMatches[2] . $sRest . '?red=' . $sOtherSlug, $sLang), true, 301);
+            exit;
+        }
+        // Una parada con su número viejo (el operador la ha renumerado) lleva a la de ahora, con la misma consulta.
+        if ($sType === 'stops' && isset($aRecord['oldId']) && !isset($aMatches[3])) {
+            header('Location: ' . PagePath::withId($sPath, (string)$aRecord['id'], (string)($_SERVER['QUERY_STRING'] ?? '')), true, 301);
+            exit;
         }
         // Una línea con el id viejo (el operador lo ha cambiado) lleva a su dirección de ahora.
         if ($sType === 'lines' && $aRecord !== null && (string)$aRecord['id'] !== $sId) {

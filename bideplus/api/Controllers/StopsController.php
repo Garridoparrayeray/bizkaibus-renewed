@@ -48,6 +48,8 @@ class StopsController
             return;
         }
         $sStopId = (string)$aStop['id'];
+        // Con un id viejo (el operador ha renumerado la parada), la de ahora y el viejo en oldId: la app cambia sus favoritos.
+        $aStop['oldId'] ??= null;
         $aStop['lines'] = $StopModel->linesServing($sStopId);
         // Si en la parada solo terminan viajes (no sale ninguno), la más cercana de la que salen esas líneas.
         $aStop['terminusOnly'] = $StopModel->terminusOnly($sStopId);
@@ -158,7 +160,7 @@ class StopsController
         };
         $TripMatcher = Live::tripMatcher($JourneyModel);
         $bUseLastStopHeadsign = (bool)Config::feature('headsign_from_last_stop');
-        $aOut = ['stop' => ['id' => $aStop['id'], 'name' => $aStop['name']]];
+        $aOut = ['stop' => ['id' => $aStop['id'], 'name' => $aStop['name'], 'oldId' => $aStop['oldId'] ?? null]];
 
         // Estación con andenes (Metro, Euskotren): las salidas de cada andén, cada una con el suyo.
         $aPlatforms = $StopModel->platformsFor($sStopId);
@@ -578,6 +580,10 @@ class StopsController
             return;
         }
 
+        // La parada de un enlace viejo (renumerada por el operador), con su id de ahora.
+        if ($sTargetStopId !== null) {
+            $sTargetStopId = (string)((new Stop($Pdo))->find($sTargetStopId)['id'] ?? $sTargetStopId);
+        }
         $aStops = $JourneyModel->stopsForJourney($aJourney['id']);
         $aStopsOut = array_map(function ($aStop) use ($sTargetStopId) {
             return [

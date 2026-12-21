@@ -128,6 +128,27 @@ for name, cfg in NETS.items():
     if aliases:
         print(name, 'equivalencias de línea ok', len(aliases))
 
+# Paradas renumeradas (tabla stop_aliases): con el id viejo salen la parada nueva, oldId y sus mismas salidas.
+for name, cfg in NETS.items():
+    s = cfg['suffix']
+    with open(os.path.join(ROOT, 'api', 'Networks', f'{name}.php'), encoding='utf-8') as card:
+        database = re.search(r"'db'\s*=>\s*'([^']+)'", card.read()).group(1)
+    connection = sqlite3.connect(f'file:{os.path.join(ROOT, "data", database + ".sqlite")}?mode=ro', uri=True)
+    try:
+        aliases = connection.execute('SELECT old_id, stop_id FROM stop_aliases LIMIT 3').fetchall()
+    except sqlite3.OperationalError:
+        aliases = []
+    connection.close()
+    for old_id, stop_id in aliases:
+        old = get(with_net(f'/api/stops/{enc(old_id)}', s)) or {}
+        if str(old.get('id')) != stop_id or str(old.get('oldId')) != old_id:
+            fails.append(f'{name}: /api/stops/{old_id} no da la parada {stop_id} con oldId {old_id} ({old.get("id")}, {old.get("oldId")})')
+        departures = get(with_net(f'/api/stops/{enc(old_id)}/departures?limit=8', s)) or {}
+        if str(departures.get('stop', {}).get('id')) != stop_id or str(departures.get('stop', {}).get('oldId')) != old_id:
+            fails.append(f'{name}: las salidas con el id viejo {old_id} no son las de {stop_id}')
+    if aliases:
+        print(name, 'paradas renumeradas ok', len(aliases))
+
 for name, cfg in NETS.items():
     s = cfg['suffix']
     lat, lon, fragment = cfg['lat'], cfg['lon'], cfg['q']

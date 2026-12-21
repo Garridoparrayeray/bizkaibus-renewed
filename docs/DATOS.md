@@ -244,15 +244,19 @@ Los pasos, en orden:
 2. **Lee** rutas, paradas (cargadores `bus`, `metro`, `euskotren`, `renfe` o `generic`), calendarios, viajes y
    `feed_info.txt`. Geocodifica las paradas si la ficha no lleva `skip_geocode`.
 3. **Para si el GTFS ya caducó**: si `feed_end_date` es anterior a hoy, sale con 1.
-4. Copia la base de ayer para seguir las líneas que cambian de id.
+4. Copia la base de ayer para seguir las líneas y las paradas que cambian de id.
 5. Crea el esquema y carga `stop_times.txt` en dos pasadas (el registro dice «~1.1M rows» para el grande).
 6. Aplica lo propio de cada ficha: `name_lines_from_stops`, `merge_same_train_number`, `keep_stops`.
 7. Pone los festivos (sección 6).
-8. Arregla horas que van hacia atrás, tramos inflados y paradas sin servicio; sigue los alias de línea; crea índices
-   (y `VACUUM` si hay `keep_stops`).
+8. Arregla horas que van hacia atrás, tramos inflados y paradas sin servicio; sigue los alias de línea y de parada
+   (sección 3.6); crea índices (y `VACUUM` si hay `keep_stops`).
 9. **Para si la base no tiene ningún viaje en los próximos 14 días** (`Calendars::COMING_DAYS`, contados como la
    app): un GTFS válido pero vacío, o sin servicio esos días, sale con 1 y no sustituye a la de antes.
-10. Cierra la base nueva y la pone en el destino de una vez (`rename`). Hasta aquí, la de antes no se toca.
+10. Escribe en la salida de errores, con `CAMBIO: `, los cambios grandes frente a la base de ayer (`Build\Changes`):
+    paradas renumeradas o que desaparecen sin pareja (desde 10 o un 10 % de las de la red), códigos de línea que
+    desaparecen o aparecen sin una equivalencia de `line_aliases` (desde 3 o un 10 %) y un 20 % menos de viajes en los
+    próximos 7 días. Van a los avisos de la noche.
+11. Cierra la base nueva y la pone en el destino de una vez (`rename`). Hasta aquí, la de antes no se toca.
 
 Paradas desconocidas: si son más del 2 % de las paradas distintas, para (`MAX_UNKNOWN_STOPS_SHARE`); si son menos,
 avisa con «quitados de sus viajes». Filas mal formadas en `stop_times.txt`, `trips.txt`, `calendar.txt` o
@@ -273,6 +277,7 @@ Las tablas las crea `bideplus/scripts/build/schema.php`:
 | `stops` | `id`, `name`, `name_normalized`, `area`, `area_normalized`, `lat`, `lon`, `station_id`, `platform_label`, `wheelchair_boarding` |
 | `lines` | `id`, `code`, `name`, `name_normalized`, `color`, `text_color` |
 | `line_aliases` | `old_id`, `line_id` |
+| `stop_aliases` | `old_id`, `stop_id`: paradas renumeradas por el operador (sección 3.6) |
 | `journey_patterns` / `journey_pattern_stops` | Recorridos y sus paradas |
 | `service_journeys` | `id`, `line_id`, `journey_pattern_id`, `trip_number`, `calendar_id`, `first_departure_seconds`, `shape_id`, `wheelchair_accessible` |
 | `passing_times` | `service_journey_id`, `seq_order`, `stop_id`, `arrival_seconds`, `departure_seconds`, `dist_m` |
@@ -302,6 +307,28 @@ sqlite3 data/metrobilbao.sqlite "SELECT key, value FROM meta"
 - `vercel.json` manda `/data`, `/scripts`, `/tests` y `/engine` a `api/index.php`, así que no se sirven.
   `.github/scripts/comprobar-privado.sh` lo comprueba tras cada despliegue (pide, entre otras,
   `/data/bizkaibus.sqlite` y `/data/metrobilbao.sqlite`).
+
+### 3.6 Paradas renumeradas
+
+Cuando un operador cambia el `stop_id` de sus paradas (Irunbus, el 21-12-2026: 52 de 78, la 1592 pasó a ser la
+12004), el número viejo sigue llevando a la parada nueva y no se rompen favoritos ni enlaces.
+
+- **Al construir** (`bideplus/scripts/build/stop-aliases.php`): cada parada de la base de ayer que ya no está se
+  empareja con una que aparece hoy (un id que ayer no estaba) con el mismo nombre (sin tildes, mayúsculas ni signos) a
+  50 m como mucho o, si no hay, con cualquiera a 10 m. Cada parada nueva va con una sola vieja, las parejas más
+  cercanas primero; un andén solo con el andén del mismo número. Las equivalencias de ayer se arrastran (si su destino
+  se ha renumerado hoy, al nuevo); la de un id que vuelve a ser una parada de verdad, o sin destino, se quita.
+- **Sembradas** (`bideplus/scripts/stop-aliases/<red>.json`, `{"note": …, "stops": {"viejo": "nuevo"}}`): las que
+  la base de ayer ya no puede dar (el cambio es anterior). Mandan sobre las automáticas y valen si su destino existe.
+  Se sacan con `php scripts/seed-stop-aliases.php --red=<red> --previous=<base de antes> [--current=<base de después>]`,
+  con bases hechas con `build-database.php --source=<GTFS> --output=…`. Cambiar el fichero rehace esa red al
+  desplegar.
+- **En la app**: `/api/stops/{viejo}` y `/api/stops/{viejo}/departures` dan la parada nueva con `oldId` (el id
+  viejo; `null` si no lo es), y la app cambia el favorito al nuevo sin repetirlo. `/stops/{viejo}` y
+  `/pantalla/{viejo}` llevan con un 301 a la nueva, con la misma consulta, y `/api/trips/…?stopId=` y el filtro de
+  parada del horario de una línea aceptan el viejo.
+- Las paradas guardadas en el planificador (recientes, rutas guardadas, enlaces) son del motor (`engine/planner`) y no
+  siguen las equivalencias.
 
 ## 4. Las releases con datos y su ciclo de vida
 
@@ -401,7 +428,8 @@ detalle de pasos, despliegue y casa está en [FLUJOS.md](FLUJOS.md); aquí, lo q
 - La ejecución sale en rojo en Actions. El resumen dice «Redes reconstruidas en este despliegue» y trae la tabla de
   «Horario publicado de cada red».
 - La incidencia abierta «Avisos de la reconstrucción diaria» recibe un comentario con los avisos del día (redes
-  conservadas, paradas quitadas, release no subida, planificador no guardado).
+  conservadas, paradas quitadas, release no subida, planificador no guardado) y los cambios grandes de una red frente
+  a su base de ayer (paradas renumeradas, líneas que desaparecen o aparecen, muchos menos viajes; sección 3.3).
 - «Vigilar el directo» (`live-health.yml`, de 06:23 a 21:23 UTC) avisa si un horario publicado ha caducado. Ver
   [VIGILANCIA.md](VIGILANCIA.md).
 - En local, con las bases de producción:
@@ -839,7 +867,7 @@ Todas desde `bideplus/`. Las de base necesitan las bases en `data/` (sección 3.
 
 | Prueba | Qué mira | Cuándo corre |
 |---|---|---|
-| `tests/data-integrity.php` | Tablas; paradas, líneas y viajes > 0; coordenadas dentro de `checks.bounds` (por defecto 41.5–44.0 de latitud, −6.5 a −1.0 de longitud); viajes de menos de `checks.max_trip_hours` (10 por defecto); huérfanos; horas hacia atrás; calendarios; `trip_aliases`; trazados; `dist_m`; saltos de más de 10 km a más de 360 km/h | Puerta de la noche, `static-checks.py`, `new-network.php` |
+| `tests/data-integrity.php` | Tablas; paradas, líneas y viajes > 0; coordenadas dentro de `checks.bounds` (por defecto 41.5–44.0 de latitud, −6.5 a −1.0 de longitud); viajes de menos de `checks.max_trip_hours` (10 por defecto); huérfanos; horas hacia atrás; calendarios; `trip_aliases`; `stop_aliases` (lleva a una parada que existe y el id viejo ya no lo es); trazados; `dist_m`; saltos de más de 10 km a más de 360 km/h | Puerta de la noche, `static-checks.py`, `new-network.php` |
 | `tests/unit-test.php` | Lógica sin red ni motor, con fixtures reales (servicio reducido de Renfe) | Puerta de la noche |
 | `tests/api-contract.py` | Forma del JSON de cada ruta en todas las redes | Puerta de la noche |
 | `tests/planner-check.php` | Planificador: todas las redes salvo `--except`; ninguna pierde más del 30 % de viajes; consultas fijas | Puerta del planificador |

@@ -28,4 +28,17 @@ class PagePath
         }
         return '/' . implode('/', $aParts);
     }
+
+    // La misma página con otro id (/stops/1592 de una parada que el operador ha renumerado, /stops/12004) y la misma
+    // consulta: la red, el idioma y la salida elegida en el planificador.
+    public static function withId(string $sPath, string $sId, string $sQuery): string
+    {
+        $aParts = explode('/', $sPath);
+        $aParts[2] = rawurlencode($sId);
+        $sUrl = implode('/', $aParts);
+        if ($sQuery !== '') {
+            $sUrl .= '?' . $sQuery;
+        }
+        return $sUrl;
+    }
 }
