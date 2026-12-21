@@ -613,12 +613,13 @@ $Expect('aviso: paradas que se van sin pareja, solo muchas', Build\Changes::stop
 $Expect('aviso: un 25 % menos de viajes sí; un 15 % o una red casi sin viajes, no', Build\Changes::tripsNote(1000, 750)
     === 'un 25 % menos de viajes en los próximos 7 días que con la base anterior (1000 → 750)' && Build\Changes::tripsNote(1000, 850) === ''
     && Build\Changes::tripsNote(40, 0) === '');
+// Cada línea, id => código.
 $ChangesDb = function (string $sPath, array $aLines, int $iTripsPerLine, array $aLineAliases = []) use ($StopsDb): PDO {
     $Pdo = $StopsDb($sPath, ['A' => ['A', 0, 0]]);
     $Pdo->exec("INSERT INTO service_calendars (id, from_date, to_date, weekday_mask) VALUES ('todos', '', '', 127)");
     $InsertJourney = $Pdo->prepare("INSERT INTO service_journeys (id, line_id, journey_pattern_id, calendar_id) VALUES (?, ?, 'p', 'todos')");
-    foreach ($aLines as $sLine) {
-        $Pdo->prepare('INSERT INTO lines (id, code, name, name_normalized) VALUES (?, ?, ?, ?)')->execute([$sLine, $sLine, $sLine, $sLine]);
+    foreach ($aLines as $sLine => $sCode) {
+        $Pdo->prepare('INSERT INTO lines (id, code, name, name_normalized) VALUES (?, ?, ?, ?)')->execute([$sLine, $sCode, $sLine, $sLine]);
         for ($iTrip = 0; $iTrip < $iTripsPerLine; $iTrip++) {
             $InsertJourney->execute([$sLine . '-' . $iTrip, $sLine]);
         }
@@ -628,15 +629,17 @@ $ChangesDb = function (string $sPath, array $aLines, int $iTripsPerLine, array $
     }
     return $Pdo;
 };
-$ChangesBefore = $ChangesDb($sRenumberDir . '/cambios-ayer.sqlite', ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'], 2);
-$ChangesAfter = $ChangesDb($sRenumberDir . '/cambios-hoy.sqlite', ['L1', 'L2', 'L3', 'L4', 'L5', 'L8'], 2, ['L7' => 'L8']);
+$aBeforeLines = ['1' => 'L1', '2' => 'L2', '3' => 'L3', '4' => 'L4', '5' => 'L5', '6' => 'L6', '7' => 'L7', '7B' => 'L7', '8' => 'L8'];
+$ChangesBefore = $ChangesDb($sRenumberDir . '/cambios-ayer.sqlite', $aBeforeLines, 2);
+$ChangesAfter = $ChangesDb($sRenumberDir . '/cambios-hoy.sqlite', ['1' => 'L1', '2' => 'L2', '3' => 'L3', '4' => 'L4', '5' => 'L5',
+    '77' => 'L7', '88' => 'L88'], 3, ['8' => '88']);
 $aNotes = Build\Changes::notes('Red+', $ChangesBefore, $ChangesAfter, ['renumbered' => 0, 'lost' => []], new DateTime('2026-12-21'));
-$Expect('aviso: en una red de 7 líneas, una que desaparece sí (la que cambia de id, no) y un 14 % menos de viajes, no',
+$Expect('aviso: en una red de 8 líneas, una que desaparece sí; ni la que pierde una variante ni la que cambia de id o de código (line_aliases)',
     $aNotes === ['Red+: desaparece 1 línea (L6)'], json_encode($aNotes, JSON_UNESCAPED_UNICODE));
-$ChangesFewer = $ChangesDb($sRenumberDir . '/cambios-menos.sqlite', ['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7'], 1);
+$ChangesFewer = $ChangesDb($sRenumberDir . '/cambios-menos.sqlite', $aBeforeLines, 1);
 $aNotes = Build\Changes::notes('Red+', $ChangesBefore, $ChangesFewer, ['renumbered' => 0, 'lost' => []], new DateTime('2026-12-21'));
 $Expect('aviso: la mitad de viajes en los próximos 7 días', $aNotes === ['Red+: un 50 % menos de viajes en los próximos 7 días que con la'
-    . ' base anterior (98 → 49)'], json_encode($aNotes, JSON_UNESCAPED_UNICODE));
+    . ' base anterior (126 → 63)'], json_encode($aNotes, JSON_UNESCAPED_UNICODE));
 $Expect('aviso: sin cambios, nada', Build\Changes::notes('Red+', $ChangesBefore, $ChangesBefore, ['renumbered' => 0, 'lost' => []],
     new DateTime('2026-12-21')) === []);
 $RenumberYesterday = null;
