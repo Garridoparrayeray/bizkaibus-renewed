@@ -253,8 +253,9 @@ Los pasos, en orden:
 9. **Para si la base no tiene ningún viaje en los próximos 14 días** (`Calendars::COMING_DAYS`, contados como la
    app): un GTFS válido pero vacío, o sin servicio esos días, sale con 1 y no sustituye a la de antes.
 10. Escribe en la salida de errores, con `CAMBIO: `, los cambios grandes frente a la base de ayer (`Build\Changes`):
-    paradas renumeradas o que desaparecen sin pareja (desde 10 o un 10 % de las de la red), líneas que desaparecen o
-    aparecen (desde 3 o un 10 %) y un 20 % menos de viajes en los próximos 7 días. Van a los avisos de la noche.
+    paradas renumeradas o que desaparecen sin pareja (desde 10 o un 10 % de las de la red), códigos de línea que
+    desaparecen o aparecen sin una equivalencia de `line_aliases` (desde 3 o un 10 %) y un 20 % menos de viajes en los
+    próximos 7 días. Van a los avisos de la noche.
 11. Cierra la base nueva y la pone en el destino de una vez (`rename`). Hasta aquí, la de antes no se toca.
 
 Paradas desconocidas: si son más del 2 % de las paradas distintas, para (`MAX_UNKNOWN_STOPS_SHARE`); si son menos,

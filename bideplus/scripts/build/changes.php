@@ -51,15 +51,17 @@ class Changes
         return implode('; ', $aParts);
     }
 
-    // «desaparecen 2 líneas (L5, L6) y aparece 1 línea (L9)». Una línea con id nuevo y su equivalencia (line_aliases)
-    // no desaparece ni aparece: es la misma.
+    // «desaparecen 2 líneas (L5, L6) y aparece 1 línea (L9)», por su código: no cuentan una variante que se va mientras
+    // su línea sigue (Renfe publica una por recorrido) ni una línea que cambia de id o de código y la construcción
+    // sigue (line_aliases).
     private static function linesNote(PDO $Previous, PDO $Pdo): string
     {
-        $aOld = $Previous->query('SELECT id, code FROM lines')->fetchAll(PDO::FETCH_KEY_PAIR);
-        $aNew = $Pdo->query('SELECT id, code FROM lines')->fetchAll(PDO::FETCH_KEY_PAIR);
-        $aAliases = array_intersect_key($Pdo->query('SELECT old_id, line_id FROM line_aliases')->fetchAll(PDO::FETCH_KEY_PAIR), $aOld);
-        $aGone = array_diff_key($aOld, $aNew, $aAliases);
-        $aAdded = array_diff_key($aNew, $aOld, array_flip($aAliases));
+        $aOldLines = $Previous->query('SELECT id, code FROM lines')->fetchAll(PDO::FETCH_KEY_PAIR);
+        $aNewLines = $Pdo->query('SELECT id, code FROM lines')->fetchAll(PDO::FETCH_KEY_PAIR);
+        $aAliases = array_intersect_key($Pdo->query('SELECT old_id, line_id FROM line_aliases')->fetchAll(PDO::FETCH_KEY_PAIR), $aOldLines);
+        $aOld = self::codeSet($aOldLines);
+        $aGone = array_keys(array_diff_key(self::codeSet(array_diff_key($aOldLines, $aAliases)), self::codeSet($aNewLines)));
+        $aAdded = array_keys(array_diff_key(self::codeSet(array_diff_key($aNewLines, array_flip($aAliases))), $aOld));
         $aParts = [];
         if (self::isBig(count($aGone), count($aOld), self::MIN_LINES)) {
             $aParts[] = self::plural(count($aGone), 'desaparece {n} línea', 'desaparecen {n} líneas') . self::codes($aGone);
@@ -68,6 +70,12 @@ class Changes
             $aParts[] = self::plural(count($aAdded), 'aparece {n} línea', 'aparecen {n} líneas') . self::codes($aAdded);
         }
         return implode(' y ', $aParts);
+    }
+
+    // Los códigos de unas líneas (id => código), como claves.
+    private static function codeSet(array $aLines): array
+    {
+        return array_flip(array_map('strval', $aLines));
     }
 
     // «un 25 % menos de viajes en los próximos 7 días que con la base anterior (1200 → 900)».
@@ -107,9 +115,9 @@ class Changes
     }
 
     // « (L5, L6)», con las NAMED_LINES primeras y «…» si hay más.
-    private static function codes(array $aLines): string
+    private static function codes(array $aCodes): string
     {
-        $aCodes = array_values(array_unique(array_map('strval', $aLines)));
+        $aCodes = array_map('strval', $aCodes);
         sort($aCodes, SORT_NATURAL);
         $sMore = '';
         if (count($aCodes) > self::NAMED_LINES) {
