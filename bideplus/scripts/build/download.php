@@ -111,10 +111,9 @@ class Download
         copy($sPath, $sDir . '/' . $sSavedName . '.zip');
     }
 
-    // Apunta la huella (sha256) del GTFS que dio la fuente principal en BIDE_GTFS_NUEVOS/principales.tsv. El despliegue
-    // las junta en principales.json (release «gtfs-guardados»): así scripts/check-sources.php sabe qué versiones publicó
-    // de verdad cada principal, y un respaldo que copia con retraso (el de Renfe en MoveUskadi, un día después) se
-    // reconoce byte a byte como una de ellas.
+    // Apunta la huella (sha256) de lo que dio la fuente principal en BIDE_GTFS_NUEVOS/principales.tsv. El despliegue las
+    // junta en principales.json (release «gtfs-guardados») y scripts/check-sources.php reconoce con ellas un respaldo
+    // que copia con retraso (el de Renfe en MoveUskadi, un día después).
     private static function notePrimary(string $sPath, ?string $sSavedName): void
     {
         $sDir = getenv('BIDE_GTFS_NUEVOS');
