@@ -800,13 +800,14 @@ check('Bizkaibus · uno en directo pasado hace 1 min ya no sale, ni uno sin dire
 fakeDepartures = null;
 await send('Fetch.disable');
 
-// ===== Irunbus 1592: la L3 y la L4 solo terminan ahí; la tarjeta lo dice y enlaza la parada de la que salen =====
-fakeStop = { id: 1592, name: 'Fermín Calbetón-guilló', area: 'Beraun, Irun', lat: 43.3393, lon: -1.7882,
+// ===== Irunbus 12004 (antes del 21-12-2026, la 1592): la L3 y la L4 solo terminan ahí; la tarjeta lo dice y enlaza la
+// parada de la que salen. La página la hace el servidor con la base real, así que el id tiene que existir. =====
+fakeStop = { id: 12004, name: 'Fermín Calbetón-guilló', area: 'Beraun, Irun', lat: 43.3393, lon: -1.7882,
     lines: [{ id: 3, code: 'L3', name: 'San Juan-artia' }, { id: 4, code: 'L4', name: 'San Juan-anzaran-olaberria' }],
     terminusOnly: true, departureStop: { id: 1517, name: 'Irun - Fermín Calbetón Kalea 3', distanceM: 59, lineCodes: ['L3', 'L4'] } };
-fakeDepartures = { stop: { id: 1592, name: 'Fermín Calbetón-guilló' }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
+fakeDepartures = { stop: { id: 12004, name: 'Fermín Calbetón-guilló' }, platforms: [], directionLabels: null, attribution: 'Datos: Irunbus', departures: [] };
 await send('Fetch.enable', { patterns: [{ urlPattern: '*/api/stops/*' }] });
-await go('/stops/1592?red=irunbus', 3000);
+await go('/stops/12004?red=irunbus', 3000);
 const terminusText = "I18n.count('app.terminus', 2, { lines: [I18n.t('app.terminus.line', { line: 'L3' }), I18n.t('app.terminus.line', { line: 'L4' })].join(' ' + I18n.t('bide.and') + ' ') })";
 check('Irunbus · donde la L3 y la L4 solo terminan: «Aquí terminan la L3 y la L4», no «Sin próximas salidas»', await waitTrue(`document.getElementById('live-headsign').textContent === ${terminusText}`), await ev("document.getElementById('live-headsign').textContent"));
 const boardText = "I18n.count('app.terminus.boardAt', 2, { stop: 'Irun - Fermín Calbetón Kalea 3', distance: '60 m' })";
