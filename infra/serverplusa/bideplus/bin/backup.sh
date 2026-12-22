@@ -4,7 +4,8 @@
 # versión está en R2 y en GitHub. Cifrada con age para la misma clave pública que Plusa y subida con rclone al mismo
 # sitio; guarda 30 días. Aparte, el historial de los trabajos (capturas y acumulados, datos públicos de transporte)
 # se sube sin cifrar y sin borrar nunca nada, solo lo nuevo (BACKUP_HISTORIAL=no para no subirlo). La lanza
-# bideplus-backup.timer cada noche; con BACKUP_PING_URL (healthchecks.io) avisa si falla o deja de correr.
+# bideplus-backup.timer cada noche; si falla, llega un correo (OnFailure en bideplus-backup.service) y, con
+# BACKUP_PING_URL (healthchecks.io), se sabe también si deja de correr.
 #
 # Para restaurar Redis desde la copia: bin/restaurar-redis.sh (dump.rdb a secas no vale con el AOF puesto).
 set -euo pipefail
@@ -66,11 +67,22 @@ rclone delete --min-age "${DIAS}d" --include 'bideplus-*.tar.gz.age' "$REMOTO"
 echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -printf '%f ')"
 
 # El historial de los trabajos, si lo hay: solo lo nuevo o cambiado (cada hora es un fichero nuevo), sin borrar nada
-# en el remoto. Lo de trabajo/ y estado/ se rehace solo.
+# en el remoto. Lo de trabajo/ y estado/ se rehace solo. Los acumulados sin comprimir (.jsonl) cambian cada hora y
+# pasan de 1 GB: enteros no caben en la noche, así que van con xz, como los meses acabados, y ocupan la décima parte.
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then
-  rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' "$HISTORIAL" "$REMOTO/historial"
+  mkdir -p "$TMP/historial"
+  find "$HISTORIAL" -path "$HISTORIAL/acumulados/*.jsonl" -size +0 -printf '%P\n' | while IFS= read -r FICHERO; do
+    # Un mes ya comprimido al que le ha llegado algo tarde: el recalibrado se lo añade a su .xz, que sube tal cual.
+    if [ -e "$HISTORIAL/$FICHERO.xz" ]; then continue; fi
+    mkdir -p "$TMP/historial/$(dirname "$FICHERO")"
+    xz -T0 -2 -c "$HISTORIAL/$FICHERO" >"$TMP/historial/$FICHERO.xz"
+    touch -r "$HISTORIAL/$FICHERO" "$TMP/historial/$FICHERO.xz"
+  done
+  rclone copy --retries 3 "$TMP/historial" "$REMOTO/historial"
+  rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' --exclude 'acumulados/**.jsonl' \
+    "$HISTORIAL" "$REMOTO/historial"
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi
 avisar ok "$NOMBRE"

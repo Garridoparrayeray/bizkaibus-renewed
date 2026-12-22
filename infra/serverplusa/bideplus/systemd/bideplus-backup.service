@@ -2,6 +2,8 @@
 Description=BidePlus: copia cifrada de .env y Redis (bin/backup.sh)
 After=docker.service network-online.target
 Wants=network-online.target
+# El correo de aviso que ya usa la copia de las otras apps del servidor
+OnFailure=backup-alert@%N.service
 
 [Service]
 Type=oneshot
