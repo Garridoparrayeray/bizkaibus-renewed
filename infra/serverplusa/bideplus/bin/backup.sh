@@ -68,7 +68,7 @@ echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -pri
 
 # El historial de los trabajos, si lo hay: solo lo nuevo o cambiado (cada hora es un fichero nuevo), sin borrar nada
 # en el remoto. Lo de trabajo/ y estado/ se rehace solo. Los acumulados sin comprimir (.jsonl) cambian cada hora y
-# pasan de 1 GB: sueltos no caben en la noche, así que van juntos en acumulados.tar.xz, que ocupa la décima parte.
+# pasan de 1 GB: para no subirlos enteros cada noche van juntos en acumulados.tar.xz, que ocupa la décima parte.
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then

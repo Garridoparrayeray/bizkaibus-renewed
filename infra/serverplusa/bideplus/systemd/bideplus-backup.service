@@ -8,4 +8,5 @@ OnFailure=backup-alert@%N.service
 [Service]
 Type=oneshot
 ExecStart=/srv/infra/bideplus/bin/backup.sh
-TimeoutStartSec=30min
+# Los ficheros de un día son unos 350 y Google frena a rclone (cupo compartido): medido, unos 25 min
+TimeoutStartSec=2h
