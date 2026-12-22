@@ -75,11 +75,15 @@ echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -pri
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then
+  # Se empaquetan antes de subir el resto y se suben después: así, la noche en que el recalibrado (04:20) comprime el
+  # mes acabado, ese mes siempre está en Drive, en el paquete o en su .xz. Un 1 de tar es que la captura ha escrito
+  # mientras leía: la copia vale.
+  if [ -d "$HISTORIAL/acumulados" ]; then
+    tar -I 'xz -T0 -2' -cf "$TMP/acumulados.tar.xz" -C "$HISTORIAL" --exclude='*.xz' acumulados || [ $? = 1 ]
+  fi
   rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' --exclude '*.parcial' \
     --exclude 'acumulados/**.jsonl' "$HISTORIAL" "$REMOTO/historial"
-  if [ -d "$HISTORIAL/acumulados" ]; then
-    # Un 1 de tar es que la captura ha escrito mientras leía: la copia vale. Los .xz (meses acabados) ya van arriba.
-    tar -I 'xz -T0 -2' -cf "$TMP/acumulados.tar.xz" -C "$HISTORIAL" --exclude='*.xz' acumulados || [ $? = 1 ]
+  if [ -f "$TMP/acumulados.tar.xz" ]; then
     rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
   fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
