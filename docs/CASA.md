@@ -714,8 +714,11 @@ los trabajos. La app no se copia: cada versión está en R2 y en GitHub. Lo lanz
    `estado/`. Solo sube lo nuevo o cambiado y nunca borra nada allí. Va sin cifrar: son datos públicos de transporte
    (posiciones de los vehículos, avisos y horarios de los operadores, y lo calculado con ellos). Escribe cuánto ocupa
    en casa. Mira el espacio de Drive de vez en cuando: crece con cada hora capturada.
+   Los acumulados sin comprimir (`acumulados/**.jsonl`) cambian cada hora y pasan de 1 GB: sueltos no cabían en los
+   30 minutos de tope, así que van juntos en `historial/acumulados.tar.xz`, que se sustituye cada noche.
 7. Manda un ping a `BACKUP_PING_URL` (healthchecks.io), si está, con el nombre de la copia. Cualquier fallo manda
-   `…/fail` con la línea que ha fallado y para el guion con error.
+   `…/fail` con la línea que ha fallado y para el guion con error. Si la unidad falla, también por tiempo, systemd
+   lanza `backup-alert@` (`/usr/local/sbin/backup-alert.sh`, fuera de este repositorio), que manda un correo.
 
 ```bash
 systemctl start bideplus-backup.service
@@ -1332,6 +1335,19 @@ Después borra lo sacado, que lleva todas las claves (y la clave privada, si no 
 rm -rf /tmp/bideplus /tmp/copia-bideplus.age
 ```
 
+### Restaurar el historial de los trabajos
+
+Con la captura parada (`systemctl stop bideplus-captura`). Los `.jsonl` sueltos que hay en Drive son de antes del
+22-12-2026 y no valen: los buenos van en `acumulados.tar.xz`.
+
+```bash
+rclone copy <remoto>/historial /srv/data/bideplus-historial --exclude 'acumulados/**.jsonl' --exclude acumulados.tar.xz
+```
+
+```bash
+rclone cat <remoto>/historial/acumulados.tar.xz | tar -xJ -C /srv/data/bideplus-historial
+```
+
 ### Restaurar Redis (fase 2)
 
 Lo más directo: Upstash tiene la reserva (claves de avisos, suscritos y novedades avisadas; como mucho 10 minutos
@@ -1827,7 +1843,7 @@ demás).
 | no aparece `/api/live/record` en el registro de `web` | el cron externo llama a otra dirección | tiene que llamar a `https://www.bideplus.eus/api/live/record` ([VIGILANCIA.md](VIGILANCIA.md), «El cron externo») |
 | va lento; `app` cerca del 400 % de CPU o de 3 GiB | tráfico | `docker stats --no-stream`; `./bin/cambio.sh vercel` y se ajusta con calma |
 | disco lleno | imágenes, registros o versiones | `df -h / /srv /var`; `docker system prune -f`; `journalctl --vacuum-size=200M` |
-| la copia falla | faltan `BACKUP_*`, remoto de rclone o Docker | `journalctl -u bideplus-backup -n 20`; `systemctl start bideplus-backup.service` |
+| la copia falla | faltan `BACKUP_*`, remoto de rclone o Docker, o no ha cabido en los 30 minutos | `journalctl -u bideplus-backup -n 20`; `systemctl start bideplus-backup.service` |
 | los flujos de GitHub que miran producción dan 403 | Cloudflare los frena | Cloudflare › Security › Events (DOMINGO.md, bloque 7) |
 | fase 2: «MAL: otra clave» | la clave VAPID no viajó al Redis de casa | vuelta atrás a Upstash enseguida (sección 20) |
 | trabajos: un flujo sin bloque bueno reciente | captura parada o feed caído | `./bin/trabajos.sh estado`; `docker compose -f docker-compose.trabajos.yml logs --tail 100 captura` |

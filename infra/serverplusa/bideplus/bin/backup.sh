@@ -68,21 +68,17 @@ echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -pri
 
 # El historial de los trabajos, si lo hay: solo lo nuevo o cambiado (cada hora es un fichero nuevo), sin borrar nada
 # en el remoto. Lo de trabajo/ y estado/ se rehace solo. Los acumulados sin comprimir (.jsonl) cambian cada hora y
-# pasan de 1 GB: enteros no caben en la noche, así que van con xz, como los meses acabados, y ocupan la décima parte.
+# pasan de 1 GB: sueltos no caben en la noche, así que van juntos en acumulados.tar.xz, que ocupa la décima parte.
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then
-  mkdir -p "$TMP/historial"
-  find "$HISTORIAL" -path "$HISTORIAL/acumulados/*.jsonl" -size +0 -printf '%P\n' | while IFS= read -r FICHERO; do
-    # Un mes ya comprimido al que le ha llegado algo tarde: el recalibrado se lo añade a su .xz, que sube tal cual.
-    if [ -e "$HISTORIAL/$FICHERO.xz" ]; then continue; fi
-    mkdir -p "$TMP/historial/$(dirname "$FICHERO")"
-    xz -T0 -2 -c "$HISTORIAL/$FICHERO" >"$TMP/historial/$FICHERO.xz"
-    touch -r "$HISTORIAL/$FICHERO" "$TMP/historial/$FICHERO.xz"
-  done
-  rclone copy --retries 3 "$TMP/historial" "$REMOTO/historial"
-  rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' --exclude 'acumulados/**.jsonl' \
-    "$HISTORIAL" "$REMOTO/historial"
+  rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' --exclude '*.parcial' \
+    --exclude 'acumulados/**.jsonl' "$HISTORIAL" "$REMOTO/historial"
+  if [ -d "$HISTORIAL/acumulados" ]; then
+    # Un 1 de tar es que la captura ha escrito mientras leía: la copia vale. Los .xz (meses acabados) ya van arriba.
+    tar -I 'xz -T0 -2' -cf "$TMP/acumulados.tar.xz" -C "$HISTORIAL" --exclude='*.xz' acumulados || [ $? = 1 ]
+    rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
+  fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi
 avisar ok "$NOMBRE"
