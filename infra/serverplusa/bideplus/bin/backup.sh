@@ -77,7 +77,8 @@ if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(l
   if [ -d "$HISTORIAL/acumulados" ]; then
     # Un 1 de tar es que la captura ha escrito mientras leía: la copia vale. Los .xz (meses acabados) ya van arriba.
     tar -I 'xz -T0 -2' -cf "$TMP/acumulados.tar.xz" -C "$HISTORIAL" --exclude='*.xz' acumulados || [ $? = 1 ]
-    rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
+    # De una pieza (en Drive): cada trozo es otra petición que Google puede rechazar por el cupo.
+    rclone copyto --retries 3 --drive-chunk-size 256M "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
   fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi
