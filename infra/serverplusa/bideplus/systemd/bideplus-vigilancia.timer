@@ -1,0 +1,9 @@
+[Unit]
+Description=BidePlus: vigilancia del directo cada hora, de 07:23 a 23:23 (hora de Madrid)
+
+[Timer]
+OnCalendar=*-*-* 07..23:23:00 Europe/Madrid
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
