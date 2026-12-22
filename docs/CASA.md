@@ -714,8 +714,14 @@ los trabajos. La app no se copia: cada versión está en R2 y en GitHub. Lo lanz
    `estado/`. Solo sube lo nuevo o cambiado y nunca borra nada allí. Va sin cifrar: son datos públicos de transporte
    (posiciones de los vehículos, avisos y horarios de los operadores, y lo calculado con ellos). Escribe cuánto ocupa
    en casa. Mira el espacio de Drive de vez en cuando: crece con cada hora capturada.
+   Los acumulados sin comprimir (`acumulados/**.jsonl`) cambian cada hora y pasan de 1 GB: para no subirlos
+   enteros cada noche, van juntos en `historial/acumulados.tar.xz`, que se sustituye. El resto, unos 350 ficheros al
+   día, tarda unos 25 minutos: el remoto va con el cliente de Google que comparten todos los usuarios de rclone y, al
+   pasarse de cupo, Google responde 403 y rclone espera y reintenta. Por eso los ficheros grandes van en una sola
+   petición (`RCLONE_DRIVE_UPLOAD_CUTOFF`): subidos a trozos, tras un 403 la subida se quedaba atascada.
 7. Manda un ping a `BACKUP_PING_URL` (healthchecks.io), si está, con el nombre de la copia. Cualquier fallo manda
-   `…/fail` con la línea que ha fallado y para el guion con error.
+   `…/fail` con la línea que ha fallado y para el guion con error. Si la unidad falla, también por tiempo, systemd
+   lanza `backup-alert@` (`/usr/local/sbin/backup-alert.sh`, fuera de este repositorio), que manda un correo.
 
 ```bash
 systemctl start bideplus-backup.service
@@ -803,7 +809,7 @@ Las unidades de BidePlus están en `infra/serverplusa/bideplus/systemd/` y se co
 | Unidad | Qué lanza | Cuándo | Encendida a 6-12-2026 |
 |---|---|---|---|
 | `bideplus-deploy.timer` → `.service` | `bin/deploy.sh` | 2 min tras arrancar y cada 5 min (con hasta 30 s más al azar); tope 20 min | sí |
-| `bideplus-backup.timer` → `.service` | `bin/backup.sh` | cada día a las 03:45 (hasta 5 min más tarde), tras la copia de Plusa de las 03:15; recupera la pasada perdida si estaba apagado; tope 30 min | sí |
+| `bideplus-backup.timer` → `.service` | `bin/backup.sh` | cada día a las 03:45 (hasta 5 min más tarde), tras la copia de Plusa de las 03:15; recupera la pasada perdida si estaba apagado; tope 2 h | sí |
 | `bideplus-vigia.timer` → `.service` | `bin/vigia.sh` | 3 min tras arrancar y cada 2 min; tope 10 min | sí |
 | `bideplus-reserva.timer` → `.service` | `bin/reserva.sh` (`almacen reserva`; en pausa mientras `www` va a Vercel) | 5 min tras arrancar y cada 10 min; tope 10 min | sí (desde la fase 2) |
 | `bideplus-vigilancia.timer` → `.service` | `bin/vigilancia.sh` | cada hora de 07:23 a 23:23 hora de Madrid (hasta 1 min más tarde); no recupera las perdidas; tope 2 min | no (desde el 22-12-2026, al poner el token) |
@@ -1332,6 +1338,19 @@ Después borra lo sacado, que lleva todas las claves (y la clave privada, si no 
 rm -rf /tmp/bideplus /tmp/copia-bideplus.age
 ```
 
+### Restaurar el historial de los trabajos
+
+Con la captura parada (`systemctl stop bideplus-captura`). Los `.jsonl` sueltos que hay en Drive son de antes del
+22-12-2026 y no valen: los buenos van en `acumulados.tar.xz`.
+
+```bash
+rclone copy <remoto>/historial /srv/data/bideplus-historial --exclude 'acumulados/**.jsonl' --exclude acumulados.tar.xz
+```
+
+```bash
+rclone cat <remoto>/historial/acumulados.tar.xz | tar -xJ -C /srv/data/bideplus-historial
+```
+
 ### Restaurar Redis (fase 2)
 
 Lo más directo: Upstash tiene la reserva (claves de avisos, suscritos y novedades avisadas; como mucho 10 minutos
@@ -1827,7 +1846,7 @@ demás).
 | no aparece `/api/live/record` en el registro de `web` | el cron externo llama a otra dirección | tiene que llamar a `https://www.bideplus.eus/api/live/record` ([VIGILANCIA.md](VIGILANCIA.md), «El cron externo») |
 | va lento; `app` cerca del 400 % de CPU o de 3 GiB | tráfico | `docker stats --no-stream`; `./bin/cambio.sh vercel` y se ajusta con calma |
 | disco lleno | imágenes, registros o versiones | `df -h / /srv /var`; `docker system prune -f`; `journalctl --vacuum-size=200M` |
-| la copia falla | faltan `BACKUP_*`, remoto de rclone o Docker | `journalctl -u bideplus-backup -n 20`; `systemctl start bideplus-backup.service` |
+| la copia falla | faltan `BACKUP_*`, remoto de rclone o Docker, o no ha cabido en las 2 horas de tope | `journalctl -u bideplus-backup -n 20`; `systemctl start bideplus-backup.service` |
 | los flujos de GitHub que miran producción dan 403 | Cloudflare los frena | Cloudflare › Security › Events (DOMINGO.md, bloque 7) |
 | fase 2: «MAL: otra clave» | la clave VAPID no viajó al Redis de casa | vuelta atrás a Upstash enseguida (sección 20) |
 | trabajos: un flujo sin bloque bueno reciente | captura parada o feed caído | `./bin/trabajos.sh estado`; `docker compose -f docker-compose.trabajos.yml logs --tail 100 captura` |

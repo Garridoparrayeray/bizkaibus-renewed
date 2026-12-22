@@ -4,7 +4,8 @@
 # versión está en R2 y en GitHub. Cifrada con age para la misma clave pública que Plusa y subida con rclone al mismo
 # sitio; guarda 30 días. Aparte, el historial de los trabajos (capturas y acumulados, datos públicos de transporte)
 # se sube sin cifrar y sin borrar nunca nada, solo lo nuevo (BACKUP_HISTORIAL=no para no subirlo). La lanza
-# bideplus-backup.timer cada noche; con BACKUP_PING_URL (healthchecks.io) avisa si falla o deja de correr.
+# bideplus-backup.timer cada noche; si falla, llega un correo (OnFailure en bideplus-backup.service) y, con
+# BACKUP_PING_URL (healthchecks.io), se sabe también si deja de correr.
 #
 # Para restaurar Redis desde la copia: bin/restaurar-redis.sh (dump.rdb a secas no vale con el AOF puesto).
 set -euo pipefail
@@ -12,6 +13,9 @@ set -euo pipefail
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 REDIS_DATOS=/srv/data/bideplus-redis
 DIAS=30
+# En Drive, cada fichero en una sola petición: si Google rechaza por cupo un trozo de los de más de 8 MB, esa subida
+# ya no se recupera aunque rclone insista.
+export RCLONE_DRIVE_UPLOAD_CUTOFF=1G
 
 env_valor() { { sed -n "s/^$1=//p" "$INFRA/.env" 2>/dev/null || true; } | tail -n 1 | tr -d '"'"'"; }
 compose() { docker compose --project-directory "$INFRA" -f "$INFRA/docker-compose.yml" "$@"; }
@@ -66,11 +70,22 @@ rclone delete --min-age "${DIAS}d" --include 'bideplus-*.tar.gz.age' "$REMOTO"
 echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -printf '%f ')"
 
 # El historial de los trabajos, si lo hay: solo lo nuevo o cambiado (cada hora es un fichero nuevo), sin borrar nada
-# en el remoto. Lo de trabajo/ y estado/ se rehace solo.
+# en el remoto. Lo de trabajo/ y estado/ se rehace solo. Los acumulados sin comprimir (.jsonl) cambian cada hora y
+# pasan de 1 GB: para no subirlos enteros cada noche van juntos en acumulados.tar.xz, que ocupa la décima parte.
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then
-  rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' "$HISTORIAL" "$REMOTO/historial"
+  # Se empaquetan antes de subir el resto y se suben después: así, la noche en que el recalibrado (04:20) comprime el
+  # mes acabado, ese mes siempre está en Drive, en el paquete o en su .xz. Un 1 de tar es que la captura ha escrito
+  # mientras leía: la copia vale.
+  if [ -d "$HISTORIAL/acumulados" ]; then
+    tar -I 'xz -T0 -2' -cf "$TMP/acumulados.tar.xz" -C "$HISTORIAL" --exclude='*.xz' acumulados || [ $? = 1 ]
+  fi
+  rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' --exclude '*.parcial' \
+    --exclude 'acumulados/**.jsonl' "$HISTORIAL" "$REMOTO/historial"
+  if [ -f "$TMP/acumulados.tar.xz" ]; then
+    rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
+  fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi
 avisar ok "$NOMBRE"
