@@ -173,6 +173,9 @@ qué hay en cada cuenta, dónde se toca y qué la une al resto.
   vigilancia del directo), porque GitHub retrasa o salta los `schedule` (`CONTRIBUTING.md`). Las horas que tiene
   puestas no constan en el repo.
 - Guarda un token de grano fino de GitHub con *Contents: write* solo sobre `bizkaibus-renewed`.
+- Del 15 al 21-12-2026 no llegó a GitHub ningún `repository_dispatch` (todas las vigilancias y reconstrucciones
+  fueron `schedule`, `push` o a mano): el token o las tareas no funcionan. Desde el 22-12-2026 la vigilancia la pide
+  también casa (`bin/vigilancia.sh`, `GITHUB_VIGILANCIA_TOKEN`).
 
 ### NAP
 
@@ -208,7 +211,7 @@ varios sitios. El detalle va en las secciones 4 a 7 y cómo cambiarlos, en la 8.
 | `ENGINE_REPO_TOKEN` | – | sí | – | – | – |
 | `R2_CASA_*` | – | sí | – | – | – |
 | `CASA_AGE_RECIPIENT` (variable, no secreto) | – | sí | su pareja privada, `casa-age.key` (no en `.env`) | – | la pareja: la pública en GitHub, la privada en casa |
-| token de `repository_dispatch` | – | – | – | sí | – |
+| token de `repository_dispatch` | – | – | `GITHUB_VIGILANCIA_TOKEN` (solo la vigilancia) | sí | – |
 | `TUNNEL_TOKEN`, `CF_ZONE_ID`, `GITHUB_TRABAJOS_TOKEN`… | – | – | sí | – | – |
 
 ## 4. Variables de entorno del proyecto de Vercel
@@ -303,6 +306,8 @@ Esa comparación con Vercel solo vale mientras `www` apunta a Vercel: con `www` 
 | `REDIS_REST_TOKEN` | Token de SRH | `docker-compose.yml` (`srh`, `almacen`) | `almacen` y la app no entran en SRH | `STORE_TOKEN` (fase 2) |
 | `UPSTASH_URL`, `UPSTASH_TOKEN` | Upstash, solo para las copias de fase 2 | `bin/almacen.php` | «faltan UPSTASH_URL o UPSTASH_TOKEN»: sin reserva para Vercel | los de Vercel |
 | `GITHUB_TRABAJOS_TOKEN` | Token `serverplusa-trabajos`: baja el motor, sube el recalibrado y archiva capturas | `bin/trabajos.sh`, `trabajos/comun.sh`, `trabajos/comparar.py` | `preparar` y `recalibrar` paran; no se archiva | – |
+| `GITHUB_VIGILANCIA_TOKEN` | Token de grano fino, solo `bizkaibus-renewed`, *Contents: Read and write*: pide `live-health` por `repository_dispatch` | `bin/vigilancia.sh` | La vigilancia solo corre cuando GitHub lanza su `schedule` | – |
+| `VIGILANCIA_PING_URL` | healthchecks.io | `bin/vigilancia.sh` | Sin aviso | – |
 | `TRABAJOS_PUBLICAR` | `0` compara sin subir; `1` sube al motor | `docker-compose.trabajos.yml`, `trabajos/comun.sh` | `0` por defecto | – |
 | `CAPTURA_PING_URL`, `RECALIBRADO_PING_URL` | healthchecks.io | `trabajos/captura.sh`, `bin/trabajos.sh` | Sin aviso | – |
 | `NAP_API_KEY` | Horarios que solo están en el NAP (Villavesas) | `trabajos/captura.sh` | Esos horarios no se guardan | GitHub |

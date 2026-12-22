@@ -33,6 +33,7 @@ Vercel es la reserva caliente: tiene la misma versión y volver a él es cambiar
 | Vigía | `bideplus-vigia.timer` cada 2 minutos, con `VIGIA_FUTBOL=ip` en `.env` (lo normal sin valor es `franja`) |
 | Vigía externo | el Worker `bideplus-vigia-externo` de Cloudflare, cada minuto: si casa no responde desde fuera, `www` a Vercel (`infra/cloudflare/vigia-externo`) |
 | Red del portátil | `red-vigilante.timer` cada minuto: si deja de llegar al router, reconecta la red (`infra/serverplusa/host/red-vigilante.sh`) |
+| Vigilancia del directo | `bideplus-vigilancia.timer` cada hora de 07:23 a 23:23: pide a GitHub `live-health.yml` (`bin/vigilancia.sh`), porque los `schedule` de GitHub se saltan |
 | Almacén (Redis) | en casa desde la tarde del 6-12-2026 (fase 2: `redis` + `srh`). Upstash queda como reserva para Vercel, con `bideplus-reserva.timer` cada 10 minutos (sección 20) |
 | Trabajos (`docker-compose.trabajos.yml`) | apagados hasta encenderlos con un token de GitHub (sección 21) |
 | Copias | cada día a las 03:45, cifradas con age y subidas con rclone a Google Drive, 30 días |
@@ -209,6 +210,7 @@ systemd).
 | `check-env.sh` | qué variables faltan y si la clave de avisos es la de Vercel | a mano | todas (solo mira si están) | 0 bien, 1 falta algo |
 | `backup.sh` | `.env`, `rclone.conf` y Redis, cifrados, a Google Drive; el historial aparte | `bideplus-backup.timer` (03:45) y a mano | `BACKUP_AGE_RECIPIENT`, `BACKUP_REMOTO`, `BACKUP_PING_URL`, `BACKUP_HISTORIAL`, `TRABAJOS_HISTORIAL` | 0 bien, 1 error |
 | `reserva.sh` | fase 2: `almacen reserva`, en pausa con `www` en Vercel | `bideplus-reserva.timer` (10 min) y a mano | `RESERVA_PING_URL` (y las de `cambio.sh estado`) | 0 bien o en pausa, 1 error |
+| `vigilancia.sh` | pide a GitHub la vigilancia del directo (`repository_dispatch` `live-health`) | `bideplus-vigilancia.timer` (cada hora, de 07:23 a 23:23) y a mano | `GITHUB_VIGILANCIA_TOKEN`, `GITHUB_VIGILANCIA_REPO`, `VIGILANCIA_PING_URL` | 0 lanzada, 1 sin token o GitHub no la acepta |
 | `restaurar-redis.sh` | fase 2: Redis desde un `dump.rdb` | a mano | ninguna | 0 bien, 1 error (deja los datos de antes) |
 | `trabajos.sh` | captura y recalibrado: `preparar`, `semilla`, `recalibrar`, `estado`, `comparar`, `devolver` | `bideplus-recalibrado.service` y a mano | `GITHUB_TRABAJOS_TOKEN`, `TRABAJOS_PUBLICAR`, `RECALIBRADO_PING_URL`, `GITHUB_DEVOLVER_TOKEN` | 0 bien, 1 error |
 | `almacen.php` | fase 2: `copiar`, `reserva`, `contar` entre Redis de casa y Upstash | `docker compose run --rm almacen …`, `reserva.sh`, `vigia.sh` | las recibe del compose | 0 bien, 1 error |
@@ -804,6 +806,7 @@ Las unidades de BidePlus están en `infra/serverplusa/bideplus/systemd/` y se co
 | `bideplus-backup.timer` → `.service` | `bin/backup.sh` | cada día a las 03:45 (hasta 5 min más tarde), tras la copia de Plusa de las 03:15; recupera la pasada perdida si estaba apagado; tope 30 min | sí |
 | `bideplus-vigia.timer` → `.service` | `bin/vigia.sh` | 3 min tras arrancar y cada 2 min; tope 10 min | sí |
 | `bideplus-reserva.timer` → `.service` | `bin/reserva.sh` (`almacen reserva`; en pausa mientras `www` va a Vercel) | 5 min tras arrancar y cada 10 min; tope 10 min | sí (desde la fase 2) |
+| `bideplus-vigilancia.timer` → `.service` | `bin/vigilancia.sh` | cada hora de 07:23 a 23:23 hora de Madrid (hasta 1 min más tarde); no recupera las perdidas; tope 2 min | no (desde el 22-12-2026, al poner el token) |
 | `bideplus-captura.service` | `docker compose -f docker-compose.trabajos.yml up -d --build captura` (y `stop` al pararla) | al arrancar el sistema, si está activada | no |
 | `bideplus-recalibrado.timer` → `.service` | `bin/trabajos.sh recalibrar` | cada día a las 04:20 hora de Madrid; recupera la pasada perdida; tope 3 h | no |
 | `cake@<interfaz>.service` (`infra/serverplusa/host/`) | `tc qdisc replace dev <interfaz> root cake bandwidth 170mbit besteffort` | al arrancar, si está activada | no consta |

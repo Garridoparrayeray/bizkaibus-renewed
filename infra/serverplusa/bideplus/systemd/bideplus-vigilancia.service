@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus: pide a GitHub la vigilancia del directo (bin/vigilancia.sh)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/infra/bideplus
+ExecStart=/srv/infra/bideplus/bin/vigilancia.sh
+TimeoutStartSec=2min
