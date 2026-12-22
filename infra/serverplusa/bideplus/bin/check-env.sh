@@ -57,6 +57,8 @@ linea UPSTASH_URL no 'fase 2: Upstash, solo para la copia de reserva'
 linea UPSTASH_TOKEN no 'fase 2: su token'
 linea REDIS_REST_TOKEN no 'fase 2: token de SRH (y STORE_TOKEN igual)'
 linea RESERVA_PING_URL no 'fase 2: healthchecks.io de la reserva a Upstash (bin/reserva.sh)'
+linea GITHUB_VIGILANCIA_TOKEN no 'token de GitHub para pedir la vigilancia del directo cada hora (bin/vigilancia.sh)'
+linea VIGILANCIA_PING_URL no 'healthchecks.io de la vigilancia del directo (bin/vigilancia.sh)'
 
 # La segunda vía del despliegue (la copia cifrada de GitHub, si R2 no responde): la clave privada de age del servidor,
 # donde la busca deploy.sh. Solo si está y sus permisos.
