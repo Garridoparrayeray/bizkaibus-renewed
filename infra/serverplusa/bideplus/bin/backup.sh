@@ -13,6 +13,9 @@ set -euo pipefail
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 REDIS_DATOS=/srv/data/bideplus-redis
 DIAS=30
+# En Drive, cada fichero en una sola petición: si Google rechaza por cupo un trozo de los de más de 8 MB, esa subida
+# ya no se recupera aunque rclone insista.
+export RCLONE_DRIVE_UPLOAD_CUTOFF=1G
 
 env_valor() { { sed -n "s/^$1=//p" "$INFRA/.env" 2>/dev/null || true; } | tail -n 1 | tr -d '"'"'"; }
 compose() { docker compose --project-directory "$INFRA" -f "$INFRA/docker-compose.yml" "$@"; }
@@ -77,8 +80,7 @@ if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(l
   if [ -d "$HISTORIAL/acumulados" ]; then
     # Un 1 de tar es que la captura ha escrito mientras leía: la copia vale. Los .xz (meses acabados) ya van arriba.
     tar -I 'xz -T0 -2' -cf "$TMP/acumulados.tar.xz" -C "$HISTORIAL" --exclude='*.xz' acumulados || [ $? = 1 ]
-    # De una pieza (en Drive): cada trozo es otra petición que Google puede rechazar por el cupo.
-    rclone copyto --retries 3 --drive-chunk-size 256M "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
+    rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
   fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi

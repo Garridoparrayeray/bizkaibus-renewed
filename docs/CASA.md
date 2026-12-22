@@ -717,7 +717,8 @@ los trabajos. La app no se copia: cada versión está en R2 y en GitHub. Lo lanz
    Los acumulados sin comprimir (`acumulados/**.jsonl`) cambian cada hora y pasan de 1 GB: para no subirlos
    enteros cada noche, van juntos en `historial/acumulados.tar.xz`, que se sustituye. El resto, unos 350 ficheros al
    día, tarda unos 25 minutos: el remoto va con el cliente de Google que comparten todos los usuarios de rclone y, al
-   pasarse de cupo, Google responde 403 y rclone espera y reintenta.
+   pasarse de cupo, Google responde 403 y rclone espera y reintenta. Por eso los ficheros grandes van en una sola
+   petición (`RCLONE_DRIVE_UPLOAD_CUTOFF`): subidos a trozos, tras un 403 la subida se quedaba atascada.
 7. Manda un ping a `BACKUP_PING_URL` (healthchecks.io), si está, con el nombre de la copia. Cualquier fallo manda
    `…/fail` con la línea que ha fallado y para el guion con error. Si la unidad falla, también por tiempo, systemd
    lanza `backup-alert@` (`/usr/local/sbin/backup-alert.sh`, fuera de este repositorio), que manda un correo.
