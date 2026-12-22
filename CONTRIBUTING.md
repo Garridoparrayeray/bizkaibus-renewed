@@ -66,7 +66,7 @@ curl -X POST -H "Authorization: Bearer <token>" -H "Accept: application/vnd.gith
   https://api.github.com/repos/<dueño>/<repositorio>/dispatches -d '{"event_type":"rebuild-schedule"}'
 ```
 
-Con `"event_type":"live-health"` lanza la vigilancia. El token es uno de grano fino de GitHub con permiso *Contents: write* solo sobre este repositorio, guardado en el cron externo y no en el código. Lanzado así, el despliegue es completo, como el de la noche.
+Con `"event_type":"live-health"` lanza la vigilancia; la pide también, cada hora, el servidor de casa (`infra/serverplusa/bideplus/bin/vigilancia.sh`). El token es uno de grano fino de GitHub con permiso *Contents: write* solo sobre este repositorio, guardado en el cron externo y no en el código. Lanzado así, el despliegue es completo, como el de la noche.
 
 ## Añadir una red
 
