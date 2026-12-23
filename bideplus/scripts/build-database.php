@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-ini_set('memory_limit', '1024M');
+// El GTFS de Villavesas del 23-12-2026 (114.298 viajes, 131 MB de stop_times) pide unos 1.225 MB: con 1 GB no se
+// construía. La máquina de GitHub tiene 16 GB.
+ini_set('memory_limit', '2048M');
 set_time_limit(0);
 date_default_timezone_set('Europe/Madrid');
 
