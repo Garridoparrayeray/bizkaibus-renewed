@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus: baja en casa los GTFS que solo se sirven a España y los sube a GitHub (bin/gtfs-casa.sh)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/infra/bideplus
+ExecStart=/srv/infra/bideplus/bin/gtfs-casa.sh
+TimeoutStartSec=20min

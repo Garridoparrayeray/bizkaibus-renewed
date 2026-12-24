@@ -82,7 +82,7 @@ php scripts/networks.php
 | `txiktxak` | Txik Txak+ | Txik Txak | bus | `txiktxak` | data.gouv.fr | GTFS-RT TU + avisos | ODbL 1.0 | No | Sí | No | `checks.bounds` |
 | `sncf` | SNCF+ | SNCF | train | `sncf` | data.gouv.fr | GTFS-RT TU (proxy de transport.data.gouv.fr) | ODbL 1.0 | No | Sí | No | `keep_stops`; `checks.bounds`; `max_trip_hours` 16 |
 | `villavesas` | Villavesas+ | Villavesas | bus | `villavesas` | NAP 1177 | Sin directo | Licencia de datos abiertos del Ministerio de Transportes | No | **No (reservada)** | No | Base en git; fuera del planificador |
-| `navarra` (pendiente) | Navarra bus+ | — | bus | `navarra` | Datos abiertos de Navarra | Sin directo | No consta en la ficha | No | No | — | No se carga (2.4) |
+| `navarra` | Navarra bus+ | — | bus | `navarra` | Datos abiertos de Navarra | Sin directo | No consta en la ficha | No | No | — | Desde el 24-12-2026 |
 
 La licencia sale del texto `attribution` de cada ficha (en los cuatro idiomas). Coincide con la tabla de `README.md`.
 
@@ -109,7 +109,7 @@ respaldo; la base guarda cuál en `meta.schedule_source` (`primary` o `fallback`
 | `txiktxak` | `https://www.data.gouv.fr/api/1/datasets/r/a6c39f5b-9e05-4dc6-be13-f2620ff73216` | — |
 | `sncf` | `https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942` | — |
 | `villavesas` | `https://nap.transportes.gob.es/api/Fichero/download/1177` | — |
-| `navarra` (pendiente) | `https://datosabiertos.navarra.es/dataset/ebfb5edd-0cd9-4b31-b0d9-8bc2d25e2493/resource/d3c1c89a-5d4c-4c25-97b5-66da663d3691/download/gtfs.zip` | — |
+| `navarra` | `https://datosabiertos.navarra.es/dataset/ebfb5edd-0cd9-4b31-b0d9-8bc2d25e2493/resource/d3c1c89a-5d4c-4c25-97b5-66da663d3691/download/gtfs.zip` (no responde a GitHub) | La copia que baja casa: release «gtfs-casa», `navarra.zip` (`bin/gtfs-casa.sh`) |
 
 Los 8 de Lurraldebus son ekialdebus, euskotrenbus (carpeta `euskotren_bus`), goierrialdea, gipuzkoana (carpeta
 `guipuzkoana`), pesa, tbh, tolosaldea y tolosa. Los ficheros del NAP (`nap.transportes.gob.es`) se piden con la
@@ -146,13 +146,12 @@ dueño «hasta que se resuelvan sus datos» y que «dejar la línea vacía las d
 `.github/workflows/deploy-prueba.yml`. Por eso su base es la única que sigue en git
 (`bideplus/data/villavesas.sqlite`).
 
-**Navarra está pendiente.** Su ficha está en `bideplus/api/Networks/pending/navarra.php` y sus iconos ya existen en
-`bideplus/icons-navarra/`. Según `bideplus/api/Networks/pending/README.md`, falta un GTFS vigente: el actual acabó el
-31/12/2025. Ese mismo README lista los datos pedidos:
+**Navarra se publica el 24-12-2026.** El Gobierno de Navarra contestó ese día que su GTFS ya está actualizado en
+datosabiertos.navarra.es y que de momento no hay GTFS-RT. Los datos pedidos (en `bideplus/api/Networks/pending/README.md`):
 
 | Qué | A quién | Cuándo | Respuesta |
 |---|---|---|---|
-| GTFS vigente del interurbano de Navarra y si hay tiempo real | Gobierno de Navarra | 10/11/2026 | Pendiente |
+| GTFS vigente del interurbano de Navarra y si hay tiempo real | Gobierno de Navarra | 10/11/2026 | 24/12/2026: GTFS actualizado; sin tiempo real |
 | Tiempo real y avisos de las villavesas | Mancomunidad de la Comarca de Pamplona | 10/11/2026 | Pendiente |
 | Tiempo real y avisos de las villavesas | Moventis TCC (operador) | 11/11/2026 | Pendiente |
 
@@ -673,7 +672,7 @@ php scripts/build-llms.php
 php scripts/build-readme.php
 ```
 
-Con Navarra y el Puente Bizkaia no sirve hoy: su GTFS caducó y `build-database.php` para si `feed_end_date` es
+Con el Puente Bizkaia no sirve hoy: su GTFS caducó y `build-database.php` para si `feed_end_date` es
 anterior a hoy.
 
 ### 7.3 Pausar una red

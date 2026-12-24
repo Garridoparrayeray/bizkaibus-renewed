@@ -107,17 +107,20 @@ try {
     $Expect('claves VAPID: se crean la primera vez', is_array($aVapid) && strlen(WebPush::base64UrlDecode($aVapid['publicKey'])) === 65);
     $Expect('claves VAPID: después se usan las mismas', Push::keys() === $aVapid);
 
-    // Un viaje de verdad de La Casilla al que le falten más de 10 minutos.
+    // Un viaje de verdad de La Casilla al que le falten entre 15 minutos y 3 horas. Sin ninguno (de noche, o la tarde
+    // de Nochebuena, que acaba pronto), se saltan las comprobaciones de los avisos de llegada, como en las otras redes.
     Config::set('bus');
     $aData = (new StopsController())->departuresData('356', 40);
     $aTrip = null;
     foreach ($aData['departures'] ?? [] as $aDeparture) {
-        if ($aDeparture['etaAt'] - time() > 15 * 60 && !in_array($aDeparture['status'], ['departed', 'likely_departed'], true)) {
+        if ($aDeparture['etaAt'] - time() > 15 * 60 && $aDeparture['etaAt'] - time() < 3 * 3600 && !in_array($aDeparture['status'], ['departed', 'likely_departed'], true)) {
             $aTrip = $aDeparture;
             break;
         }
     }
-    $Expect('hay un viaje de prueba en La Casilla', $aTrip !== null);
+    if ($aTrip === null) {
+        echo "SALTA avisos de llegada en La Casilla: no hay viajes de 15 min a 3 h a esta hora\n";
+    }
 
     $aSubscription = ['endpoint' => 'https://fcm.googleapis.com/fcm/send/prueba', 'keys' => ['p256dh' => WebPush::generateKeys()['publicKey'], 'auth' => WebPush::base64UrlEncode(random_bytes(16))]];
     $aSent = [];
