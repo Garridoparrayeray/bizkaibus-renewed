@@ -17,6 +17,13 @@ class Gtfs
     public const WHEELCHAIR_YES = 1;
     public const WHEELCHAIR_NO = 2;
 
+    // Cómo se sube en cada parada, como en GTFS (pickup_type): con normalidad, no se sube, avisando antes al operador
+    // (a demanda, con su regla de booking_rules.txt) o avisando al conductor.
+    public const PICKUP_REGULAR = 0;
+    public const PICKUP_NONE = 1;
+    public const PICKUP_AGENCY = 2;
+    public const PICKUP_DRIVER = 3;
+
     // Tramos inflados (withoutInflatedSegments): solo con la red que lo pide en su 'gtfs' (repair_slow_segments).
     public const SLOW_SEGMENT_SECONDS = 300;
     public const SLOW_SEGMENT_KMH = 10;
@@ -420,6 +427,68 @@ class Gtfs
         return $aStops;
     }
 
+    // 1, 2 y 3 de GTFS tal cual; vacío, 0 o cualquier otra cosa es que se sube con normalidad.
+    public static function pickupValue(string|null $sValue): int
+    {
+        $iValue = (int)$sValue;
+        if (in_array($iValue, [self::PICKUP_NONE, self::PICKUP_AGENCY, self::PICKUP_DRIVER], true)) {
+            return $iValue;
+        }
+        return self::PICKUP_REGULAR;
+    }
+
+    // booking_rules.txt: cómo se reserva una parada a demanda, [id => regla] con lo que enseña la app (la web para
+    // reservar o, si no, la de información). El mensaje es el de la subida (pickup_message): message es el de subir y
+    // bajar a demanda, y hay quien pone ahí el nombre del calendario («Laborable»). Sin el archivo, [].
+    public static function loadBookingRules(ZipArchive $Zip): array
+    {
+        $aRules = [];
+        foreach (self::readCsv($Zip, 'booking_rules.txt', false) as $aRow) {
+            $sLastTime = null;
+            if (preg_match('/^(\d{1,2}):(\d{2})/', $aRow['prior_notice_last_time'] ?? '', $aMatch)) {
+                $sLastTime = sprintf('%02d:%s', (int)$aMatch[1], $aMatch[2]);
+            }
+            $aRules[$aRow['booking_rule_id']] = [
+                'type' => self::intOrNull($aRow['booking_type'] ?? ''),
+                'lastDay' => self::intOrNull($aRow['prior_notice_last_day'] ?? ''),
+                'lastTime' => $sLastTime,
+                'noticeMinutes' => self::intOrNull($aRow['prior_notice_duration_min'] ?? ''),
+                'phone' => self::firstText([$aRow['phone_number'] ?? '']),
+                'url' => self::firstText([$aRow['booking_url'] ?? '', $aRow['info_url'] ?? '']),
+                'message' => self::firstText([$aRow['pickup_message'] ?? '']),
+            ];
+        }
+        return $aRules;
+    }
+
+    // La regla de reserva de un paso a demanda (pickup_type 2 o 3), o null si no es a demanda o el GTFS no la trae.
+    public static function pickupRule(array $aRow, array $aBookingRules): array|null
+    {
+        if (!in_array($aRow['pickupType'] ?? self::PICKUP_REGULAR, [self::PICKUP_AGENCY, self::PICKUP_DRIVER], true)) {
+            return null;
+        }
+        return $aBookingRules[$aRow['bookingRuleId'] ?? ''] ?? null;
+    }
+
+    private static function intOrNull(string $sValue): int|null
+    {
+        if (!is_numeric($sValue)) {
+            return null;
+        }
+        return (int)$sValue;
+    }
+
+    // El primero de los textos que no está vacío, o null.
+    private static function firstText(array $aValues): string|null
+    {
+        foreach ($aValues as $sValue) {
+            if (trim($sValue) !== '') {
+                return trim($sValue);
+            }
+        }
+        return null;
+    }
+
     public static function headsignByPattern(string $sPattern, string $sHeadsign): string
     {
         if (preg_match($sPattern, $sHeadsign, $aMatch)) {
@@ -566,6 +635,8 @@ class Gtfs
                 'arrival' => $iArrival,
                 'departure' => $iDeparture,
                 'distance' => $dDistance,
+                'pickupType' => self::pickupValue($aAssoc['pickup_type'] ?? null),
+                'bookingRuleId' => $aAssoc['pickup_booking_rule_id'] ?? '',
             ];
         }
         fclose($Stream);

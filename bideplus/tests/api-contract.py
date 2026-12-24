@@ -37,6 +37,9 @@ LINE = {'id': ID, 'code': str, 'name': str}
 # Servicio reducido de la red (huelga, servicios mínimos): hoy, los días (AAAA-MM-DD), de dónde sale y el aviso.
 REDUCED = {'today': bool, 'days': ['date'], 'sources': [str], 'alert': opt(str), 'cause': opt(str), 'lines': opt([ID]), 'lineCodes': opt([str])}
 STOP_REF = {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM}
+# Una salida o un paso a demanda (pickup_type 2 o 3 del GTFS): a quién avisar y, con su regla, cuándo y cómo.
+ON_DEMAND = {'pickup': str, 'bookingType': opt(int), 'lastDay': opt(int), 'lastTime': opt('hm'), 'noticeMinutes': opt(int),
+             'phone': opt(str), 'url': opt(str), 'message': opt(str)}
 
 SCHEMAS = {
     'search': {'stops': [{'id': ID, 'name': str, 'area': str, 'lat': NUM, 'lon': NUM}], 'lines': [LINE]},
@@ -49,7 +52,7 @@ SCHEMAS = {
         'departures': [{
             'lineId': ID, 'lineCode': str, 'lineName': str, 'headsign': opt(str), 'tripKey': str, 'unscheduled': bool,
             'scheduledTime': 'hm', 'etaMinutes': int, 'etaAt': int, 'status': 'status', 'delayMinutes': opt(int),
-            'tomorrow': bool, 'nextDay': bool, 'passedTime': opt('hm'), 'reason': opt(str),
+            'tomorrow': bool, 'nextDay': bool, 'passedTime': opt('hm'), 'reason': opt(str), 'onDemand': opt(ON_DEMAND),
         }],
         'attribution': str,
     },
@@ -62,10 +65,11 @@ SCHEMAS = {
         'beforePublished': bool,
     },
     'trip': {'lineCode': str, 'lineName': str, 'headsign': opt(str),
-             'stops': [{'stopId': ID, 'name': str, 'scheduledTime': 'hm', 'isTarget': bool}]},
+             'stops': [{'stopId': ID, 'name': str, 'scheduledTime': 'hm', 'isTarget': bool, 'onDemand': opt(ON_DEMAND)}]},
     'vehicle': {'lineCode': str, 'lineName': str, 'headsign': opt(str), 'status': 'status', 'vehicleRef': opt(str),
                 'delayMinutes': opt(int),
-                'stops': [{'stopId': ID, 'name': str, 'scheduledTime': 'hm', 'etaMinutes': opt(int), 'etaAt': opt(int), 'isPast': bool, 'isCurrent': bool}]},
+                'stops': [{'stopId': ID, 'name': str, 'scheduledTime': 'hm', 'etaMinutes': opt(int), 'etaAt': opt(int), 'isPast': bool, 'isCurrent': bool,
+                           'onDemand': opt(ON_DEMAND)}]},
     'plannerLive': {'day': int, 'generated': int,
                     'updates': [{'network': str, 'trip': str, 'day': int, 'delay': int, 'cancelled': bool}],
                     'extras': [{'network': str, 'line': str, 'trip': str, 'headsign': str, 'day': int,
