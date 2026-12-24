@@ -11,6 +11,7 @@ use Core\TripKey;
 use Models\Stop;
 use Models\ServiceJourney;
 use Services\Calendar;
+use Services\OnDemand;
 use Services\ScheduleOnlyMatcher;
 use Services\PlatformMatcher;
 use Services\TripDelayMatcher;
@@ -498,6 +499,8 @@ class StopsController
                 'passedTime' => self::passedTime($aRow),
                 // «previous_trip»: sin bus todavía, sale tarde porque su bus viene tarde de la vuelta anterior.
                 'reason' => $aRow['reason'] ?? null,
+                // A demanda: solo para si se avisa antes (OnDemand); null en las de siempre.
+                'onDemand' => OnDemand::forOutput($aRow['pickup'] ?? null),
             ];
         }
         return $aDepartures;
@@ -591,6 +594,7 @@ class StopsController
                 'name' => $aStop['name'],
                 'scheduledTime' => Calendar::secondsToHm((int)$aStop['arrival_seconds']),
                 'isTarget' => $sTargetStopId !== null && $aStop['stop_id'] === $sTargetStopId,
+                'onDemand' => OnDemand::forOutput($aStop['pickup'] ?? null),
             ];
         }, $aStops);
 

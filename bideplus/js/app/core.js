@@ -73,6 +73,7 @@ export const el = {
     liveTimetableLines: document.getElementById('live-timetable-lines'),
     liveMinutes: document.getElementById('live-minutes'),
     liveDelay: document.getElementById('live-delay'),
+    liveOnDemand: document.getElementById('live-on-demand'),
     liveStatusDot: document.getElementById('live-status-dot'),
     liveStatusText: document.getElementById('live-status-text'),
     liveIncidentsLink: document.getElementById('live-incidents-link'),

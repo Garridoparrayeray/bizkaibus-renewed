@@ -89,6 +89,29 @@ class Schema
                 dist_m REAL
             )
         ');
+        // Los pasos en los que no se sube con normalidad (pickup_type 1, 2 o 3 de GTFS; los de 0 no van) y, en los de a
+        // demanda, cómo se reserva: la regla de booking_rules.txt, una vez por contenido.
+        $Pdo->exec('
+            CREATE TABLE pickups (
+                service_journey_id TEXT NOT NULL,
+                seq_order INTEGER NOT NULL,
+                pickup_type INTEGER NOT NULL,
+                booking_rule_id TEXT,
+                PRIMARY KEY (service_journey_id, seq_order)
+            )
+        ');
+        $Pdo->exec('
+            CREATE TABLE booking_rules (
+                id TEXT PRIMARY KEY,
+                booking_type INTEGER,
+                prior_notice_last_day INTEGER,
+                prior_notice_last_time TEXT,
+                prior_notice_duration_min INTEGER,
+                phone_number TEXT,
+                url TEXT,
+                message TEXT
+            )
+        ');
         $Pdo->exec('
             CREATE TABLE shapes (
                 id TEXT PRIMARY KEY,
@@ -451,6 +474,18 @@ class Schema
             }
         }
         return $iShortened;
+    }
+
+    // Las subidas y las reglas de reserva de los pasos y viajes que ya no están (keepStops, mergeSameTrains).
+    public static function prunePickups(PDO $Pdo): void
+    {
+        $Pdo->exec('
+            DELETE FROM pickups WHERE NOT EXISTS (
+                SELECT 1 FROM passing_times pt
+                WHERE pt.service_journey_id = pickups.service_journey_id AND pt.seq_order = pickups.seq_order
+            )
+        ');
+        $Pdo->exec('DELETE FROM booking_rules WHERE id NOT IN (SELECT booking_rule_id FROM pickups WHERE booking_rule_id IS NOT NULL)');
     }
 
     public static function pruneUnservedStops(PDO $Pdo): int
