@@ -797,6 +797,20 @@ await go('/stops/1476?red=bus');
 check('Bizkaibus · un bus sin directo pasada su hora sigue de salida grande, con su hora y «Debería haber pasado»', await waitTrue("document.getElementById('live-line').textContent.startsWith('A3411') && document.getElementById('live-minutes').textContent === '12:20' && document.getElementById('live-delay').textContent === I18n.t('app.overdue')"));
 check('Bizkaibus · y en la lista, uno estimado pasado sale en gris con «debería haber pasado»', await ev("[...document.querySelectorAll('#live-more-list li.is-likely-past')].some((li) => li.textContent.includes(I18n.t('app.list.overdue', { time: '12:22' })))"));
 check('Bizkaibus · uno en directo pasado hace 1 min ya no sale, ni uno sin directo pasado hace 6 min', await ev("['live-line', 'live-more-list'].every((id) => !document.getElementById(id).textContent.includes('A2151') && !document.getElementById(id).textContent.includes('A3338'))"));
+
+// ===== Salidas a demanda (solo paran si se reserva): «A demanda», cómo reservar y el teléfono; las demás, nada =====
+const onDemand = { pickup: 'agency', bookingType: 2, lastDay: 1, lastTime: '20:00', noticeMinutes: null, phone: '607151257', url: 'https://example.org/reservas', message: 'Parada a demanda' };
+fakeDepartures = { stop: { id: '3388', name: 'SAN JUAN' }, platforms: [], directionLabels: null, attribution: 'Datos: Bizkaibus', departures: [
+    { ...busDeparture('A3514', 'GERNIKA', '12:37', 21, 'scheduled', null), onDemand },
+    { ...busDeparture('A3523', 'LEKEITIO', '12:57', 30, 'scheduled', null), onDemand: null },
+    { ...busDeparture('A3515', 'BERMEO', '13:13', 45, 'scheduled', null), onDemand },
+] };
+await go('/stops/3388?red=bus');
+check('A demanda · en la salida grande, «A demanda», «Reserva el día antes hasta las 20:00» y el teléfono para llamar', await waitTrue("(() => { const p = document.getElementById('live-on-demand'); const a = p.querySelector('a'); return !p.hidden && p.querySelector('.on-demand-tag').textContent === 'A demanda' && p.textContent.includes('Reserva el día antes hasta las 20:00') && !!a && a.getAttribute('href') === 'tel:607151257' && a.textContent === '607 151 257'; })()"), await ev("document.getElementById('live-on-demand').textContent"));
+check('A demanda · en la lista, la etiqueta en la que va a demanda y en la normal no', await ev("(() => { const rows = [...document.querySelectorAll('#live-more-list li')]; const tag = (text) => rows.find((li) => li.textContent.includes(text)).querySelector('.on-demand-tag'); return rows.length === 2 && tag('BERMEO').textContent === 'A demanda' && tag('LEKEITIO') === null; })()"));
+fakeDepartures = { ...fakeDepartures, departures: fakeDepartures.departures.slice(1, 2) };
+await go('/stops/3388?red=bus');
+check('A demanda · una salida normal en grande no lleva ni la etiqueta ni cómo reservar', await waitTrue("document.getElementById('live-line').textContent.startsWith('A3523') && document.getElementById('live-on-demand').hidden && !document.querySelector('#live-card .on-demand-tag')"));
 fakeDepartures = null;
 await send('Fetch.disable');
 

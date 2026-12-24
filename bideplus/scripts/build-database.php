@@ -200,6 +200,7 @@ function main(array $aArgv): void
     if ($iMergeLength > 0) {
         echo '  ' . Schema::mergeSameTrains($Pdo, $iMergeLength) . " journeys left identical inside the network merged\n";
     }
+    Schema::prunePickups($Pdo);
 
     if (!empty($aGtfs['holidays'])) {
         $aHolidays = Holidays::forNetwork($sNetwork, $aGtfs['holidays'], date('Y-m-d'));
