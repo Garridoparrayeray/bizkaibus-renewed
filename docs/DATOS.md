@@ -281,6 +281,8 @@ Las tablas las crea `bideplus/scripts/build/schema.php`:
 | `journey_patterns` / `journey_pattern_stops` | Recorridos y sus paradas |
 | `service_journeys` | `id`, `line_id`, `journey_pattern_id`, `trip_number`, `calendar_id`, `first_departure_seconds`, `shape_id`, `wheelchair_accessible` |
 | `passing_times` | `service_journey_id`, `seq_order`, `stop_id`, `arrival_seconds`, `departure_seconds`, `dist_m` |
+| `pickups` | `service_journey_id`, `seq_order`, `pickup_type`, `booking_rule_id`: solo los pasos con `pickup_type` 1 (no se sube: no es una salida de esa parada), 2 (a demanda, avisando al operador) o 3 (avisando al conductor). En casi todas las redes, vacía |
+| `booking_rules` | `id`, `booking_type`, `prior_notice_last_day`, `prior_notice_last_time`, `prior_notice_duration_min`, `phone_number`, `url`, `message`: cómo se reserva un paso a demanda (`booking_rules.txt`), una vez por contenido. La API lo da en `onDemand` |
 | `shapes` | `id`, `points` |
 | `trip_aliases` | Ids de viaje alternativos |
 | `service_calendars` | `id`, `from_date`, `to_date`, `weekday_mask` |

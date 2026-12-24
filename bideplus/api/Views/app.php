@@ -198,6 +198,7 @@ if ($aContent['type'] === 'stop') {
                     <button id="live-open-detail" class="time-display" type="button" aria-label="Ver detalle del trayecto" data-i18n-attr="aria-label:app.openDetail">
                         <strong id="live-minutes">–</strong><span>min</span> <sub id="live-delay" class="delay-sub" hidden></sub>
                     </button>
+                    <p id="live-on-demand" class="on-demand" hidden></p>
                     <button id="live-timetable-link" type="button" class="platform-timetable-link live-timetable-link" data-i18n="app.fullSchedule">Ver horario completo</button>
                     <div id="live-timetable-lines" class="platform-timetable-lines live-timetable-lines" hidden></div>
                     <p class="stop-plan">
