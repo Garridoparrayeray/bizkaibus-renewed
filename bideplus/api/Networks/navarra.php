@@ -103,7 +103,9 @@ return [
 
     'gtfs' => [
         'source' => 'https://datosabiertos.navarra.es/dataset/ebfb5edd-0cd9-4b31-b0d9-8bc2d25e2493/resource/d3c1c89a-5d4c-4c25-97b5-66da663d3691/download/gtfs.zip',
-        'fallback_source' => null,
+        // datosabiertos.navarra.es corta las conexiones de GitHub: casa lo baja tal cual y lo sube a la release «gtfs-casa»
+        // (infra/serverplusa/bideplus/bin/gtfs-casa.sh).
+        'fallback_source' => 'https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/gtfs-casa/navarra.zip',
         'agency_id' => null,
         'stops' => 'generic',
         'skip_geocode' => false,

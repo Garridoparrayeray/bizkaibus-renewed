@@ -1,0 +1,10 @@
+[Unit]
+Description=BidePlus: GTFS bajados en casa, a las 00:50 y a las 12:50 (antes de las reconstrucciones)
+
+[Timer]
+OnCalendar=*-*-* 00,12:50:00 Europe/Madrid
+RandomizedDelaySec=120
+Persistent=true
+
+[Install]
+WantedBy=timers.target
