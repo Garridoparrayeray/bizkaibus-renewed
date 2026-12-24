@@ -28,7 +28,13 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$ESTADO"
 
-campo() { python3 -c "import json, sys; d = json.load(sys.stdin); print(d.get('$1', '') if isinstance(d, dict) else '')"; }
+# Un campo del JSON que llega por la entrada; nada si no llega JSON (por ejemplo, la release aún no existe).
+campo() { python3 -c "import json, sys
+try:
+    d = json.load(sys.stdin)
+except ValueError:
+    d = {}
+print(d.get('$1', '') if isinstance(d, dict) else '')"; }
 
 # El id de la release, creándola la primera vez.
 RELEASE=$(curl -fsS -m 30 "${CABECERAS[@]}" "$API/releases/tags/$ETIQUETA" 2>/dev/null | campo id)
