@@ -75,6 +75,10 @@ return [
     ],
     'attribution' => 'Datos: Gobierno de Navarra (GTFS)',
 
+    // Llega a Zaragoza (estación de autobuses, María Agustín y San Juan Bosco), fuera del recuadro por defecto.
+    'checks' => [
+        'bounds' => [41.5, 43.5, -2.8, -0.8],
+    ],
     'features' => [
         'platforms' => false,
         'headsign_from_last_stop' => false,
