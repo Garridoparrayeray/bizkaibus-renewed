@@ -269,12 +269,16 @@ class Download
         'agency.txt' => ['agency_id'],
         'routes.txt' => ['route_id', 'agency_id'],
         'trips.txt' => ['route_id', 'service_id', 'trip_id', 'shape_id', 'block_id'],
-        'stop_times.txt' => ['trip_id'],
+        'stop_times.txt' => ['trip_id', 'pickup_booking_rule_id', 'drop_off_booking_rule_id'],
         'calendar.txt' => ['service_id'],
         'calendar_dates.txt' => ['service_id'],
         'shapes.txt' => ['shape_id'],
         'stops.txt' => [],
+        'booking_rules.txt' => ['booking_rule_id'],
     ];
+
+    // Los que puede no traer un GTFS de los que se juntan.
+    private const OPTIONAL_FILES = ['calendar.txt', 'calendar_dates.txt', 'shapes.txt', 'booking_rules.txt'];
 
     // Las columnas de parada, para los operadores con numeración propia de paradas ($aOwnStops).
     private const OWN_STOP_COLUMNS = ['stops.txt' => ['stop_id', 'parent_station'], 'stop_times.txt' => ['stop_id']];
@@ -296,7 +300,7 @@ class Download
                 exit(1);
             }
             foreach (self::PREFIXED_COLUMNS as $sFile => $aColumns) {
-                foreach (Gtfs::readCsv($Zip, $sFile, $sFile !== 'calendar_dates.txt' && $sFile !== 'shapes.txt' && $sFile !== 'calendar.txt') as $aRow) {
+                foreach (Gtfs::readCsv($Zip, $sFile, !in_array($sFile, self::OPTIONAL_FILES, true)) as $aRow) {
                     $aPrefixed = $aColumns;
                     if (in_array($sKey, $aOwnStops, true)) {
                         $aPrefixed = array_merge($aColumns, self::OWN_STOP_COLUMNS[$sFile] ?? []);

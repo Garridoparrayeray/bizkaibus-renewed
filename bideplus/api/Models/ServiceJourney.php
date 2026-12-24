@@ -43,7 +43,17 @@ class ServiceJourney
             WHERE sce.calendar_id = sc.id AND sce.date = :day AND sce.available = 0
         )';
 
+    // Un paso en el que no se sube (pickup_type 1 del GTFS, tabla pickups) no es una salida de esa parada.
+    private const BOARDING = '
+        AND NOT EXISTS (
+            SELECT 1 FROM pickups pk
+            WHERE pk.service_journey_id = pt.service_journey_id AND pk.seq_order = pt.seq_order AND pk.pickup_type = 1
+        )';
+    // Las subidas a demanda: avisando antes al operador (pickup_type 2) o al conductor (3).
+    private const ON_DEMAND_TYPES = [2, 3];
+
     private array $aTableExists = [];
+    private bool|null $bOnDemand = null;
 
     public function __construct(private \PDO $Pdo)
     {
@@ -60,7 +70,7 @@ class ServiceJourney
             JOIN service_calendars sc ON sc.id = sj.calendar_id
             WHERE pt.stop_id = :stopId
               AND sc.id != \'PRUEBA\'
-              AND pt.departure_seconds > :now
+              AND pt.departure_seconds > :now' . $this->boardingCondition() . '
               AND (
                   (sc.weekday_mask & :weekdayBit) != 0
                   OR EXISTS (
@@ -112,7 +122,7 @@ class ServiceJourney
                   SELECT 1 FROM passing_times pt2
                   WHERE pt2.service_journey_id = pt.service_journey_id AND pt2.seq_order > pt.seq_order
               )
-              AND pt.departure_seconds BETWEEN :windowStart AND :windowEnd
+              AND pt.departure_seconds BETWEEN :windowStart AND :windowEnd' . $this->boardingCondition() . '
               AND (
                   (sc.weekday_mask & :weekdayBit) != 0
                   OR EXISTS (
@@ -136,6 +146,7 @@ class ServiceJourney
         ]);
 
         $aRows = $this->dedupeByTrip($Stmt->fetchAll(), $iLimit + 5, $iNow - self::COUNTED_PAST_SECONDS);
+        $aRows = $this->withPickups($aRows, 'stop_seq');
         if ($iShift === 0) {
             return $aRows;
         }
@@ -208,7 +219,7 @@ class ServiceJourney
                 AND EXISTS (
                     SELECT 1 FROM passing_times pt2
                     WHERE pt2.service_journey_id = pt.service_journey_id AND pt2.seq_order > pt.seq_order
-                )';
+                )' . $this->boardingCondition();
         }
 
         $Stmt = $this->Pdo->prepare('
@@ -683,14 +694,61 @@ class ServiceJourney
     public function stopsForJourney(string $sServiceJourneyId): array
     {
         $Stmt = $this->Pdo->prepare('
-            SELECT pt.seq_order, s.id AS stop_id, s.name, pt.arrival_seconds, pt.departure_seconds
+            SELECT pt.seq_order, s.id AS stop_id, s.name, pt.arrival_seconds, pt.departure_seconds, pt.service_journey_id
             FROM passing_times pt
             JOIN stops s ON s.id = pt.stop_id
             WHERE pt.service_journey_id = ?
             ORDER BY pt.seq_order
         ');
         $Stmt->execute([$sServiceJourneyId]);
-        return $Stmt->fetchAll();
+        return $this->withPickups($Stmt->fetchAll(), 'seq_order');
+    }
+
+    // Las filas (de un viaje y su paso, en $sSeqKey) con 'pickup' en las que se sube a demanda: su pickup_type y su
+    // regla de reserva. Sin nada a demanda en la red (o con una base de antes), tal cual.
+    public function withPickups(array $aRows, string $sSeqKey): array
+    {
+        if (empty($aRows) || !$this->hasOnDemand()) {
+            return $aRows;
+        }
+        $aIds = array_values(array_unique(array_map('strval', array_column($aRows, 'service_journey_id'))));
+        $Stmt = $this->Pdo->prepare('
+            SELECT pk.service_journey_id, pk.seq_order, pk.pickup_type, br.booking_type, br.prior_notice_last_day,
+                   br.prior_notice_last_time, br.prior_notice_duration_min, br.phone_number, br.url, br.message
+            FROM pickups pk
+            LEFT JOIN booking_rules br ON br.id = pk.booking_rule_id
+            WHERE pk.pickup_type IN (' . implode(',', self::ON_DEMAND_TYPES) . ')
+              AND pk.service_journey_id IN (' . implode(',', array_fill(0, \count($aIds), '?')) . ')
+        ');
+        $Stmt->execute($aIds);
+        $aPickups = [];
+        foreach ($Stmt->fetchAll() as $aPickup) {
+            $aPickups[$aPickup['service_journey_id'] . '|' . $aPickup['seq_order']] = $aPickup;
+        }
+        foreach ($aRows as &$aRow) {
+            $aRow['pickup'] = $aPickups[($aRow['service_journey_id'] ?? '') . '|' . ($aRow[$sSeqKey] ?? '')] ?? null;
+        }
+        unset($aRow);
+        return $aRows;
+    }
+
+    // ¿Hay en la base algún paso a demanda? Una base de antes no tiene la tabla.
+    private function hasOnDemand(): bool
+    {
+        if ($this->bOnDemand === null) {
+            $this->bOnDemand = $this->hasTable('pickups') && $this->Pdo->query('SELECT 1 FROM pickups
+                WHERE pickup_type IN (' . implode(',', self::ON_DEMAND_TYPES) . ') LIMIT 1')->fetchColumn() !== false;
+        }
+        return $this->bOnDemand;
+    }
+
+    // La condición de que en un paso (pt) se sube, o nada con una base de antes, sin la tabla de las subidas.
+    private function boardingCondition(): string
+    {
+        if (!$this->hasTable('pickups')) {
+            return '';
+        }
+        return self::BOARDING;
     }
 
     private function dedupeByTrip(array $aRows, int $iLimit, int $iCountFromSeconds = PHP_INT_MIN): array

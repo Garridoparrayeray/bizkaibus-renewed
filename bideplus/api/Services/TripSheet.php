@@ -64,6 +64,7 @@ class TripSheet
             'etaAt' => $iEtaAt,
             'isPast' => $bPast,
             'isCurrent' => $bCurrent,
+            'onDemand' => OnDemand::forOutput($aStop['pickup'] ?? null),
         ];
     }
 }

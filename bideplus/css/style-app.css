@@ -666,6 +666,40 @@ header p,
         padding: 1px 6px;
         font-size: calc(10.4px * var(--text-scale, 1));
     }
+/* Una salida a demanda (js/app/ui.js): solo para si se avisa antes. En la lista, la etiqueta junto a su destino;
+   debajo de la salida grande, también cómo se reserva y el teléfono. */
+.on-demand-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--delay-on-dark);
+    font-size: calc(11.2px * var(--text-scale, 1));
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+    .live-more-list .on-demand-tag,
+    .platform-column-list .on-demand-tag {
+        flex: none;
+        padding: 1px 6px;
+        font-size: calc(10.4px * var(--text-scale, 1));
+    }
+.on-demand {
+    margin: 10px 0 0;
+    color: rgba(255, 255, 255, .85);
+    font-size: calc(13.6px * var(--text-scale, 1));
+    font-weight: 600;
+    line-height: 1.5;
+}
+    .on-demand[hidden] {
+        display: none;
+    }
+    .on-demand a {
+        color: #fff;
+        font-weight: 700;
+        text-decoration: underline;
+    }
 /* En una parada donde las líneas solo terminan, la más cercana de la que salen. */
 .live-departure-stop {
     display: inline-flex;

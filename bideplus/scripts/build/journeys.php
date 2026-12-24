@@ -26,9 +26,26 @@ class Journeys
         return substr(md5(implode(',', $aOffsets)), 0, 12);
     }
 
+    // Cómo se sube en las paradas donde no es lo normal (pickup_type y la regla de reserva de las de a demanda), para
+    // que no se junten dos viajes que solo se diferencian en eso: '' si en todas se sube con normalidad.
+    public static function pickupKeyFor(array $aBuffer, array $aBookingRules): string
+    {
+        $aPickups = [];
+        foreach ($aBuffer as $iIndex => $aRow) {
+            if (($aRow['pickupType'] ?? Gtfs::PICKUP_REGULAR) !== Gtfs::PICKUP_REGULAR) {
+                $aPickups[$iIndex] = [$aRow['pickupType'], Gtfs::pickupRule($aRow, $aBookingRules)];
+            }
+        }
+        if ($aPickups === []) {
+            return '';
+        }
+        return substr(md5(json_encode($aPickups)), 0, 12);
+    }
+
     public static function processStopTimes(PDO $Pdo, ZipArchive $Zip, array $aTrips, array $aRoutes, array $aCalendars, array &$aTotals, bool $bMergeCalendars, array $aWindow = [], array|null $aKnownStops = null): void
     {
         echo "  Pass 1/2: computing trip signatures and merge groups...\n";
+        $aBookingRules = Gtfs::loadBookingRules($Zip);
 
         $aSignatures = [];
         $aSeenTripIds = [];
@@ -80,6 +97,7 @@ class Journeys
             }
             $sCalendarGroupKey = Calendars::calendarGroupKeyFor($bMergeCalendars, $aTrip['serviceId'], $aCalendars);
             $sTimingKey = self::timingKeyFor($aBuffer, $iFirstDeparture);
+            $sPickupKey = self::pickupKeyFor($aBuffer, $aBookingRules);
 
             $aSignatures[$sTripId] = [
                 'serviceId' => $aTrip['serviceId'],
@@ -93,6 +111,7 @@ class Journeys
                 'excludedDates' => $aExcludedDates,
                 'calendarGroupKey' => $sCalendarGroupKey,
                 'timingKey' => $sTimingKey,
+                'pickupKey' => $sPickupKey,
                 'wheelchair' => $aTrip['wheelchair'] ?? Gtfs::WHEELCHAIR_UNKNOWN,
             ];
         }
@@ -106,7 +125,7 @@ class Journeys
                 $sTripNumberPart = $aSig['tripNumber'];
             }
 
-            $sKey = $aSig['routeId'] . '|' . $sTripNumberPart . '|' . $aSig['patternKey'] . '|' . $aSig['calendarGroupKey'] . '|' . $aSig['timingKey'];
+            $sKey = $aSig['routeId'] . '|' . $sTripNumberPart . '|' . $aSig['patternKey'] . '|' . $aSig['calendarGroupKey'] . '|' . $aSig['timingKey'] . '|' . $aSig['pickupKey'];
             $aByRoutePattern[$sKey][] = $sTripId;
         }
 
@@ -282,6 +301,10 @@ class Journeys
             trip_number, calendar_id, first_departure_seconds, shape_id, wheelchair_accessible)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $InsertPassingTime = $Pdo->prepare('INSERT INTO passing_times (service_journey_id, seq_order, stop_id, arrival_seconds, departure_seconds, dist_m) VALUES (?, ?, ?, ?, ?, ?)');
+        $InsertPickup = $Pdo->prepare('INSERT INTO pickups (service_journey_id, seq_order, pickup_type, booking_rule_id) VALUES (?, ?, ?, ?)');
+        $InsertRule = $Pdo->prepare('INSERT OR IGNORE INTO booking_rules (id, booking_type, prior_notice_last_day,
+            prior_notice_last_time, prior_notice_duration_min, phone_number, url, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+        $aPickupCounts = [Gtfs::PICKUP_NONE => 0, Gtfs::PICKUP_AGENCY => 0, Gtfs::PICKUP_DRIVER => 0];
         $aUsedShapeIds = [];
         $InsertTripAlias = $Pdo->prepare('INSERT OR IGNORE INTO trip_aliases (trip_id, service_journey_id) VALUES (?, ?)');
         $aSeenPatterns = [];
@@ -330,6 +353,11 @@ class Journeys
             foreach ($aBuffer as $aRow) {
                 $InsertPassingTime->execute([$sTripId, $aRow['seqOrder'], $aRow['stopId'], $aRow['arrival'], $aRow['departure'], $aRow['distance']]);
                 $aTotals['passingTimes']++;
+                if ($aRow['pickupType'] !== Gtfs::PICKUP_REGULAR) {
+                    $sRuleId = self::savedBookingRule($InsertRule, Gtfs::pickupRule($aRow, $aBookingRules));
+                    $InsertPickup->execute([$sTripId, $aRow['seqOrder'], $aRow['pickupType'], $sRuleId]);
+                    $aPickupCounts[$aRow['pickupType']]++;
+                }
             }
 
             $iRowCount += count($aBuffer);
@@ -338,6 +366,10 @@ class Journeys
             }
         }
         echo "\n";
+        if (array_sum($aPickupCounts) > 0) {
+            printf("  pickup_type del GTFS, pasos a demanda avisando al operador: %d; al conductor: %d; sin subida: %d\n",
+                $aPickupCounts[Gtfs::PICKUP_AGENCY], $aPickupCounts[Gtfs::PICKUP_DRIVER], $aPickupCounts[Gtfs::PICKUP_NONE]);
+        }
 
         $aTotals['shapes'] = self::insertShapes($Pdo, $Zip, $aUsedShapeIds);
         $aAligned = Shapes::align($Pdo);
@@ -378,6 +410,19 @@ class Journeys
         if ($iSkippedDuplicateTrip > 0) {
             fwrite(STDERR, "  WARNING: $iSkippedDuplicateTrip duplicate/non-contiguous trip_id groups skipped\n");
         }
+    }
+
+    // Guarda la regla de reserva de un paso a demanda una vez por contenido (un GTFS puede traer una por paso, todas
+    // iguales) y devuelve su id, o null sin regla.
+    private static function savedBookingRule(PDOStatement $InsertRule, array|null $aRule): string|null
+    {
+        if ($aRule === null) {
+            return null;
+        }
+        $sId = substr(md5(json_encode($aRule)), 0, 12);
+        $InsertRule->execute([$sId, $aRule['type'], $aRule['lastDay'], $aRule['lastTime'], $aRule['noticeMinutes'],
+            $aRule['phone'], $aRule['url'], $aRule['message']]);
+        return $sId;
     }
 
     // Un viaje sin rótulo va hacia su última parada.
