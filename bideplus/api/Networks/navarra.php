@@ -8,7 +8,7 @@ return [
     'db' => 'navarra',
     'kind' => 'bus',
     // El día que llegó a Bide+: su ficha del menú lleva «Nuevo» los días de new_days (api/Config/site.php).
-    'added' => '2026-11-09',
+    'added' => '2026-12-24',
 
     'brand' => [
         'icons' => 'icons-navarra',

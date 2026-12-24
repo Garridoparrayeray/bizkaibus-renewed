@@ -404,6 +404,25 @@
             "icon": "/icons-villavesas/icon-192.png"
         },
         {
+            "id": "navarra",
+            "name": {
+                "es": "Navarra bus+",
+                "eu": "Navarra bus+",
+                "en": "Navarra bus+",
+                "fr": "Navarra bus+"
+            },
+            "description": {
+                "es": "Horarios del autobús de Navarra",
+                "eu": "Autobusaren ordutegiak",
+                "en": "Navarra bus timetables",
+                "fr": "Horaires des bus de Navarre"
+            },
+            "url": "/?red=navarra",
+            "color": "#C8102E",
+            "text_color": "#FFFFFF",
+            "icon": "/icons-navarra/icon-192.png"
+        },
+        {
             "id": "kbus",
             "name": {
                 "es": "Kbus+",
