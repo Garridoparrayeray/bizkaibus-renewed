@@ -109,7 +109,7 @@ respaldo; la base guarda cuál en `meta.schedule_source` (`primary` o `fallback`
 | `txiktxak` | `https://www.data.gouv.fr/api/1/datasets/r/a6c39f5b-9e05-4dc6-be13-f2620ff73216` | — |
 | `sncf` | `https://www.data.gouv.fr/api/1/datasets/r/9ae758ec-cd7a-40cd-a890-bb3963224942` | — |
 | `villavesas` | `https://nap.transportes.gob.es/api/Fichero/download/1177` | — |
-| `navarra` | `https://datosabiertos.navarra.es/dataset/ebfb5edd-0cd9-4b31-b0d9-8bc2d25e2493/resource/d3c1c89a-5d4c-4c25-97b5-66da663d3691/download/gtfs.zip` | — |
+| `navarra` | `https://datosabiertos.navarra.es/dataset/ebfb5edd-0cd9-4b31-b0d9-8bc2d25e2493/resource/d3c1c89a-5d4c-4c25-97b5-66da663d3691/download/gtfs.zip` (no responde a GitHub) | La copia que baja casa: release «gtfs-casa», `navarra.zip` (`bin/gtfs-casa.sh`) |
 
 Los 8 de Lurraldebus son ekialdebus, euskotrenbus (carpeta `euskotren_bus`), goierrialdea, gipuzkoana (carpeta
 `guipuzkoana`), pesa, tbh, tolosaldea y tolosa. Los ficheros del NAP (`nap.transportes.gob.es`) se piden con la
