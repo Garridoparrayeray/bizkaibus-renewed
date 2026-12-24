@@ -1453,7 +1453,9 @@
             "alerts_detail": true
         },
         "local": null,
-        "fares": [],
+        "fares": {
+            "kind": "none"
+        },
         "texts": {
             "es": {
                 "name": "Navarra bus+",
