@@ -971,6 +971,124 @@ for ($i = 0; $i < Calendars::COMING_DAYS; $i++) {
 [$iCode, $sTarget, $aLeft] = $BuildFrom(['calendar_dates.txt' => $sCancelled] + $aBuildGtfs);
 $Expect('GTFS sin ningún viaje en los próximos ' . Calendars::COMING_DAYS . ' días: falla y la base de antes sigue', $iCode !== 0 && $sTarget === 'la de antes' && $aLeft === [], "salida $iCode");
 
+/*
+ * Paradas a demanda (pickup_type 2 con su regla de booking_rules.txt, 3 avisando al conductor) y sin subida (1). A las
+ * 08:00, el normal (lunes a viernes) y dos iguales a demanda en la B (fin de semana y diario), con dos reglas de
+ * mismo contenido; a las 10:00, uno con la B avisando al conductor y la C solo para bajar.
+ */
+$aDemandGtfs = [
+    'agency.txt' => $aBuildGtfs['agency.txt'],
+    'routes.txt' => $aBuildGtfs['routes.txt'],
+    'stops.txt' => "stop_id,stop_name,stop_lat,stop_lon\nA,Una,43.26,-2.93\nB,Dos,43.27,-2.94\nC,Tres,43.28,-2.95\nD,Cuatro,43.29,-2.96\n",
+    'trips.txt' => "route_id,service_id,trip_id\nR1,LAB,NORMAL\nR1,FIN,DEMANDA\nR1,DIARIO,DEMANDA_OTRA\nR1,DIARIO,BAJADA\n",
+    'stop_times.txt' => "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,pickup_booking_rule_id\n",
+    'booking_rules.txt' => "booking_rule_id,booking_type,prior_notice_last_day,prior_notice_last_time,message,pickup_message,phone_number,info_url,booking_url\n"
+        . "NORMAL-B,0,,,Laborable,,,,\nR-1,2,1,20:00:00,Laborable,Parada a demanda,607151257,https://example.org/info,https://example.org/reservas\n"
+        . "R-2,2,1,20:00:00,Laborable,Parada a demanda,607151257,https://example.org/info,https://example.org/reservas\n",
+    'calendar.txt' => "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+        . 'LAB,1,1,1,1,1,0,0,' . date('Ymd', strtotime('-1 day')) . ',' . date('Ymd', strtotime('+1 year')) . "\n"
+        . 'FIN,0,0,0,0,0,1,1,' . date('Ymd', strtotime('-1 day')) . ',' . date('Ymd', strtotime('+1 year')) . "\n"
+        . 'DIARIO,1,1,1,1,1,1,1,' . date('Ymd', strtotime('-1 day')) . ',' . date('Ymd', strtotime('+1 year')) . "\n",
+];
+$aDemandPickups = ['NORMAL' => ['0,', '0,NORMAL-B', '0,', '0,'], 'DEMANDA' => ['0,', '2,R-1', '0,', '0,'],
+    'DEMANDA_OTRA' => ['0,', '2,R-2', '0,', '0,'], 'BAJADA' => ['0,', '3,', '1,', '0,']];
+foreach ($aDemandPickups as $sTrip => $aPickups) {
+    $iHour = 8;
+    if ($sTrip === 'BAJADA') {
+        $iHour = 10;
+    }
+    foreach (['A', 'B', 'C', 'D'] as $iIndex => $sStop) {
+        $sTime = sprintf('%02d:%02d:00', $iHour, $iIndex * 10);
+        $aDemandGtfs['stop_times.txt'] .= "$sTrip,$sTime,$sTime,$sStop," . ($iIndex + 1) . ',' . $aPickups[$iIndex] . "\n";
+    }
+}
+$sDemandZip = tempnam(sys_get_temp_dir(), 'demanda') . '.zip';
+$DemandZip = new ZipArchive();
+$DemandZip->open($sDemandZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+foreach ($aDemandGtfs as $sName => $sBody) {
+    $DemandZip->addFromString($sName, $sBody);
+}
+$DemandZip->close();
+$DemandZip->open($sDemandZip);
+$aDemandRules = Gtfs::loadBookingRules($DemandZip);
+$Expect('booking_rules.txt: tipo, día y hora límite (sin segundos), teléfono, la web de reservas antes que la de información y el mensaje de la subida (no el general)',
+    $aDemandRules['R-1'] === ['type' => 2, 'lastDay' => 1, 'lastTime' => '20:00', 'noticeMinutes' => null, 'phone' => '607151257',
+        'url' => 'https://example.org/reservas', 'message' => 'Parada a demanda'] && $aDemandRules['NORMAL-B']['message'] === null,
+    json_encode($aDemandRules));
+$NoRulesZip = new ZipArchive();
+$sNoRulesZip = tempnam(sys_get_temp_dir(), 'sinreglas') . '.zip';
+$NoRulesZip->open($sNoRulesZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$NoRulesZip->addFromString('stops.txt', $aDemandGtfs['stops.txt']);
+$NoRulesZip->close();
+$NoRulesZip->open($sNoRulesZip);
+$Expect('booking_rules.txt: sin el archivo, ninguna regla', Gtfs::loadBookingRules($NoRulesZip) === []);
+$NoRulesZip->close();
+unlink($sNoRulesZip);
+$DemandPdo = new PDO('sqlite::memory:');
+$DemandPdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$DemandPdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+Build\Schema::createSchema($DemandPdo);
+$aDemandStops = Gtfs::loadStopsMetro($DemandZip);
+$aDemandCalendars = Calendars::loadCalendars($DemandZip);
+Build\Schema::insertStops($DemandPdo, $aDemandStops);
+Build\Schema::insertCalendars($DemandPdo, $aDemandCalendars);
+$DemandPdo->exec("INSERT INTO lines (id, code, name, name_normalized) VALUES ('R1', '1', 'Uno', 'uno')");
+$aDemandTotals = ['patterns' => 0, 'journeys' => 0, 'passingTimes' => 0, 'tripAliases' => 0, 'shapes' => 0];
+ob_start();
+Journeys::processStopTimes($DemandPdo, $DemandZip, Gtfs::loadTrips($DemandZip), Gtfs::loadRoutes($DemandZip, null), $aDemandCalendars, $aDemandTotals, false, [], $aDemandStops);
+$sDemandLog = (string)ob_get_clean();
+$DemandZip->close();
+unlink($sDemandZip);
+$aDemandAliases = $DemandPdo->query('SELECT trip_id, service_journey_id FROM trip_aliases ORDER BY trip_id')->fetchAll(PDO::FETCH_KEY_PAIR);
+$Expect('a demanda: el viaje normal y el que solo cambia en la parada a demanda no se juntan; los dos a demanda iguales, sí',
+    count(array_unique($aDemandAliases)) === 3 && $aDemandAliases['NORMAL'] === 'NORMAL' && $aDemandAliases['DEMANDA_OTRA'] === $aDemandAliases['DEMANDA'],
+    json_encode($aDemandAliases));
+$aDemandRows = $DemandPdo->query('SELECT service_journey_id, seq_order, pickup_type, booking_rule_id FROM pickups ORDER BY service_journey_id, seq_order')->fetchAll(PDO::FETCH_NUM);
+$sDemandJourney = $aDemandAliases['DEMANDA'];
+$Expect('a demanda: se guardan los pasos que no son normales (2 con su regla, 3 y 1 sin ella) y los normales no',
+    array_map(fn(array $aRow) => [$aRow[0], (int)$aRow[1], (int)$aRow[2], $aRow[3] !== null], $aDemandRows)
+        === [['BAJADA', 2, 3, false], ['BAJADA', 3, 1, false], [$sDemandJourney, 2, 2, true]], json_encode($aDemandRows));
+$aSavedRules = $DemandPdo->query('SELECT booking_type, prior_notice_last_day, prior_notice_last_time, prior_notice_duration_min, phone_number, url, message FROM booking_rules')->fetchAll(PDO::FETCH_NUM);
+$Expect('a demanda: dos reglas con el mismo contenido se guardan una vez',
+    $aSavedRules === [[2, 1, '20:00', null, '607151257', 'https://example.org/reservas', 'Parada a demanda']], json_encode($aSavedRules));
+$Expect('a demanda: el registro de la construcción cuenta los pasos de cada tipo', str_contains($sDemandLog, 'pasos a demanda avisando al operador: 1; al conductor: 1; sin subida: 1'), $sDemandLog);
+$Expect('a demanda: un viaje sin pickup_type (o con todo a 0) no cambia la clave con la que se juntan los viajes',
+    Journeys::pickupKeyFor([['arrival' => 1], ['arrival' => 2]], []) === '' && Journeys::pickupKeyFor([['pickupType' => 0, 'bookingRuleId' => 'NORMAL-B']], $aDemandRules) === '');
+$DemandJourneys = new Models\ServiceJourney($DemandPdo);
+$aDemandStopsOut = $DemandJourneys->stopsForJourney($sDemandJourney);
+$Expect('a demanda: las paradas del viaje llevan su subida a demanda con su regla, y las demás ninguna',
+    Services\OnDemand::forOutput($aDemandStopsOut[1]['pickup']) === ['pickup' => 'agency', 'bookingType' => 2, 'lastDay' => 1, 'lastTime' => '20:00',
+        'noticeMinutes' => null, 'phone' => '607151257', 'url' => 'https://example.org/reservas', 'message' => 'Parada a demanda']
+    && $aDemandStopsOut[0]['pickup'] === null && $aDemandStopsOut[2]['pickup'] === null, json_encode($aDemandStopsOut));
+$aDriverStop = $DemandJourneys->stopsForJourney('BAJADA')[1]['pickup'];
+$Expect('a demanda: avisando al conductor (3), sin regla', Services\OnDemand::forOutput($aDriverStop)['pickup'] === 'driver' && Services\OnDemand::forOutput($aDriverStop)['phone'] === null);
+$DemandDay = new DateTime('next wednesday');
+$TimesAt = fn(string $sStopId) => array_column($DemandJourneys->timetableForLine('R1', $DemandDay, 0, 86400, $sStopId), 'service_journey_id');
+$Sorted = function (array $aIds): array {
+    sort($aIds);
+    return $aIds;
+};
+$Expect('pickup_type 1: en la C del viaje de las 10:00 solo se baja y no sale en su horario; en la B, que se sube avisando, sí',
+    $Sorted($TimesAt('C')) === ['DEMANDA', 'NORMAL'] && $Sorted($TimesAt('B')) === ['BAJADA', 'DEMANDA', 'NORMAL'], json_encode([$TimesAt('C'), $TimesAt('B')]));
+// La construcción entera: con estas columnas, sus tablas llenas; sin ellas (el GTFS de antes), vacías y la red igual.
+$Built = function (array $aFiles) use ($BuildFrom): array {
+    [$iCode, $sTarget] = $BuildFrom($aFiles);
+    $sCopy = tempnam(sys_get_temp_dir(), 'construida');
+    file_put_contents($sCopy, $sTarget);
+    $Pdo = new PDO('sqlite:' . $sCopy);
+    $aCounts = [$iCode];
+    foreach (['pickups', 'booking_rules', 'service_journeys'] as $sTable) {
+        $aCounts[] = (int)$Pdo->query("SELECT COUNT(*) FROM $sTable")->fetchColumn();
+    }
+    unset($Pdo);
+    unlink($sCopy);
+    return $aCounts;
+};
+$aBuiltDemand = $Built($aDemandGtfs);
+$aBuiltPlain = $Built($aBuildGtfs);
+$Expect('construcción entera con paradas a demanda: sus pasos y su regla en la base', $aBuiltDemand[0] === 0 && $aBuiltDemand[1] >= 3 && $aBuiltDemand[2] === 1, json_encode($aBuiltDemand));
+$Expect('construcción entera de un GTFS sin pickup_type: las tablas, vacías', $aBuiltPlain === [0, 0, 0, 1], json_encode($aBuiltPlain));
+
 // Descargas: un 500 de un momento se reintenta, y una página de error servida con 200 no pasa por GTFS (se va a la de
 // respaldo). Con un servidor local que falla las dos primeras veces.
 $sServeDir = sys_get_temp_dir() . '/bide-descargas-' . getmypid();

@@ -137,6 +137,13 @@ foreach (\Core\Networks::all() as $aNetwork) {
         $iBadAlias = $Count('SELECT COUNT(*) FROM trip_aliases a LEFT JOIN service_journeys sj ON sj.id = a.service_journey_id WHERE sj.id IS NULL');
         $Expect($sName . ': cada trip_alias apunta a un viaje que existe', $iBadAlias === 0, (string)$iBadAlias);
     }
+    // Subidas que no son las normales (pickup_type 1, 2 o 3): de un paso que existe y, con regla, una que existe.
+    if (\in_array('pickups', $aTables, true)) {
+        $iBadPickups = $Count('SELECT COUNT(*) FROM pickups pk WHERE pk.pickup_type NOT IN (1, 2, 3) OR NOT EXISTS (SELECT 1 FROM passing_times pt
+            WHERE pt.service_journey_id = pk.service_journey_id AND pt.seq_order = pk.seq_order)
+            OR (pk.booking_rule_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM booking_rules br WHERE br.id = pk.booking_rule_id))');
+        $Expect($sName . ': cada subida a demanda o sin subida es de un paso que existe, con su regla', $iBadPickups === 0, (string)$iBadPickups);
+    }
     // Paradas renumeradas: el id viejo no es una parada de hoy y lleva a una que existe.
     if (\in_array('stop_aliases', $aTables, true)) {
         $iBadStopAlias = $Count('SELECT COUNT(*) FROM stop_aliases a LEFT JOIN stops s ON s.id = a.stop_id

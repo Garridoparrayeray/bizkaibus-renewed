@@ -1007,6 +1007,49 @@ $aDedupeRows = [
 $aDeduped = $Dedupe->invoke(new ServiceJourney(buildFixture(40)), $aDedupeRows, 10);
 $Expect('el mismo viaje en dos calendarios sale una vez; otro viaje del mismo número un minuto después también sale', \count($aDeduped) === 2 && $aDeduped[1]['first_departure_seconds'] === 56700, (string)\count($aDeduped));
 
+// Salidas a demanda (tabla pickups de la construcción): la que solo para si se reserva lleva onDemand con su regla; la
+// que no admite subir (pickup_type 1) no sale; las normales, onDemand null. Una base de antes, sin la tabla, igual.
+$iDemandNow = Calendar::nowSecondsSinceMidnight();
+$PdoDemand = new PDO('sqlite::memory:');
+$PdoDemand->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$PdoDemand->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+$PdoDemand->exec('
+    CREATE TABLE lines (id TEXT PRIMARY KEY, code TEXT, name TEXT);
+    CREATE TABLE journey_patterns (id TEXT PRIMARY KEY, headsign TEXT);
+    CREATE TABLE stops (id TEXT PRIMARY KEY, name TEXT);
+    CREATE TABLE service_calendars (id TEXT PRIMARY KEY, weekday_mask INTEGER, from_date TEXT, to_date TEXT);
+    CREATE TABLE service_calendar_exceptions (calendar_id TEXT, date TEXT, available INTEGER);
+    CREATE TABLE service_journeys (id TEXT PRIMARY KEY, line_id TEXT, journey_pattern_id TEXT, trip_number TEXT, calendar_id TEXT, first_departure_seconds INTEGER, shape_id TEXT);
+    CREATE TABLE passing_times (service_journey_id TEXT, seq_order INTEGER, stop_id TEXT, arrival_seconds INTEGER, departure_seconds INTEGER, dist_m REAL);
+    CREATE TABLE pickups (service_journey_id TEXT, seq_order INTEGER, pickup_type INTEGER, booking_rule_id TEXT, PRIMARY KEY (service_journey_id, seq_order));
+    CREATE TABLE booking_rules (id TEXT PRIMARY KEY, booking_type INTEGER, prior_notice_last_day INTEGER, prior_notice_last_time TEXT,
+        prior_notice_duration_min INTEGER, phone_number TEXT, url TEXT, message TEXT);
+    INSERT INTO lines VALUES (\'L1\', \'401\', \'Línea a demanda\');
+    INSERT INTO journey_patterns VALUES (\'P1\', \'Destino\');
+    INSERT INTO stops VALUES (\'S0\', \'Origen\'), (\'S1\', \'Parada\'), (\'S2\', \'Destino\');
+    INSERT INTO service_calendars VALUES (\'SIEMPRE\', 127, NULL, NULL);
+    INSERT INTO booking_rules VALUES (\'r1\', 2, 1, \'20:00\', NULL, \'607151257\', \'https://example.org/reservas\', \'Parada a demanda\');
+');
+foreach (['NORMAL' => [600, null, null], 'DEMANDA' => [900, 2, 'r1'], 'BAJADA' => [1200, 1, null]] as $sTrip => [$iIn, $iPickup, $sRule]) {
+    $iAt = $iDemandNow + $iIn;
+    $PdoDemand->exec("INSERT INTO service_journeys VALUES ('$sTrip', 'L1', 'P1', '$sTrip', 'SIEMPRE', " . ($iAt - 300) . ', NULL)');
+    $PdoDemand->exec("INSERT INTO passing_times VALUES ('$sTrip', 1, 'S0', " . ($iAt - 300) . ', ' . ($iAt - 300) . ", 0), ('$sTrip', 2, 'S1', $iAt, $iAt, 0), ('$sTrip', 3, 'S2', " . ($iAt + 300) . ', ' . ($iAt + 300) . ', 0)');
+    if ($iPickup !== null) {
+        $PdoDemand->prepare('INSERT INTO pickups VALUES (?, 2, ?, ?)')->execute([$sTrip, $iPickup, $sRule]);
+    }
+}
+$aDemandRows = (new ServiceJourney($PdoDemand))->upcomingAtStop('S1', 8);
+$aDemandItems = $BuildItems->invoke(null, (new \Services\ScheduleOnlyMatcher())->enrich($aDemandRows), false);
+$Expect('a demanda: en la parada salen la normal y la de a demanda, y no la que solo deja bajar (pickup_type 1)', array_column($aDemandRows, 'service_journey_id') === ['NORMAL', 'DEMANDA'], json_encode(array_column($aDemandRows, 'service_journey_id')));
+$Expect('a demanda: la salida lleva a quién avisar, el día y la hora límite, el teléfono, la web y el mensaje; la normal, null',
+    $aDemandItems[1]['onDemand'] === ['pickup' => 'agency', 'bookingType' => 2, 'lastDay' => 1, 'lastTime' => '20:00', 'noticeMinutes' => null,
+        'phone' => '607151257', 'url' => 'https://example.org/reservas', 'message' => 'Parada a demanda'] && $aDemandItems[0]['onDemand'] === null,
+    json_encode(array_column($aDemandItems, 'onDemand')));
+$aDemandFirst = (new ServiceJourney($PdoDemand))->upcomingAtStop('S0', 8);
+$Expect('a demanda: en la primera parada, que es normal, ninguna va a demanda', count($aDemandFirst) === 3 && array_filter(array_column($aDemandFirst, 'pickup')) === [], json_encode(array_column($aDemandFirst, 'pickup')));
+$aOldItems = $BuildItems->invoke(null, (new \Services\ScheduleOnlyMatcher())->enrich((new ServiceJourney($PdoRun))->upcomingAtStop('S0', 8)), false);
+$Expect('a demanda: con una base sin la tabla de subidas, las salidas como siempre y onDemand null', $aOldItems !== [] && array_unique(array_column($aOldItems, 'onDemand')) === [null], json_encode($aOldItems));
+
 // De madrugada, las salidas de ayer (26:00, en la lista como 02:00) pasan por el emparejador de ayer en las horas de su
 // horario y vuelven en las de hoy; las de hoy, por el de hoy. Sin salidas de ayer, el de ayer ni se crea.
 $WithEngine = new ReflectionMethod(Controllers\StopsController::class, 'withEngine');

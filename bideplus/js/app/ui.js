@@ -39,6 +39,71 @@ export function departureWhen(departure) {
     return `${Math.max(departure.etaMinutes, 0)} min`;
 }
 
+// Un teléfono para leerlo: «607151257» -> «607 151 257»; de 10 cifras y empezando por 0, de dos en dos; otro, tal cual.
+export function formatPhone(phone) {
+    const digits = String(phone).replace(/[^\d+]/g, '');
+    if (/^\d{9}$/.test(digits)) return digits.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3');
+    if (/^0\d{9}$/.test(digits)) return digits.replace(/(\d{2})(?=\d)/g, '$1 ');
+    return String(phone).trim();
+}
+
+// Una salida a demanda (onDemand de la API) solo para si se avisa antes: «A demanda», pequeño.
+export function onDemandTag() {
+    const tag = document.createElement('small');
+    tag.className = 'on-demand-tag';
+    tag.textContent = I18n.t('app.onDemand.label');
+    return tag;
+}
+
+// Cómo se avisa, de su regla de reserva: «Reserva el día antes hasta las 20:00»; sin regla, a quién avisar.
+function onDemandHow(onDemand) {
+    if (onDemand.pickup === 'driver') return I18n.t('app.onDemand.driver');
+    if (onDemand.bookingType === 2 && onDemand.lastDay >= 1 && onDemand.lastTime) {
+        return I18n.count('app.onDemand.daysBefore', onDemand.lastDay, { time: onDemand.lastTime });
+    }
+    if (onDemand.bookingType === 1 && onDemand.noticeMinutes > 0) {
+        return I18n.t('app.onDemand.notice', { n: onDemand.noticeMinutes });
+    }
+    return I18n.t('app.onDemand.agency');
+}
+
+// El teléfono para reservar, que llama al tocarlo; sin él, la web de reservas (solo http o https). Null si no hay.
+function onDemandContact(onDemand) {
+    const link = document.createElement('a');
+    if (onDemand.phone) {
+        const phone = formatPhone(onDemand.phone);
+        link.href = 'tel:' + String(onDemand.phone).replace(/[^\d+]/g, '');
+        link.textContent = phone;
+        link.setAttribute('aria-label', I18n.t('app.onDemand.call', { phone }));
+        return link;
+    }
+    let url = null;
+    try {
+        url = new URL(onDemand.url);
+    } catch (e) {
+        return null;
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    const site = url.hostname.replace(/^www\./, '');
+    link.href = url.href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = site;
+    link.setAttribute('aria-label', I18n.t('app.onDemand.web', { site }));
+    return link;
+}
+
+// Debajo de la salida grande, si es a demanda: la etiqueta, cómo se reserva y a quién llamar. Si no, oculto.
+export function renderOnDemand(node, departure) {
+    const onDemand = departure?.onDemand;
+    node.replaceChildren();
+    node.hidden = !onDemand;
+    if (!onDemand) return;
+    node.append(onDemandTag(), ' ', onDemandHow(onDemand));
+    const contact = onDemandContact(onDemand);
+    if (contact) node.append(' · ', contact);
+}
+
 function noData(busKey, trainKey) {
     const network = window.BideNetworks?.get(window.__bbNetwork);
     if (network && ['train', 'metro'].includes(network.kind)) return I18n.t(trainKey);

@@ -1,7 +1,7 @@
 // Una parada: sus salidas en directo (tarjeta o andenes), refresco periódico y horario guardado sin conexión.
 import { FEATURES, HAS_PLATFORMS, NETWORK, NETWORK_SLUG, appHref, el, networkQuery, openOnClick, savedSchedule, state, syncPageContent, whenVisible } from './core.js';
 import { favoriteKey, renameFavorite, renumbered, toggleFavorite, updateFavoriteButton } from './favorites.js';
-import { departureWhen, escapeHtml, formatDistance, liveBadgeText, setDelaySub, statusLabel } from './ui.js';
+import { departureWhen, escapeHtml, formatDistance, liveBadgeText, onDemandTag, renderOnDemand, setDelaySub, statusLabel } from './ui.js';
 import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
 import { loadTimetable, selectLine } from './timetable.js';
 import { DEPARTED_GRACE_MS, openVehicleModal } from './vehicle-modal.js';
@@ -347,6 +347,7 @@ function renderLiveCard(departures) {
     el.liveMark.hidden = !offlineView || !departure;
     if (offlineView && departure) offlineMarkButton(departure, el.liveMark);
 
+    renderOnDemand(el.liveOnDemand, departure);
     if (!departure) {
         el.liveTimetableLines.hidden = true;
         el.liveLine.textContent = state.currentStop.name;
@@ -444,6 +445,7 @@ function renderLiveCard(departures) {
         }
         button.innerHTML = `<strong>${escapeHtml(other.lineCode)}</strong><span>${escapeHtml(other.headsign)}</span>`;
         markChosenRow(button, other);
+        if (other.onDemand) button.appendChild(onDemandTag());
         button.appendChild(when);
 
         button.addEventListener('click', () => openVehicleModal(other.tripKey, sheetOf(other)));
@@ -524,7 +526,10 @@ function renderPlatformColumn(direction, departures, pick) {
     scheduled.className = 'platform-column-scheduled';
     scheduled.append(dot, `${next.scheduledTime} · ${text}`);
 
-    column.append(headsignEl, badge, nextButton, scheduled);
+    const onDemand = document.createElement('p');
+    onDemand.className = 'on-demand';
+    renderOnDemand(onDemand, next);
+    column.append(headsignEl, badge, nextButton, scheduled, onDemand);
     if (pick && pick.departure === next) markChosen(chosenLabel(headsignEl), pick);
     if (offlineView) column.appendChild(offlineMarkButton(next));
 
@@ -551,6 +556,7 @@ function renderPlatformColumn(direction, departures, pick) {
             }
             button.innerHTML = `<span>${escapeHtml(departure.headsign)}</span><span>${escapeHtml(when)}</span>`;
             markChosenRow(button, departure);
+            if (departure.onDemand) button.lastElementChild.before(onDemandTag());
             button.addEventListener('click', () => openVehicleModal(departure.tripKey, sheetOf(departure)));
             li.appendChild(button);
             if (offlineView) {
