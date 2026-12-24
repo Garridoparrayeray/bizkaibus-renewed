@@ -8,7 +8,7 @@ return [
     'db' => 'navarra',
     'kind' => 'bus',
     // El día que llegó a Bide+: su ficha del menú lleva «Nuevo» los días de new_days (api/Config/site.php).
-    'added' => '2026-11-09',
+    'added' => '2026-12-24',
 
     'brand' => [
         'icons' => 'icons-navarra',
@@ -75,6 +75,10 @@ return [
     ],
     'attribution' => 'Datos: Gobierno de Navarra (GTFS)',
 
+    // Llega a Zaragoza (estación de autobuses, María Agustín y San Juan Bosco), fuera del recuadro por defecto.
+    'checks' => [
+        'bounds' => [41.5, 43.5, -2.8, -0.8],
+    ],
     'features' => [
         'platforms' => false,
         'headsign_from_last_stop' => false,
@@ -101,9 +105,29 @@ return [
         'max_age_seconds' => 300,
     ],
 
+    // Sin fuente oficial comprobada de accesibilidad: vale lo que diga el GTFS.
+    'accessibility' => [
+        'fleet' => 'unknown',
+        'stops' => 'unknown',
+        'gtfs' => 'trust',
+        'unknown_stops_with_accessible_fleet' => 'no',
+        'source' => null,
+        'checked' => null,
+        'note' => 'Sin fuente oficial comprobada: vale lo que diga el GTFS.',
+    ],
+    // El GTFS trae el precio entre cada par de paradas en GTFS Fares v2 (fare_products y fare_leg_rules: de 0,35 a
+    // 30,00 €, por tipo de viajero), que la construcción aún no lee (scripts/build/fares.php lee la v1).
+    'fares' => [
+        'kind' => 'none',
+        'source' => 'https://nbus.navarra.es/es/',
+        'checked' => '2026-12-24',
+        'note' => 'Precio entre cada par de paradas en el GTFS (Fares v2, aún sin leer): en el planificador, sin precio.',
+    ],
     'gtfs' => [
         'source' => 'https://datosabiertos.navarra.es/dataset/ebfb5edd-0cd9-4b31-b0d9-8bc2d25e2493/resource/d3c1c89a-5d4c-4c25-97b5-66da663d3691/download/gtfs.zip',
-        'fallback_source' => null,
+        // datosabiertos.navarra.es corta las conexiones de GitHub: casa lo baja tal cual y lo sube a la release «gtfs-casa»
+        // (infra/serverplusa/bideplus/bin/gtfs-casa.sh).
+        'fallback_source' => 'https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/gtfs-casa/navarra.zip',
         'agency_id' => null,
         'stops' => 'generic',
         'skip_geocode' => false,

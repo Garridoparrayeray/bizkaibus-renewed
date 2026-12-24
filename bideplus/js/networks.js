@@ -1430,6 +1430,71 @@
             }
         }
     },
+    "navarra": {
+        "kind": "bus",
+        "icons": "icons-navarra",
+        "glyph": true,
+        "themeColor": "#C8102E",
+        "title": [
+            "NAVARRA BUS",
+            ""
+        ],
+        "favoritesKey": "navarra_favorites",
+        "operator": null,
+        "live": false,
+        "features": {
+            "platforms": false,
+            "headsign_from_last_stop": false,
+            "stop_hints": false,
+            "line_map": true,
+            "schedule_text": false,
+            "trip_detail": "stops",
+            "alerts": "network",
+            "alerts_detail": true
+        },
+        "local": null,
+        "fares": {
+            "kind": "none"
+        },
+        "texts": {
+            "es": {
+                "name": "Navarra bus+",
+                "tile": "Horarios del autobús de Navarra",
+                "switcher": "Horarios del autobús de Navarra",
+                "subtitle": "Horarios del autobús de Navarra",
+                "liveEmpty": "Busca una parada para ver el próximo autobús.",
+                "disclaimer": "Proyecto independiente y no oficial, sin relación con Gobierno de Navarra. Horario programado oficial: no refleja retrasos ni cancelaciones.",
+                "attribution": "Datos: Gobierno de Navarra (GTFS)"
+            },
+            "eu": {
+                "name": "Navarra bus+",
+                "tile": "Autobusaren ordutegiak",
+                "switcher": "Autobusaren ordutegiak",
+                "subtitle": "Autobusaren ordutegiak",
+                "liveEmpty": "Bilatu geraleku bat hurrengo autobusa ikusteko.",
+                "disclaimer": "Proiektu independentea eta ez-ofiziala, Gobierno de Navarra erakundearekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.",
+                "attribution": "Datuak: Gobierno de Navarra (GTFS)"
+            },
+            "en": {
+                "name": "Navarra bus+",
+                "tile": "Navarra bus timetables",
+                "switcher": "Navarra bus timetables",
+                "subtitle": "Navarra bus timetables",
+                "liveEmpty": "Search for a stop to see the next bus.",
+                "disclaimer": "An independent, unofficial project, not affiliated with Gobierno de Navarra. Official scheduled timetable: it does not reflect delays or cancellations.",
+                "attribution": "Data: Gobierno de Navarra (GTFS)"
+            },
+            "fr": {
+                "name": "Navarra bus+",
+                "tile": "Horaires des bus de Navarre",
+                "switcher": "Horaires des bus de Navarre",
+                "subtitle": "Horaires des bus de Navarre",
+                "liveEmpty": "Cherchez un arrêt pour voir le prochain bus.",
+                "disclaimer": "Projet indépendant et non officiel, sans lien avec le Gobierno de Navarra. Horaire théorique officiel : il ne reflète ni les retards ni les suppressions.",
+                "attribution": "Données : Gobierno de Navarra (GTFS)"
+            }
+        }
+    },
     "kbus": {
         "kind": "bus",
         "icons": "icons-kbus",
@@ -2766,7 +2831,7 @@
         }
     }
 };
-    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ y Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","pack.kostaldea.name":"Costa de Bizkaia","pack.kostaldea.mark":"CB","pack.bilbo-inguruak.name":"Bilbao y alrededores","pack.bilbo-inguruak.mark":"BA","pack.bidasoa.name":"Bidasoa y Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea y la costa","pack.donostialdea.mark":"DC","pack.deba.name":"Debabarrena y Debagoiena","pack.deba.mark":"DE","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ eta Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","pack.kostaldea.name":"Bizkaiko kostaldea","pack.kostaldea.mark":"BK","pack.bilbo-inguruak.name":"Bilbo eta inguruak","pack.bilbo-inguruak.mark":"BI","pack.bidasoa.name":"Bidasoa eta Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea eta kostaldea","pack.donostialdea.mark":"DK","pack.deba.name":"Debabarrena eta Debagoiena","pack.deba.mark":"DE","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ and Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","pack.kostaldea.name":"Biscay coast","pack.kostaldea.mark":"BC","pack.bilbo-inguruak.name":"Greater Bilbao","pack.bilbo-inguruak.mark":"GB","pack.bidasoa.name":"Bidasoa and Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea and the coast","pack.donostialdea.mark":"DC","pack.deba.name":"Deba valleys","pack.deba.mark":"DV","territory.bizkaia.name":"Biscay","territory.gipuzkoa.name":"Gipuzkoa"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ et Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","pack.kostaldea.name":"Côte de Biscaye","pack.kostaldea.mark":"CB","pack.bilbo-inguruak.name":"Bilbao et ses environs","pack.bilbo-inguruak.mark":"BE","pack.bidasoa.name":"Bidassoa et Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea et la côte","pack.donostialdea.mark":"DC","pack.deba.name":"Vallées de la Deba","pack.deba.mark":"VD","territory.bizkaia.name":"Biscaye","territory.gipuzkoa.name":"Guipuscoa"}};
+    const texts = {"es":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Navarra bus+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ y Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ y Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ y Erandio+","pack.ezkerraldea.name":"Margen izquierda","pack.ezkerraldea.mark":"MI","pack.eskuinaldea.name":"Margen derecha","pack.eskuinaldea.mark":"MD","pack.kostaldea.name":"Costa de Bizkaia","pack.kostaldea.mark":"CB","pack.bilbo-inguruak.name":"Bilbao y alrededores","pack.bilbo-inguruak.mark":"BA","pack.bidasoa.name":"Bidasoa y Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea y la costa","pack.donostialdea.mark":"DC","pack.deba.name":"Debabarrena y Debagoiena","pack.deba.mark":"DE","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"eu":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Navarra bus+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ eta Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Aldiriak+, Lurraldebus+, Tranbia Bilbo+, Tranbia Gasteiz+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ eta Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ eta Erandio+","pack.ezkerraldea.name":"Ezkerraldea","pack.ezkerraldea.mark":"EZ","pack.eskuinaldea.name":"Eskuinaldea","pack.eskuinaldea.mark":"ES","pack.kostaldea.name":"Bizkaiko kostaldea","pack.kostaldea.mark":"BK","pack.bilbo-inguruak.name":"Bilbo eta inguruak","pack.bilbo-inguruak.mark":"BI","pack.bidasoa.name":"Bidasoa eta Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea eta kostaldea","pack.donostialdea.mark":"DK","pack.deba.name":"Debabarrena eta Debagoiena","pack.deba.mark":"DE","territory.bizkaia.name":"Bizkaia","territory.gipuzkoa.name":"Gipuzkoa"},"en":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Navarra bus+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ and Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ and Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ and Erandio+","pack.ezkerraldea.name":"Left Bank","pack.ezkerraldea.mark":"LB","pack.eskuinaldea.name":"Right Bank","pack.eskuinaldea.mark":"RB","pack.kostaldea.name":"Biscay coast","pack.kostaldea.mark":"BC","pack.bilbo-inguruak.name":"Greater Bilbao","pack.bilbo-inguruak.mark":"GB","pack.bidasoa.name":"Bidasoa and Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea and the coast","pack.donostialdea.mark":"DC","pack.deba.name":"Deba valleys","pack.deba.mark":"DV","territory.bizkaia.name":"Biscay","territory.gipuzkoa.name":"Gipuzkoa"},"fr":{"net.apps":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, La Unión+, Renfe LD+, Txik Txak+, SNCF+, Villavesas+, Navarra bus+, Kbus+, Erandio+, Lejoan+, Irunbus+, Errenteria+, Oiartzun+, Hernani+, Lasarte+, Zarautz+, Eibar+, Arrasate+, Oñati+, Etxebarri+, Bermeo+ et Artxanda+","net.apps.live":"Bizkaibus+, Metro+, Euskotren+, Renfe Cercanías+, Lurraldebus+, Tranvía Bilbao+, Tranvía Vitoria+, Bilbobus+, Tuvisa+, Dbus+, Álavabus+, Renfe LD+, Txik Txak+, SNCF+, Kbus+ et Erandio+","net.apps.reduced":"Bizkaibus+, Metro+, Euskotren+, Tuvisa+, Dbus+, Txik Txak+, Kbus+ et Erandio+","pack.ezkerraldea.name":"Rive gauche","pack.ezkerraldea.mark":"RG","pack.eskuinaldea.name":"Rive droite","pack.eskuinaldea.mark":"RD","pack.kostaldea.name":"Côte de Biscaye","pack.kostaldea.mark":"CB","pack.bilbo-inguruak.name":"Bilbao et ses environs","pack.bilbo-inguruak.mark":"BE","pack.bidasoa.name":"Bidassoa et Oarsoaldea","pack.bidasoa.mark":"BO","pack.donostialdea.name":"Donostialdea et la côte","pack.donostialdea.mark":"DC","pack.deba.name":"Vallées de la Deba","pack.deba.mark":"VD","territory.bizkaia.name":"Biscaye","territory.gipuzkoa.name":"Guipuscoa"}};
     const packs = [{"id":"ezkerraldea","territory":"bizkaia","networks":["kbus"]},{"id":"eskuinaldea","territory":"bizkaia","networks":["erandio","lejoan"]},{"id":"kostaldea","territory":"bizkaia","networks":["bermeo"]},{"id":"bilbo-inguruak","territory":"bizkaia","networks":["etxebarri","artxanda"]},{"id":"bidasoa","territory":"gipuzkoa","networks":["irunbus","errenteria","oiartzun"]},{"id":"donostialdea","territory":"gipuzkoa","networks":["hernani","lasarte","zarautz"]},{"id":"deba","territory":"gipuzkoa","networks":["eibar","arrasate","onati"]}];
     const order = Object.keys(networks);
     // Las comarcas de redes locales que ha activado la persona (Ajustes › Redes locales). En el service worker no hay
