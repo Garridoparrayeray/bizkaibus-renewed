@@ -24,7 +24,8 @@ if (!red || !existsSync(join(folder, 'icon.svg'))) {
 
 // Las versiones del dibujo: el icono tal cual, sin esquinas y con la marca reducida a la zona segura.
 const icon = readFileSync(join(folder, 'icon.svg'), 'utf8');
-const square = icon.replace(/(<rect width="512" height="512") rx="[\d.]+"/, '$1');
+// El recorte (clip-path="url(#c)") solo está para las esquinas: sin ellas, el dibujo llega hasta el borde.
+const square = icon.replace(/(<rect width="512" height="512") rx="[\d.]+"/, '$1').replace(' clip-path="url(#c)"', '');
 const maskable = square.replace(/(<rect width="512" height="512"[^>]*\/>)([\s\S]*)<\/svg>/, '$1<g transform="translate(51.2 51.2) scale(.8)">$2</g></svg>');
 const jobs = [
     [icon, 512, 'icon-512.png'],
