@@ -66,7 +66,8 @@ const sampleArgs = [new URL('./network-samples.php', import.meta.url).pathname];
 if (process.env.APPS) sampleArgs.push(`--redes=${process.env.APPS}`);
 const onlyApps = Boolean(process.env.ONLY_APPS && process.env.APPS);
 const samples = JSON.parse(execFileSync(process.env.PHP_PATH || 'php', sampleArgs, { encoding: 'utf8' }));
-const apps = Object.keys(samples).map((key) => ({ key, url: `/?red=${key}`, q: samples[key].fullQuery, panel: samples[key].panel, beyond: samples[key].beyondPublished, serviceDate: samples[key].serviceDate }));
+const apps = Object.keys(samples).map((key) => ({ key, url: `/?red=${key}`, q: samples[key].fullQuery, panel: samples[key].panel, beyond: samples[key].beyondPublished, serviceDate: samples[key].serviceDate, serviceLines: samples[key].serviceLines }));
+const dayAfter = (date) => new Date(Date.parse(date) + 86400000).toISOString().slice(0, 10);
 
 const sizes = [{ n: 'movil', w: 390, h: 844, m: true }, { n: 'pc', w: 1366, h: 800, m: false }];
 let sizeFilter = null;
@@ -102,35 +103,51 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         check(`${tag} menu lateral abre`, (await ev("document.getElementById('side-menu').open")) === true);
         await ev("document.getElementById('menu-close').click()");
         await sleep(300);
+        // Solo lo que abre un horario: los botones de «Próximos» abren la ficha del viaje.
         let pick = '#platform-timetable-lines .pill, #platform-timetable-link:not([hidden])';
         if (a.panel === 'live-card') {
-            pick = '#live-timetable-link:not([hidden]), #live-more-list a, #live-more-list button';
+            pick = '#live-timetable-lines:not([hidden]) .pill, #live-timetable-link:not([hidden]), #live-more-list a';
         }
         await until(`!!document.querySelector('${pick}')`);
         // De noche, sin próximas salidas, la tarjeta lista las líneas de la parada; las que terminan en ella no tienen salidas
-        // desde aquí (tabla vacía con razón). Se prueba cada candidata hasta dar con una que salga de la parada. A cada
-        // tabla se le dan 15 s: en GitHub, con el feed de Renfe lento, el servidor de pruebas tarda en contestar.
+        // desde aquí (tabla vacía con razón). Se prueba cada candidata hasta dar con una que salga de la parada.
         const candidates = await ev(`document.querySelectorAll('${pick}').length`);
-        // Una red sin servicio hoy se mira con su primer día con servicio desde la primera línea: si no, cada candidata
-        // esperaría en balde a que su tabla de hoy tenga filas (más de 10 min en una red sin servicio el domingo).
-        let todayValue = '';
-        const setServiceDate = `(()=>{const d=document.getElementById('filter-date');d.value='${a.serviceDate}';`
+        const setDate = (date) => `(()=>{const d=document.getElementById('filter-date');d.value='${date}';`
             + "d.dispatchEvent(new Event('change',{bubbles:true}));})()";
-        for (let index = 0; index < Math.max(candidates, 1); index++) {
+        // La tabla de ese día entero. Se vacía al pedirla: así, tenga filas o diga que no hay salidas, es la nueva y una vacía
+        // no se espera en balde. Se le dan 15 s: en GitHub, con el feed de Renfe lento, el servidor tarda en contestar.
+        const loadDay = async (date) => {
+            await ev("document.getElementById('timetable-body').innerHTML='';document.getElementById('timetable-empty').hidden=true;"
+                + "document.getElementById('filter-hour-from').value='00:00';document.getElementById('filter-hour-to').value='23:59';"
+                + setDate(date));
+            await until("document.querySelectorAll('#timetable-body tr').length > 0 || !document.getElementById('timetable-empty').hidden");
+            return ev("document.querySelectorAll('#timetable-body tr').length");
+        };
+        let todayValue = '';
+        let shownDay = a.serviceDate;
+        let rows = 0;
+        for (let index = 0; index < Math.max(candidates, 1) && rows === 0; index++) {
+            // La línea que abre cada uno, para no mirar la tabla de la anterior mientras llega la suya.
+            const lineId = await ev(`(()=>{const c=document.querySelectorAll('${pick}')[${index}];if(!c)return '';`
+                + "return c.dataset.lineId||decodeURIComponent(new URL(c.href,location.href).pathname.split('/')[2]||'');})()");
+            const opened = `!document.getElementById('timetable-section').hidden && decodeURIComponent(location.pathname) === '/lines/${lineId}'`;
             for (let attempt = 0; attempt < 3; attempt++) {
                 await ev(`(()=>{const c=document.querySelectorAll('${pick}')[${index}];if(c)c.click();})()`);
-                if (await until("!document.getElementById('timetable-section').hidden", 5000)) break;
+                if (await until(opened, 5000)) break;
             }
-            await ev("(()=>{document.getElementById('filter-hour-from').value='00:00';document.getElementById('filter-hour-from').dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('filter-hour-to').value='23:59';document.getElementById('filter-hour-to').dispatchEvent(new Event('change',{bubbles:true}));})()");
-            const shownDate = await ev("document.getElementById('filter-date').value");
-            if (todayValue === '') todayValue = shownDate;
-            if (a.serviceDate !== shownDate) await ev(setServiceDate);
-            if (await until("document.querySelectorAll('#timetable-body tr').length > 0")) break;
+            if (todayValue === '') todayValue = await ev("document.getElementById('filter-date').value");
+            shownDay = a.serviceDate;
+            rows = await loadDay(shownDay);
+            // Una línea que hoy no circula (de noche la ficha enseña ya las de mañana, como los nocturnos de un festivo) tiene la
+            // tabla de hoy vacía con razón: se mira la de mañana. Si hoy circula, no: sus filas tienen que salir hoy.
+            if (rows === 0 && !a.serviceLines.includes(lineId)) {
+                shownDay = dayAfter(a.serviceDate);
+                rows = await loadDay(shownDay);
+            }
         }
         check(`${tag} horario completo se abre`, (await ev("!document.getElementById('timetable-section').hidden")) === true);
         await sleep(500);
-        const rows = await ev("document.querySelectorAll('#timetable-body tr').length");
-        check(`${tag} tabla con filas de todo el dia`, rows > 0, `${rows} filas`);
+        check(`${tag} tabla con filas de todo el dia`, rows > 0, `${rows} filas el ${shownDay}`);
         // El día de los horarios es el de Madrid, no el del navegador (el de GitHub va en UTC: de 0 a 1 h es otro día).
         const localToday = await ev("new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })");
         check(`${tag} la fecha por defecto del horario es hoy (hora de Madrid)`, todayValue === localToday, `${todayValue} vs ${localToday}`);
@@ -144,7 +161,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         await ev(`(()=>{const d=document.getElementById('filter-date');d.value='${a.beyond}';d.dispatchEvent(new Event('change',{bubbles:true}));})()`);
         await until("!document.getElementById('timetable-note').hidden");
         check(`${tag} aviso de fecha sin publicar visible en el futuro`, (await ev("document.getElementById('timetable-note').hidden")) === false, (await ev("document.getElementById('timetable-note').textContent")).slice(0, 60));
-        await ev(setServiceDate);
+        await ev(setDate(shownDay));
         let noteBack = "!document.getElementById('timetable-note').hidden";
         if (noteToday === '') noteBack = "document.getElementById('timetable-note').hidden";
         await until(noteBack);
