@@ -738,7 +738,8 @@ El motor está en el repositorio privado `bideplus-engine`. Aquí solo los punto
 - `icons-bide-rojo/`: iconos de Bide+, `badge-96` (notificaciones), `og-image` y `atajos/` (los atajos para Plusa).
 - `icons/`: el tema «mi amor».
 - Los dibujan `scripts/render-icons.mjs` y `scripts/render-images.mjs`.
-- Hay una carpeta `icons-navarra/` para la red pendiente.
+- `icons-navarra/`: dibujo propio con los colores de NBUS (la marca del interurbano de Navarra), su franja roja
+  inclinada y la N en negro. No lleva el escudo de Navarra, que es un símbolo oficial.
 
 ### Idiomas
 

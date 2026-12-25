@@ -12,22 +12,24 @@ return [
 
     'brand' => [
         'icons' => 'icons-navarra',
-        'theme_color' => '#C8102E',
+        'theme_color' => '#E40520',
         'title' => ['NAVARRA BUS', ''],
         'logomark' => '<img src="/icons-navarra/glyph.png" alt="Navarra bus+" aria-hidden="true">',
         'card_logomark' => '<img src="/icons-navarra/icon-192.png" alt="Navarra bus+" aria-hidden="true">',
-        'tile_color' => '#C8102E',
-        'swatch_color' => '#C8102E',
+        // El rojo de NBUS, la marca del interurbano de Navarra. En los textos y botones, uno más oscuro que se lee mejor
+        // sobre el fondo de la app (4,9:1).
+        'tile_color' => '#E40520',
+        'swatch_color' => '#E40520',
         'palette' => [
             'bg' => '#f4eeef',
-            'border' => '#dfd4d5',
-            'primary' => '#C8102E',
-            'primary-light' => '#e693a1',
-            'primary-dark' => '#7c0a1d',
-            'primary-tint' => '#fbecee',
-            'text' => '#281d1f',
-            'text-secondary' => '#685a5c',
-            'backdrop' => 'rgba(20, 2, 5, .5)',
+            'border' => '#dfd3d4',
+            'primary' => '#D0041D',
+            'primary-light' => '#ea8e99',
+            'primary-dark' => '#810212',
+            'primary-tint' => '#fbebed',
+            'text' => '#291c1e',
+            'text-secondary' => '#69595b',
+            'backdrop' => 'rgba(21, 0, 3, .5)',
         ],
     ],
 
