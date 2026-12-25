@@ -72,6 +72,12 @@ foreach (\Core\Networks::all() as $sSlug => $aNet) {
     if (!in_array($aNet['features']['trip_detail'], ['vehicle', 'stops'], true)) {
         $aProblems[] = 'features.trip_detail desconocido';
     }
+    // Van en el título y la descripción de cada parada y línea: sin ellos, salen con un hueco.
+    foreach (['operator', 'country', 'title', 'description'] as $sKey) {
+        if (empty($aNet['seo'][$sKey])) {
+            $aProblems[] = 'sin seo.' . $sKey;
+        }
+    }
     if (!in_array($aNet['kind'], ['bus', 'metro', 'train', 'tram'], true)) {
         $aProblems[] = 'kind desconocido';
     }

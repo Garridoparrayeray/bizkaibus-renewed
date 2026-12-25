@@ -1440,7 +1440,7 @@
             ""
         ],
         "favoritesKey": "navarra_favorites",
-        "operator": null,
+        "operator": "Navarra bus",
         "live": false,
         "features": {
             "platforms": false,

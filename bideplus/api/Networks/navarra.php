@@ -70,6 +70,11 @@ return [
     ],
 
     'seo' => [
+        // El nombre del operador, el que se busca: va en los títulos y descripciones de cada parada y línea.
+        // Dónde están sus paradas, para la dirección de cada una en los datos estructurados (país en ISO 3166).
+        'region' => 'Navarra',
+        'country' => 'ES',
+        'operator' => 'Navarra bus',
         'title' => 'Navarra bus+ · Horarios del autobús de Navarra',
         'description' => 'Consulta los horarios del autobús de Navarra por parada y línea.',
     ],
