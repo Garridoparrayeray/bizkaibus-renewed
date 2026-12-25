@@ -54,6 +54,16 @@ class Gtfs
         return $sWithout;
     }
 
+    // El código que se enseña de una línea: con gtfs.line_code_pattern en la ficha de la red, lo que captura
+    // («NAV002L322» -> «322»). Si no casa, el del operador.
+    public static function lineCode(string $sCode, string|null $sPattern): string
+    {
+        if ($sPattern !== null && preg_match($sPattern, $sCode, $aMatch)) {
+            return $aMatch[1];
+        }
+        return $sCode;
+    }
+
     // «Uk01-azkoitia>azpeitia>zestoa» -> «Azkoitia - Azpeitia - Zestoa»: sin el código delante y con mayúscula inicial
     // (y tras «letra + -», como en «San Juan-Artia»).
     public static function tidyRouteName(string $sName, string $sCode): string
@@ -213,7 +223,7 @@ class Gtfs
         return substr($sYmd, 0, 4) . '-' . substr($sYmd, 4, 2) . '-' . substr($sYmd, 6, 2);
     }
 
-    public static function loadRoutes(ZipArchive $Zip, string|null $sExpectedAgencyId, array|null $aRouteIdPrefixes = null): array
+    public static function loadRoutes(ZipArchive $Zip, string|null $sExpectedAgencyId, array|null $aRouteIdPrefixes = null, string|null $sCodePattern = null): array
     {
         $aRoutes = [];
         foreach (self::readCsv($Zip, 'routes.txt') as $aRow) {
@@ -243,8 +253,12 @@ class Gtfs
                 $sCode = $aRow['route_id'];
             }
             $sName = trim(preg_replace('/ {2,}/', ' ', $aRow['route_long_name']));
+            $sShownCode = self::lineCode($sCode, $sCodePattern);
+            if ($sShownCode !== $sCode) {
+                $sName = trim(str_replace($sCode, '', $sName));
+            }
             $aRoutes[$sRouteId] = [
-                'code' => $sCode,
+                'code' => $sShownCode,
                 'name' => self::withoutCode($sName, $aRow['route_short_name']),
                 // Colores del operador (route_color / route_text_color) para el mapa de la red; null si no los publica.
                 'color' => self::gtfsColor($aRow['route_color'] ?? null),

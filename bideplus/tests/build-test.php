@@ -251,6 +251,24 @@ $Expect('nombre de línea con su código delante: sin él', Gtfs::withoutCode('L
 $Expect('nombre de línea sin su código delante o que es solo el código: igual', Gtfs::withoutCode('L10 - Behobia', 'L1') === 'L10 - Behobia'
     && Gtfs::withoutCode('L1 -', 'L1') === 'L1 -' && Gtfs::withoutCode('Gautxori', '') === 'Gautxori');
 
+$sNavarraCodes = Core\Networks::get('navarra')['gtfs']['line_code_pattern'];
+$Expect('código de línea: el número sin el del contrato (Navarra); lo que no casa o sin patrón, igual',
+    Gtfs::lineCode('NAV002L322', $sNavarraCodes) === '322' && Gtfs::lineCode('L370NAV004', $sNavarraCodes) === '370'
+    && Gtfs::lineCode('400', $sNavarraCodes) === '400' && Gtfs::lineCode('NAV002', $sNavarraCodes) === 'NAV002' && Gtfs::lineCode('L1', null) === 'L1');
+$sCodesZip = sys_get_temp_dir() . '/bide-line-codes-' . getmypid() . '.zip';
+$CodesZip = new ZipArchive();
+$CodesZip->open($sCodesZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$CodesZip->addFromString('routes.txt', "route_id,route_short_name,route_long_name\n322,NAV002L322,Tafalla - Pamplona/Iruña\n377,L377NAV004,L377NAV004 SF Fuegos\n");
+$CodesZip->close();
+$CodesZip->open($sCodesZip);
+$aCodeRoutes = Gtfs::loadRoutes($CodesZip, null, null, $sNavarraCodes);
+$aRawRoutes = Gtfs::loadRoutes($CodesZip, null);
+$CodesZip->close();
+unlink($sCodesZip);
+$Expect('líneas con line_code_pattern: el número en el código y sin el código largo en el nombre; sin él, como las da el operador',
+    array_column($aCodeRoutes, 'name', 'code') === [322 => 'Tafalla - Pamplona/Iruña', 377 => 'SF Fuegos']
+    && array_column($aRawRoutes, 'code') === ['NAV002L322', 'L377NAV004']);
+
 // Irunbus escribe «San Juan-artia» o «Fermín Calbetón-guilló»: mayúscula tras «letra + -» y nada más.
 $Expect('mayúscula tras «letra + -»: «San Juan-Artia», «Fermín Calbetón-Guilló», «San Juan-Ventas-Txingudi Mg»',
     Gtfs::capitalAfterHyphen('San Juan-artia') === 'San Juan-Artia' && Gtfs::capitalAfterHyphen('Fermín Calbetón-guilló') === 'Fermín Calbetón-Guilló'
