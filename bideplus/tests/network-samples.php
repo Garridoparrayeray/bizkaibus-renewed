@@ -3,7 +3,7 @@
 // datos: la parada con más pasos de viajes que circulan hoy (o su estación), una búsqueda que la encuentra, dónde
 // está y el primer día que el horario ya no cubre. Una red nueva entra sola.
 // Uso: php tests/network-samples.php [--redes=a,b] (JSON por red: suffix, q, stopId, name, lat, lon, panel, live,
-// required, serviceDate, beyondPublished).
+// required, serviceDate, serviceLines, beyondPublished).
 
 declare(strict_types=1);
 
@@ -30,18 +30,21 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     // Solo viajes que circulan hoy (calendario y excepciones), como el horario de la app: un domingo, la parada con
     // más pasos de la semana puede no tener ninguno.
     $Today = Calendar::todayMadrid();
+    $sRunning = '
+        sc.id != \'PRUEBA\'
+        AND (
+            (sc.weekday_mask & :weekdayBit) != 0
+            OR EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = :date AND e.available = 1)
+        )
+        AND NOT EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = :date2 AND e.available = 0)
+    ';
     $Busiest = $Pdo->prepare('
         SELECT COALESCE(s.station_id, s.id) AS id, COUNT(*) AS n
         FROM passing_times pt
         JOIN stops s ON s.id = pt.stop_id
         JOIN service_journeys sj ON sj.id = pt.service_journey_id
         JOIN service_calendars sc ON sc.id = sj.calendar_id
-        WHERE sc.id != \'PRUEBA\'
-          AND (
-              (sc.weekday_mask & :weekdayBit) != 0
-              OR EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = :date AND e.available = 1)
-          )
-          AND NOT EXISTS (SELECT 1 FROM service_calendar_exceptions e WHERE e.calendar_id = sc.id AND e.date = :date2 AND e.available = 0)
+        WHERE ' . $sRunning . '
         GROUP BY COALESCE(s.station_id, s.id)
         ORDER BY n DESC, id
         LIMIT 1
@@ -59,6 +62,16 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     if ($aBusiest === false) {
         continue;
     }
+    // Las líneas con algún viaje ese día. De noche la ficha enseña ya las de mañana (un nocturno de festivo), que hoy
+    // pueden no circular: su tabla de hoy está vacía con razón y ui-battery.mjs mira la del día siguiente.
+    $Lines = $Pdo->prepare('
+        SELECT DISTINCT sj.line_id
+        FROM service_journeys sj
+        JOIN service_calendars sc ON sc.id = sj.calendar_id
+        WHERE ' . $sRunning . '
+        ORDER BY sj.line_id
+    ');
+    $Lines->execute(['weekdayBit' => Calendar::weekdayBitFor(new DateTime($sDate)), 'date' => $sDate, 'date2' => $sDate]);
     $Stmt = $Pdo->prepare('SELECT id, name, lat, lon FROM stops WHERE id = ?');
     $Stmt->execute([$aBusiest['id']]);
     $aStop = $Stmt->fetch(PDO::FETCH_ASSOC);
@@ -82,6 +95,7 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
         'live' => !empty($aNetwork['live']),
         'required' => !empty($aNetwork['gtfs']['required']),
         'serviceDate' => $sDate,
+        'serviceLines' => array_map('strval', $Lines->fetchAll(PDO::FETCH_COLUMN)),
         'beyondPublished' => dayAfter(ScheduleRange::forDatabase($Pdo)['to']),
     ];
 }
