@@ -92,7 +92,7 @@ function main(array $aArgv): void
     }
 
     echo "Parsing routes.txt...\n";
-    $aRoutes = Gtfs::loadRoutes($Zip, $sAgencyId, $aGtfs['route_id_prefixes'] ?? null);
+    $aRoutes = Gtfs::loadRoutes($Zip, $sAgencyId, $aGtfs['route_id_prefixes'] ?? null, $aGtfs['line_code_pattern'] ?? null);
     echo '  ' . count($aRoutes) . " routes\n";
 
     echo "Parsing stops.txt...\n";
