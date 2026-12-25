@@ -56,7 +56,7 @@
     --c: #006634;
 }
 .tile--navarra {
-    --c: #C8102E;
+    --c: #E40520;
 }
 .tile--kbus {
     --c: #189743;
@@ -170,8 +170,8 @@
     --primary-light: #8cbaa4;
 }
 .splash--navarra {
-    --primary: #C8102E;
-    --primary-light: #e693a1;
+    --primary: #D0041D;
+    --primary-light: #ea8e99;
 }
 .splash--kbus {
     --primary: #189743;
@@ -281,7 +281,7 @@ html.bide .bide-swatch--villavesas {
     background: #006634;
 }
 html.bide .bide-swatch--navarra {
-    background: #C8102E;
+    background: #E40520;
 }
 html.bide .bide-swatch--kbus {
     background: #189743;
@@ -497,14 +497,14 @@ html.is-villavesas {
 }
 html.is-navarra {
     --bg: #f4eeef;
-    --border: #dfd4d5;
-    --primary: #C8102E;
-    --primary-light: #e693a1;
-    --primary-dark: #7c0a1d;
-    --primary-tint: #fbecee;
-    --text: #281d1f;
-    --text-secondary: #685a5c;
-    --backdrop: rgba(20, 2, 5, .5);
+    --border: #dfd3d4;
+    --primary: #D0041D;
+    --primary-light: #ea8e99;
+    --primary-dark: #810212;
+    --primary-tint: #fbebed;
+    --text: #291c1e;
+    --text-secondary: #69595b;
+    --backdrop: rgba(21, 0, 3, .5);
 }
 html.is-kbus {
     --bg: #eef2f0;
