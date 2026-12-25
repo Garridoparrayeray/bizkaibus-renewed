@@ -418,7 +418,7 @@
                 "fr": "Horaires des bus de Navarre"
             },
             "url": "/?red=navarra",
-            "color": "#C8102E",
+            "color": "#E40520",
             "text_color": "#FFFFFF",
             "icon": "/icons-navarra/icon-192.png"
         },

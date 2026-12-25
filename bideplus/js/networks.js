@@ -1434,7 +1434,7 @@
         "kind": "bus",
         "icons": "icons-navarra",
         "glyph": true,
-        "themeColor": "#C8102E",
+        "themeColor": "#E40520",
         "title": [
             "NAVARRA BUS",
             ""
