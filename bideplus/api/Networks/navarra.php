@@ -134,6 +134,8 @@ return [
         // (infra/serverplusa/bideplus/bin/gtfs-casa.sh).
         'fallback_source' => 'https://github.com/Garridoparrayeray/bizkaibus-renewed/releases/download/gtfs-casa/navarra.zip',
         'agency_id' => null,
+        // Los códigos llevan el del contrato («NAV002L322», «L370NAV004»): se enseña solo el número de la línea.
+        'line_code_pattern' => '/^(?:NAV\d+)?L(\d+)(?:NAV\d+)?$/',
         'stops' => 'generic',
         'skip_geocode' => false,
         // Cada viaje, con las fechas exactas del periodo que publica el operador (y una comprobación contra el GTFS).

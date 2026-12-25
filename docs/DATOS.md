@@ -82,7 +82,7 @@ php scripts/networks.php
 | `txiktxak` | Txik Txak+ | Txik Txak | bus | `txiktxak` | data.gouv.fr | GTFS-RT TU + avisos | ODbL 1.0 | No | Sí | No | `checks.bounds` |
 | `sncf` | SNCF+ | SNCF | train | `sncf` | data.gouv.fr | GTFS-RT TU (proxy de transport.data.gouv.fr) | ODbL 1.0 | No | Sí | No | `keep_stops`; `checks.bounds`; `max_trip_hours` 16 |
 | `villavesas` | Villavesas+ | Villavesas | bus | `villavesas` | NAP 1177 | Sin directo | Licencia de datos abiertos del Ministerio de Transportes | No | **No (reservada)** | No | Base en git; fuera del planificador |
-| `navarra` | Navarra bus+ | — | bus | `navarra` | Datos abiertos de Navarra | Sin directo | No consta en la ficha | No | No | — | Desde el 24-12-2026 |
+| `navarra` | Navarra bus+ | — | bus | `navarra` | Datos abiertos de Navarra | Sin directo | No consta en la ficha | No | No | `line_code_pattern` | Desde el 24-12-2026 |
 
 La licencia sale del texto `attribution` de cada ficha (en los cuatro idiomas). Coincide con la tabla de `README.md`.
 
