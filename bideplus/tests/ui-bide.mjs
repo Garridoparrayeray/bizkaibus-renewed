@@ -765,13 +765,19 @@ const noticeCopy = join(tmpdir(), 'bizkaibusplus_notice.json');
 let previousNotice = null;
 if (existsSync(noticeCopy)) previousNotice = readFileSync(noticeCopy);
 const pageNotice = { id: 'pagina-1', text: noticeTexts, url: 'https://www.bizkaia.eus/avisos', expiresAt: inAnHour };
-const setPageNotice = notice => { writeFileSync(noticeCopy, JSON.stringify(notice)); fakeNotice = { notice }; };
+// El servidor local deja al navegador usar la página anterior mientras pide la nueva (stale-while-revalidate, que en
+// producción se queda en la CDN): se vacía su caché para que llegue la que trae este aviso.
+const setPageNotice = async notice => {
+    writeFileSync(noticeCopy, JSON.stringify(notice));
+    fakeNotice = { notice };
+    await send('Network.clearBrowserCache');
+};
 // Los saltos (layout-shift) de lo que va justo debajo del cartel: el planificador, el buscador o la página entera. Otras
 // secciones que aparecen al cargar no cuentan.
 const BELOW_NOTICE = 'main, .planner, #search-form';
 const shiftScript = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__pushed = 0; new PerformanceObserver((list) => list.getEntries().forEach((entry) => { if (entry.sources.some(({ node }) => node && node.nodeType === 1 && node.matches('${BELOW_NOTICE}'))) window.__pushed += entry.value; })).observe({ type: 'layout-shift', buffered: true });` })).identifier;
 const NOT_PUSHED = 'window.__pushed === 0';
-setPageNotice(pageNotice);
+await setPageNotice(pageNotice);
 for (const [size, setSize] of [['móvil', phone], ['ordenador', desktop]]) {
     await setSize();
     for (const url of ['/', '/?red=bus']) {
@@ -799,6 +805,7 @@ check('aviso en la página · si ya hay otro más nuevo, sale ese', await waitTr
 await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: shiftScript });
 if (previousNotice === null) rmSync(noticeCopy);
 if (previousNotice !== null) writeFileSync(noticeCopy, previousNotice);
+await send('Network.clearBrowserCache');
 fakeNotice = null;
 await send('Fetch.disable');
 
