@@ -54,7 +54,7 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
 | `bideplus/bin/check-env.sh` | qué claves faltan (sin enseñarlas) y si la clave de los avisos es la de Vercel |
 | `bideplus/bin/reserva.sh` | fase 2: la reserva a Upstash cada 10 minutos, en pausa con `www` en Vercel, con aviso a healthchecks.io |
 | `bideplus/bin/restaurar-redis.sh` | fase 2: restaura Redis desde el `redis-dump.rdb` de una copia (con el AOF puesto no basta dejar el fichero) |
-| `bideplus/bin/backup.sh` | `.env`, `rclone.conf` y Redis, cifrados con age y a Google Drive, como Plusa (30 días); el historial de los trabajos, aparte y sin cifrar (los acumulados, en `acumulados.tar.xz`) |
+| `bideplus/bin/backup.sh` | `.env`, `rclone.conf` y Redis, cifrados con age y a Google Drive, como Plusa (30 días); el historial de los trabajos, aparte y sin cifrar (los acumulados, en `acumulados-AAAAMMDD.tar.xz`, 7 días) |
 | `bideplus/bin/almacen.php` | fase 2: copias entre el Redis de casa y Upstash |
 | `bideplus/docker-compose.trabajos.yml`, `bideplus/trabajos/` | desde el lunes: la captura continua de todas las redes y el recalibrado de cada noche, aparte de la web (ver abajo) |
 | `bideplus/bin/trabajos.sh` | `preparar`, `estado`, `recalibrar`, `comparar` con GitHub y `devolver` a GitHub |

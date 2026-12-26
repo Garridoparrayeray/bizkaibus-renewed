@@ -1,7 +1,9 @@
 <?php
 // Paradas que el operador ha renumerado: el id viejo (favoritos, enlaces, buscadores) lleva a la parada de ahora. Lo
 // usa build-database.php, que compara la base nueva con la de ayer; lo que esa comparación ya no ve (un cambio de
-// antes) se siembra a mano en scripts/stop-aliases/<red>.json, con scripts/seed-stop-aliases.php.
+// antes) se siembra a mano en scripts/stop-aliases/<red>.json, con scripts/seed-stop-aliases.php. Las que encuentra se
+// apuntan además en scripts/stop-aliases/learned/<red>.json, que sube la reconstrucción: así no se pierden si un día
+// falta la base de ayer o la parada de destino.
 
 declare(strict_types=1);
 
@@ -21,10 +23,12 @@ class StopAliases
     public const OTHER_NAME_METERS = 10.0;
     private const METERS_PER_DEGREE = 111320;
     private const SEEDS_DIR = __DIR__ . '/../stop-aliases';
+    public const LEARNED_DIR = self::SEEDS_DIR . '/learned';
 
-    // Las equivalencias de la base nueva: las paradas de ayer que hoy no están y tienen pareja, las de ayer con su destino
-    // al día y las sembradas (que mandan). Devuelve las renumeradas hoy, las que se van sin pareja y el total.
-    public static function save(PDO $Pdo, PDO|null $Previous, array $aSeeds): array
+    // Las equivalencias de la base nueva: las paradas de ayer que hoy no están y tienen pareja, las apuntadas y las de ayer
+    // con su destino al día, y las sembradas (que mandan). Devuelve las renumeradas hoy, las que se van sin pareja, el
+    // total de la base y todas las que hay que apuntar ('known': también las que hoy no llevan a ninguna parada).
+    public static function save(PDO $Pdo, PDO|null $Previous, array $aSeeds, array $aLearned = []): array
     {
         $aMatched = [];
         $aLost = [];
@@ -33,12 +37,30 @@ class StopAliases
             [$aMatched, $aLost] = self::compare($Previous, $Pdo);
             $aCarried = self::aliases($Previous);
         }
-        $aAliases = self::resolved(self::stops($Pdo), $aSeeds + $aMatched + $aCarried);
+        $aKnown = $aMatched + $aLearned + $aCarried;
+        $aAliases = self::resolved(self::stops($Pdo), $aSeeds + $aKnown);
         $Insert = $Pdo->prepare('INSERT INTO stop_aliases (old_id, stop_id) VALUES (?, ?)');
         foreach ($aAliases as $sOldId => $sStopId) {
             $Insert->execute([(string)$sOldId, $sStopId]);
         }
-        return ['renumbered' => count($aMatched), 'lost' => $aLost, 'aliases' => count($aAliases)];
+        return ['renumbered' => count($aMatched), 'lost' => $aLost, 'aliases' => count($aAliases), 'known' => array_diff_key($aKnown, $aSeeds)];
+    }
+
+    // Apunta las equivalencias de una red en su fichero, si han cambiado.
+    public static function remember(string $sNetwork, array $aKnown, string $sDir = self::LEARNED_DIR): void
+    {
+        $aKnown = array_map('strval', $aKnown);
+        ksort($aKnown, SORT_NATURAL);
+        $aBefore = self::seeds($sNetwork, $sDir);
+        ksort($aBefore, SORT_NATURAL);
+        if ($aKnown === $aBefore) {
+            return;
+        }
+        if (!is_dir($sDir)) {
+            mkdir($sDir, 0775, true);
+        }
+        $iFlags = JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_FORCE_OBJECT;
+        file_put_contents($sDir . '/' . $sNetwork . '.json', json_encode(['stops' => $aKnown], $iFlags) . "\n");
     }
 
     // Las paradas de $Previous que no están en $Pdo: [las renumeradas (vieja => nueva), las que se van sin pareja].
@@ -78,8 +100,8 @@ class StopAliases
         return $aMatched;
     }
 
-    // Las parejas sembradas para una red ({"stops": {"viejo": "nuevo"}}), o ninguna si no tiene fichero. Un fichero que
-    // no se entiende hace fallar la construcción: mejor que perder sin avisar las equivalencias que guarda.
+    // Las parejas sembradas o apuntadas para una red ({"stops": {"viejo": "nuevo"}}), o ninguna si no tiene fichero. Un
+    // fichero que no se entiende hace fallar la construcción: mejor que perder sin avisar las equivalencias que guarda.
     public static function seeds(string $sNetwork, string $sDir = self::SEEDS_DIR): array
     {
         $sPath = $sDir . '/' . $sNetwork . '.json';

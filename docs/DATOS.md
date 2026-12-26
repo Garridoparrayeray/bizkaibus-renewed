@@ -319,6 +319,9 @@ Cuando un operador cambia el `stop_id` de sus paradas (Irunbus, el 21-12-2026: 5
   50 m como mucho o, si no hay, con cualquiera a 10 m. Cada parada nueva va con una sola vieja, las parejas más
   cercanas primero; un andén solo con el andén del mismo número. Las equivalencias de ayer se arrastran (si su destino
   se ha renumerado hoy, al nuevo); la de un id que vuelve a ser una parada de verdad, o sin destino, se quita.
+- **Apuntadas** (`bideplus/scripts/stop-aliases/learned/<red>.json`): todas las que ha encontrado la construcción, que
+  sube la reconstrucción de cada día con `geocache.json`. Con ellas, un día sin la base de ayer, o en el que falta la
+  parada de destino, no las pierde. No se tocan a mano.
 - **Sembradas** (`bideplus/scripts/stop-aliases/<red>.json`, `{"note": …, "stops": {"viejo": "nuevo"}}`): las que
   la base de ayer ya no puede dar (el cambio es anterior). Mandan sobre las automáticas y valen si su destino existe.
   Se sacan con `php scripts/seed-stop-aliases.php --red=<red> --previous=<base de antes> [--current=<base de después>]`,
