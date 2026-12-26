@@ -108,6 +108,12 @@ foreach (\Core\Networks::all() as $sSlug => $aNet) {
         $aBadFares[] = $sSlug . ': ' . $sProblem;
     }
 }
+$aOwnLive = array_filter(\Core\Networks::all(), fn(array $aNetwork) => \Core\Networks::hasOwnLive($aNetwork));
+$Expect('Euskotren, cuyo directo repite el horario, no se anuncia como tiempo real; los que lo tienen, sí', !isset($aOwnLive['euskotren']) && isset($aOwnLive['tranvia-bilbao'])
+    && isset($aOwnLive['bus'], $aOwnLive['metro'], $aOwnLive['kbus'], $aOwnLive['tranvia-vitoria']) && !isset($aOwnLive['navarra']));
+$aNoData = array_keys(array_filter(\Core\Networks::all(), fn(array $aNetwork) => array_filter(['es', 'eu', 'en', 'fr'],
+    fn(string $sLang) => array_filter(['dataPublished', 'dataMethod', 'dataLimits'], fn(string $sText) => ($aNetwork['texts'][$sLang][$sText] ?? '') === '')) !== []));
+$Expect('cada red dice en los cuatro idiomas qué publica, cómo calcula y sus límites', $aNoData === [], implode(', ', $aNoData));
 $Expect('cada red dice su billete sencillo (tipo, precios comprobados, fuente, fecha y nota)', $aBadFares === [], implode('; ', $aBadFares));
 $FareOf = fn(string $sSlug) => \Core\Networks::get($sSlug)['fares'];
 $Expect('los precios comprobados del 17-12-2026: Bilbobus 1,70 €, Metro 2,00/2,20/2,25 €, Dbus 1,95 € y 2,65 € de noche',
@@ -965,6 +971,25 @@ $aEndedTrip = [['tripId' => '6005L1C1', 'stops' => [['A', time() - $iEndedNow + 
 $aEndedRow = (new TripDelayMatcher($aEndedTrip, new ServiceJourney($PdoRenfe), time() - $iEndedNow))->enrich('C', [$RenfeRow('J1', 0)]);
 $Expect('keeps_passed_stops: el de un viaje terminado no vuelve a salir como «debería haber pasado»', $aEndedRow === [], json_encode($aEndedRow));
 \Core\Config::set('metro');
+$PdoRenfe->exec("INSERT INTO service_journeys VALUES ('J6', 'P1')");
+$PdoRenfe->exec("INSERT INTO trip_aliases VALUES ('NOCHE6', 'J6')");
+$PdoRenfe->exec("INSERT INTO passing_times VALUES ('J6', 0, 'A', 86000, 86000), ('J6', 1, 'B', 87000, 87000), ('J6', 2, 'C', 88200, 88200)");
+$iNightMidnight = time() - 300;
+$aNightTrip = [['tripId' => 'NOCHE6', 'stops' => [['B', $iNightMidnight + 600], ['C', $iNightMidnight + 1830]]]];
+$aNightRow = ['service_journey_id' => 'J6', 'stop_seq' => 2, 'arrival_seconds' => 88200, 'etaSeconds' => 88200] + $RenfeRow('J6', 0);
+$aNightOut = (new TripDelayMatcher($aNightTrip, new ServiceJourney($PdoRenfe), $iNightMidnight))->enrich('C', [$aNightRow]);
+$Expect('pasada la medianoche, el viaje de ayer que va en hora sigue en directo, no «según horario»', ($aNightOut[0]['status'] ?? '') === 'live'
+    && $aNightOut[0]['delaySeconds'] === 0, json_encode($aNightOut));
+$iGoneNow = T0 + 240 + 90;
+$MGone = new TripDelayMatcher([], new ServiceJourney($PdoRenfe), time() - $iGoneNow);
+$aGoneBefore = $MGone->enrich('C', [$RenfeRow('J1', 0)]);
+$MGone->noteGone(['6005L1C1', '6005L2C1'], new ServiceJourney($PdoRenfe));
+$Expect('un viaje que iba en directo y se fue del feed al acabar (Dbus) no vuelve a salir; el que no había acabado, con su horario',
+    count($aGoneBefore) === 1 && $MGone->enrich('C', [$RenfeRow('J1', 0)]) === [] && count($MGone->enrich('C', [$RenfeRow('J2', 1)])) === 1);
+$aFeedBefore = ['trips' => [['tripId' => 'a'], ['tripId' => '12']], 'gone' => ['viejo' => 1000, 'reciente' => 9500]];
+$Expect('viajes que se han ido del feed: los de la copia anterior que ya no están y los de hace menos de 15 min',
+    GtfsRealtimeClient::gone([['tripId' => 'a']], $aFeedBefore, 10000) === ['reciente' => 9500, 12 => 10000]
+    && GtfsRealtimeClient::gone([['tripId' => 'reciente']], $aFeedBefore, 10000) === ['a' => 10000, 12 => 10000]);
 $Expect('sin keeps_passed_stops la siguiente parada es la primera del feed y ningún viaje se descarta', $NextFeedStop->invoke(null, $aEnRoute) === 1 && !$Finished->invoke($MatcherShell, $aLiveEnded));
 \Core\Config::set('bus');
 

@@ -26,7 +26,13 @@ function servedCounts(string $sSource): array
 {
     $Db = new PDO('sqlite:' . $sSource, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $iLines = (int)$Db->query('SELECT COUNT(DISTINCT line_id) FROM service_journeys')->fetchColumn();
-    $iStops = (int)$Db->query('SELECT COUNT(DISTINCT stop_id) FROM journey_pattern_stops WHERE journey_pattern_id IN (SELECT DISTINCT journey_pattern_id FROM service_journeys)')->fetchColumn();
+    // Los andenes de una estación cuentan como una parada, como en la app.
+    $sStop = 'jps.stop_id';
+    if (in_array('station_id', array_column($Db->query('PRAGMA table_info(stops)')->fetchAll(PDO::FETCH_ASSOC), 'name'), true)) {
+        $sStop = "COALESCE(NULLIF(s.station_id, ''), jps.stop_id)";
+    }
+    $iStops = (int)$Db->query('SELECT COUNT(DISTINCT ' . $sStop . ') FROM journey_pattern_stops jps LEFT JOIN stops s ON s.id = jps.stop_id
+        WHERE jps.journey_pattern_id IN (SELECT DISTINCT journey_pattern_id FROM service_journeys)')->fetchColumn();
 
     return ['lines' => $iLines, 'stops' => $iStops];
 }

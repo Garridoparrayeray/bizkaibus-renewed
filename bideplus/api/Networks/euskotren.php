@@ -105,6 +105,8 @@ return [
     ],
 
     'live' => ['trip-updates'],
+    // Su directo repite el horario: se lee por si un día se aparta, pero no se anuncia como tiempo real.
+    'live_repeats_schedule' => true,
 
     // Servicio reducido por el directo (Services\ReducedService): en las 6 paradas con más pasos (40 salidas de
     // cada una), de las de los próximos 20 min cuyo viaje ya ha salido, falta el 60 % o más durante 15 min (lo

@@ -17,6 +17,8 @@ class TripDelayMatcher
     private const OFF_OPERATOR_SECONDS = 120;
     private const MAX_STALE_PREDICTION_SECONDS = 3600;
     private const EARLY_MORNING_SECONDS = 4 * 3600;
+    // Un bus puede acabar un poco antes de su hora.
+    private const EARLY_END_SECONDS = 120;
 
     /*
      * id del viaje => ['delay', 'times' => [orden de la parada => segundos], 'nextOrder', 'canceled', 'shift']. Van por
@@ -27,7 +29,8 @@ class TripDelayMatcher
     private array $aByJourney = [];
     // Los viajes del feed con un retraso que no se cree (implausible): salen sin dato, no a su hora.
     private array $aNoData = [];
-    // Los viajes que ya han terminado y siguen en el feed (finished): el bus ya ha pasado por todas sus paradas.
+    // Los viajes que ya han terminado: siguen en el feed con todas sus horas pasadas (finished) o se han ido de él al
+    // acabar (noteGone). El bus ya ha pasado por todas sus paradas.
     private array $aFinished = [];
     // Los viajes con las horas del motor (Renfe) y no del feed: la comprobación de offOperator no los cuenta.
     private array $aEngineTimed = [];
@@ -87,6 +90,20 @@ class TripDelayMatcher
         // Donde manda el GPS (solo posiciones o prefer_vehicles), uno fuera del tope no deja el viaje «a su hora».
         foreach ($Vehicles->rejected() as $sRejected) {
             $this->aNoData[(string)$sRejected] = true;
+        }
+    }
+
+    // Los viajes que iban en directo y ya no están en el feed ($aTripRefs), si según su horario ya han acabado: el bus
+    // ya pasó, y no vuelve a salir como «debería haber pasado». Los que nunca han llevado directo siguen saliendo.
+    public function noteGone(array $aTripRefs, ServiceJourney $JourneyModel): void
+    {
+        foreach ($this->runningJourneys($JourneyModel, $JourneyModel->journeyIdsForTripRefs($aTripRefs)) as $sJourneyId) {
+            $aStops = $this->Stops->of((string)$sJourneyId);
+            $iShift = ServiceDay::shiftFromNow((int)($aStops[0]['arrival_seconds'] ?? 0), $this->nowSeconds());
+            $iEnd = (int)(end($aStops)['arrival_seconds'] ?? PHP_INT_MAX);
+            if (!isset($this->aByJourney[(string)$sJourneyId]) && $iEnd - self::EARLY_END_SECONDS <= $this->nowSeconds() + $iShift) {
+                $this->aFinished[(string)$sJourneyId] = true;
+            }
         }
     }
 

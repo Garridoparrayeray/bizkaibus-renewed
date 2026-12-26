@@ -115,6 +115,14 @@ Los 8 de Lurraldebus son ekialdebus, euskotrenbus (carpeta `euskotren_bus`), goi
 `guipuzkoana`), pesa, tbh, tolosaldea y tolosa. Los ficheros del NAP (`nap.transportes.gob.es`) se piden con la
 cabecera `ApiKey` si está la variable `NAP_API_KEY` (`bideplus/scripts/build/download.php`).
 
+Si no responde ni la fuente ni su respaldo, se usa la última copia buena, la de la release «gtfs-guardados». Solo se
+guarda ahí un GTFS con el que ha salido la base; si con el de hoy no sale (vacío, caducado o roto), el despliegue la
+construye otra vez con esa copia (`BIDE_SOLO_GUARDADOS=1`) y lo dice en los avisos. Un servidor que ya ha agotado sus
+tres intentos con una red tiene uno solo con las demás de la misma reconstrucción (`BIDE_SERVIDORES_CAIDOS`).
+
+Las tarifas (`fares` de cada ficha) también se vigilan ahí: un precio del GTFS que no está en `fares.prices` sale en
+los avisos, y los lunes, las redes con las tarifas comprobadas de otro año.
+
 ### 2.3 Fuentes del directo y de los avisos
 
 Están en las claves `gtfs_rt`, `siri`, `metro_alerts` y `renfe_alerts` de cada ficha. La clave `live` dice qué

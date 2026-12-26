@@ -101,6 +101,8 @@ return [
         'bounds' => [43.09, 43.54, -3.19, -2.74],
     ],
     'features' => [
+        // El operador escribe todo en mayúsculas («ENEKURI»): en formato título, menos las siglas.
+        'title_case_names' => ['keep' => ['UPV', 'EHU', 'BEC', 'CC', 'IES', 'CIFP']],
         'platforms' => false,
         'headsign_from_last_stop' => false,
         'stop_hints' => true,

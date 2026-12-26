@@ -342,6 +342,7 @@ Ejemplo real: `bideplus/api/Networks/metro.php`.
 | `attribution` | `'Datos: Metro Bilbao / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0): …'` | atribución de datos |
 | `features` | `platforms` true, `headsign_from_last_stop` true, `stop_hints` false, `line_map` true, `schedule_text` false, `trip_detail` `'vehicle'`, `alerts` `'network'`, `alerts_detail` false | qué enseña la app; otras redes usan también `title_case_names` y `line_buttons` |
 | `live` | `['trip-updates', 'vehicle-positions']` | tipos de directo |
+| `live_repeats_schedule` | (solo Euskotren) `true` | su directo repite el horario: se lee, pero la red no se anuncia como de tiempo real (`Networks::hasOwnLive`) |
 | `reduced_service.live` | `sample_stops` 6, `rows_per_stop` 40, `window_seconds` 1200, `min_expected` 8, `missing_share` 0.6, `confirm_seconds` 900 | umbrales del servicio reducido por el directo |
 | `metro_alerts` | `url` (`cms.metrobilbao.eus`), `cache_ttl_seconds` 60, `http_timeout_seconds` 8 | avisos del operador |
 | `siri` | `vehicle_monitoring_url`, `alerts_url` (`opendata.euskadi.eus`), `cache_ttl_seconds` 25, `http_timeout_seconds` 8 | SIRI de vehículos e incidencias |

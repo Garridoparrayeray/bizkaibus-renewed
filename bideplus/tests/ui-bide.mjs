@@ -455,6 +455,15 @@ check('mapa: y otro toque la quita del mapa', await waitTrue("!window.BideMap.dr
 await ev("document.querySelector('[data-map-network=bus]').click()");
 check('mapa: Bizkaibus se carga al activarlo', await waitTrue("window.BideMap.loaded().includes('bus')"));
 check('mapa: las líneas no son de un color tan claro que se pierda en el mapa', await ev("fetch('/map-data/bus.json').then(r => r.json()).then(d => d.lines.every(l => { const v = parseInt(l.color.slice(1), 16); const lum = 0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255); return lum < 200; }))"));
+// Con una línea elegida, apagar su red la quita también; y al cambiar de idioma se rehace lo que escribe la página.
+await ev("window.BideMap.selectLine('metro', 'L1').then(() => true)");
+await waitTrue("!window.BideMap.drawing() && !document.getElementById('map-panel').hidden");
+await ev("window.I18n.setLang('eu'); true");
+check('mapa: al cambiar de idioma, los grupos, los botones y el selector también cambian', await waitTrue("document.getElementById('map-all-rail').textContent === I18n.t('map.allRail') && document.querySelector('.map-section-title').textContent === I18n.t('map.group.rail') && document.querySelector('#map-line option').textContent === I18n.t('map.pickLine') && I18n.getLang() === 'eu'"),
+    await ev("[document.getElementById('map-all-rail').textContent, document.querySelector('.map-section-title').textContent, document.querySelector('#map-line option').textContent].join(' | ')"));
+await ev("window.I18n.setLang('es'); true");
+await ev("document.querySelector('[data-map-network=metro]').click()");
+check('mapa: apagar la red de la línea elegida cierra su panel', await waitTrue("!window.BideMap.drawing() && document.getElementById('map-panel').hidden && document.querySelector('[data-map-network=metro]').getAttribute('aria-pressed') === 'false'"));
 check('mapa: sin desbordar a lo ancho', await ev(noOverflow));
 // Las redes, por grupos: en una columna en el ordenador y en una hoja desde abajo en el móvil. Las paradas de tren,
 // metro y tranvía de varias redes juntas son una sola estación (una cápsula con un punto por red y su nombre).
@@ -675,7 +684,7 @@ await phone();
 // bideSplash.arm(dirección) es lo que hace al tocar un enlace (js/splash.js): cambia la pantalla de carga sin irse.
 const splashFor = async href => ev(`window.bideSplash.arm(${JSON.stringify(href)}); document.querySelectorAll('.splash').length + ' ' + document.querySelector('.splash').className + ' ' + getComputedStyle(document.querySelector('.splash')).backgroundColor`);
 await go('/?red=metro');
-check('pantalla de carga: de Metro a Irunbus+, la de Irunbus+ con su rojo', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(255, 69, 55)');
+check('pantalla de carga: de Metro a Irunbus+, la de Irunbus+ con su rojo', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(201, 55, 43)');
 check('pantalla de carga: a Álavabus+, la suya en su color', await splashFor('/?red=alavabus') === '1 splash splash--lockup splash--alavabus rgb(168, 3, 79)');
 check('pantalla de carga: a una parada sin ?red=, la de Bizkaibus+ en su verde', await splashFor('/stops/4255') === '1 splash splash--lockup splash--bus rgb(1, 87, 60)');
 check('pantalla de carga: al inicio y al mapa, la de Bide+', (await splashFor('/')).startsWith('1 splash splash--bide ') && (await splashFor('/mapa')).startsWith('1 splash splash--bide '));

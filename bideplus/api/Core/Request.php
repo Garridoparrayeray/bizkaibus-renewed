@@ -66,6 +66,22 @@ class Request
         return 'desconocido';
     }
 
+    // La conexión de quien llama: su IPv4 o, en IPv6, el prefijo /64. Una sola conexión tiene un /64 entero y con cambiar
+    // el final de la dirección se saltaba cualquier límite (y contaba como otra persona).
+    public static function clientNetwork(): string
+    {
+        $sAddress = self::clientAddress();
+        $sPacked = @inet_pton($sAddress);
+        if ($sPacked === false || strlen($sPacked) === 4) {
+            return $sAddress;
+        }
+        // Una IPv4 escrita como IPv6 (::ffff:192.0.2.1).
+        if (str_starts_with($sPacked, str_repeat("\0", 10) . "\xff\xff")) {
+            return (string)inet_ntop(substr($sPacked, 12));
+        }
+        return inet_ntop(substr($sPacked, 0, 8) . str_repeat("\0", 8)) . '/64';
+    }
+
     public function header(string $sName): string|null
     {
         $sValue = $_SERVER['HTTP_' . strtoupper(str_replace('-', '_', $sName))] ?? null;

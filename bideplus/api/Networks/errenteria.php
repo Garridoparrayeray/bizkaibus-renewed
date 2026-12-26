@@ -23,7 +23,8 @@ return [
         'palette' => [
             'bg' => '#eef2f0',
             'border' => '#d3dbd7',
-            'primary' => '#048942',
+            // Más oscuro que el de la marca: con él, los textos pequeños no llegaban al 4,5:1 sobre el fondo.
+            'primary' => '#047E3D',
             'primary-light' => '#9ae1ea',
             'primary-dark' => '#025529',
             'primary-tint' => '#ebf6f0',
@@ -138,6 +139,8 @@ return [
     ],
 
     'gtfs' => [
+        // «Galtzaraborda-beraun-pontika» es «Galtzaraborda-Beraun-Pontika».
+        'capital_after_hyphen' => true,
         'holidays' => [
             'calendar' => 'euskadi',
             'territory' => 'Gipuzkoa',
