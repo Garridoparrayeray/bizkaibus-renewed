@@ -146,12 +146,21 @@ responde() {
 
 donde() {
   local SALIDA
-  SALIDA=$("$CAMBIO" estado 2>&1) || { log "AVISO: no se sabe a dónde va www: $SALIDA"; echo nose; return 0; }
+  local BIEN=si
+  SALIDA=$("$CAMBIO" estado 2>&1) || BIEN=no
+  # A dónde va www lo dice en su primera línea: si luego falla otra cosa (la consulta del túnel), eso sigue valiendo.
   case "$SALIDA" in
     *"va a CASA"*) echo casa ;;
-    *"vigía externo"*) echo vercel-externo ;;
+    *"vigía externo"*)
+      sed -n 's/.*vigía externo (\(.*\)).*/\1/p' <<<"$SALIDA" > "$ESTADO/marca"
+      echo vercel-externo
+      ;;
     *"va a VERCEL"*) echo vercel ;;
-    *) echo otro ;;
+    *)
+      if [ "$BIEN" = si ]; then echo otro; return 0; fi
+      log "AVISO: no se sabe a dónde va www: $SALIDA" >&2
+      echo nose
+      ;;
   esac
 }
 
@@ -207,9 +216,12 @@ pasada() {
   LUGAR=$(donde)
   # Si la ha sacado el vigía externo (casa sin red ni luz, por ejemplo), es como si la hubiera sacado este: se trae de
   # vuelta igual, con la suma de Upstash y mirando el fútbol.
+  # Salvo si se le ha dicho que la olvide (olvidar): la marca sigue en el registro DNS y la volvería a tomar por suya.
   if [ "$LUGAR" = vercel-externo ]; then
     LUGAR=vercel
-    if [ ! -f "$ESTADO/fuera" ]; then
+    if [ ! -f "$ESTADO/fuera" ] && [ -s "$ESTADO/olvidada" ] && cmp -s "$ESTADO/marca" "$ESTADO/olvidada"; then
+      log "www está en Vercel por el vigía externo, pero se dijo que se quedara: no se trae"
+    elif [ ! -f "$ESTADO/fuera" ]; then
       echo "$(date -Is) (el vigía externo: casa no respondía desde fuera)" > "$ESTADO/fuera"
       rm -f "$ESTADO/fallos" "$ESTADO/aciertos"
       log "www está en Vercel por el vigía externo: volverá sola tras $ACIERTOS pasadas buenas seguidas"
@@ -301,6 +313,12 @@ mkdir -p "$ESTADO"
 case "${1:-pasada}" in
   pasada) pasada ;;
   estado) estado ;;
-  olvidar) rm -f "$ESTADO/fuera" "$ESTADO/aciertos"; log "hecho: www se queda donde está y el vigía no la trae de vuelta" ;;
+  olvidar)
+    rm -f "$ESTADO/marca"
+    donde > /dev/null
+    if [ -s "$ESTADO/marca" ]; then cp "$ESTADO/marca" "$ESTADO/olvidada"; fi
+    rm -f "$ESTADO/fuera" "$ESTADO/aciertos"
+    log "hecho: www se queda donde está y el vigía no la trae de vuelta"
+    ;;
   *) echo "uso: $0 [pasada|estado|olvidar]" >&2; exit 1 ;;
 esac
