@@ -20,8 +20,12 @@ $sOutput = $aOptions['output'] ?? __DIR__ . '/../llms.txt';
 $aSite = require __DIR__ . '/../api/Config/site.php';
 $sUrl = $aSite['url'];
 
-function liveSummary(array $aLive): string
+function liveSummary(array $aNetwork): string
 {
+    $aLive = $aNetwork['live'] ?? [];
+    if ($aLive !== [] && !Networks::hasOwnLive($aNetwork)) {
+        return 'official timetable only (the operator\'s real-time feed just repeats it)';
+    }
     if ($aLive === []) {
         return 'official timetable only (no real-time feed published by the operator)';
     }
@@ -41,7 +45,7 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
     $sAppUrl = $sUrl . '/?red=' . rawurlencode($sSlug);
     $sAttribution = preg_replace('/^Data:\s*/', '', $aNetwork['texts']['en']['attribution']);
     $aApps[] = '- [' . $sName . '](' . $sAppUrl . '&lang=en) (' . $aNetwork['kind'] . '): ' . $aNetwork['texts']['en']['switcher']
-        . '. Coverage: ' . liveSummary($aNetwork['live'] ?? []) . '. Limits: ' . $aNetwork['texts']['en']['dataLimits']
+        . '. Coverage: ' . liveSummary($aNetwork) . '. Limits: ' . $aNetwork['texts']['en']['dataLimits']
         . ' Data: ' . $sAttribution . '.';
     $aLinks[] = '- [' . $sName . '](' . $sAppUrl . ')';
 }

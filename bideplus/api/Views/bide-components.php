@@ -273,7 +273,7 @@ function bideFaq(): string
 function bideOffline(): string
 {
     return '<section class="bide-card bide-offline"><h3 data-i18n="bide.offline.title">Horarios sin conexión</h3>'
-        . '<p data-i18n="bide.offline.text">Guarda en el móvil el horario oficial de las redes que uses. Sin cobertura, las paradas mostrarán sus próximas salidas según el horario. Se actualiza solo cuando tienes conexión.</p>'
+        . '<p data-i18n="bide.offline.text">' . htmlspecialchars(\Core\Lang::t('bide.offline.text', 'es')) . '</p>'
         . '<ul class="bide-offline-list" data-bide-offline></ul></section>';
 }
 
@@ -536,6 +536,10 @@ function bideFares(array $aFares): string
             $sHtml .= '</li>';
         }
         $sHtml .= '</ul>' . bideFaresCards($aFares['cards'] ?? null);
+    }
+    if ($aRows !== [] && isset($aFares['checked'])) {
+        $sHtml .= '<p class="bide-fares-cards" data-fares-checked="' . htmlspecialchars($aFares['checked']) . '">'
+            . htmlspecialchars(\Core\Lang::t('bide.fares.checked', 'es', ['date' => date('d/m/Y', (int)strtotime($aFares['checked']))])) . '</p>';
     }
     if ($sSource !== null) {
         $sHtml .= '<a class="bide-fares-link" href="' . htmlspecialchars($sSource) . '" target="_blank" rel="noopener" data-i18n="bide.fares.official">' . htmlspecialchars(\Core\Lang::t('bide.fares.official', 'es')) . '</a>';

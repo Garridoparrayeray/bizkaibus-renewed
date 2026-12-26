@@ -25,7 +25,7 @@ class Cache
     // esperan a la que la está pidiendo. Así, con mucha gente, el operador recibe una petición y no decenas a la vez.
     public static function remember(string $sKey, int $iTtlSeconds, callable $Producer, int $iEmptyTtlSeconds = 0): mixed
     {
-        $sFile = sys_get_temp_dir() . '/bizkaibusplus_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $sKey) . '.json';
+        $sFile = self::file($sKey);
         $aCached = self::fresh($sFile, $iTtlSeconds, $iEmptyTtlSeconds);
         if ($aCached !== null) {
             return $aCached;
@@ -55,6 +55,17 @@ class Cache
                 fclose($Lock);
             }
         }
+    }
+
+    // Lo último guardado con esa clave, aunque haya caducado; null si no hay nada.
+    public static function last(string $sKey): mixed
+    {
+        return self::read(self::file($sKey));
+    }
+
+    private static function file(string $sKey): string
+    {
+        return sys_get_temp_dir() . '/bizkaibusplus_' . preg_replace('/[^a-zA-Z0-9_]/', '_', $sKey) . '.json';
     }
 
     // A un temporal y luego en su sitio: quien lee a la vez ve el archivo de antes o el nuevo, nunca uno a medias.

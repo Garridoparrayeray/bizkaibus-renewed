@@ -116,7 +116,11 @@ function main(array $aArgv): void
     echo '  ' . count($aTrips) . " trips\n";
     // Irunbus escribe «San Juan-artia» o «Fermín Calbetón-guilló»: con gtfs.capital_after_hyphen, «San Juan-Artia».
     if (!empty($aGtfs['capital_after_hyphen'])) {
-        [$aRoutes, $aStops, $aTrips] = Gtfs::withCapitalAfterHyphen($aRoutes, $aStops, $aTrips);
+        $aOnlyNames = [];
+        if (is_array($aGtfs['capital_after_hyphen'])) {
+            $aOnlyNames = $aGtfs['capital_after_hyphen'];
+        }
+        [$aRoutes, $aStops, $aTrips] = Gtfs::withCapitalAfterHyphen($aRoutes, $aStops, $aTrips, $aOnlyNames);
     }
 
     $aFeedInfo = Gtfs::loadFeedInfo($Zip);
@@ -294,6 +298,8 @@ function main(array $aArgv): void
         fwrite(STDERR, "ERROR: no se ha podido poner la base nueva en $sOutput. Build abortado.\n");
         exit(1);
     }
+    // Lo bajado hoy ha servido para construir la base: ya puede ser la copia guardada de mañana.
+    Download::confirmCopies();
     echo "\nDatabase written to: $sOutput\n";
     printf("File size: %.1f MB\n", filesize($sOutput) / 1024 / 1024);
 }

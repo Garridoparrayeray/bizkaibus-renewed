@@ -64,7 +64,7 @@ class Push
     }
 
     // Altas por cliente y hora: sin esto, un solo cliente llenaba los cupos globales (5.000 avisos de llegada, 20.000
-    // suscriptores) y nadie más podía darse de alta. El cliente es su IP (la que pone Vercel, que no se puede falsear),
+    // suscriptores) y nadie más podía darse de alta. El cliente es su conexión (Request::clientNetwork),
     // guardada solo como resumen. Sin almacén no se cuenta: tampoco hay avisos.
     public const MAX_ARRIVALS_PER_HOUR = 120;
     public const MAX_SAVES_PER_HOUR = 300;
@@ -73,7 +73,7 @@ class Push
 
     public static function allowClient(string $sAction, int $iMax): bool
     {
-        $sKey = self::RATE_PREFIX . $sAction . ':' . substr(hash('sha256', \Core\Request::clientAddress()), 0, 32);
+        $sKey = self::RATE_PREFIX . $sAction . ':' . substr(hash('sha256', \Core\Request::clientNetwork()), 0, 32);
         $aResult = Store::pipeline([['SET', $sKey, '0', 'EX', self::RATE_WINDOW_SECONDS, 'NX'], ['INCR', $sKey]]);
         if ($aResult === null) {
             return true;

@@ -57,6 +57,7 @@ for RED in $REDES; do
       mv "$RUNNER_TEMP/$DB.sqlite" "bideplus/data/$DB.sqlite"
     elif [ ! -s "bideplus/data/$DB.sqlite" ] && ! php bideplus/scripts/fetch-databases.php --red="$RED"; then
       echo "Sin base de $RED: no se recalibra" | tee -a "$RESUMEN"
+      echo "$RED: sin base" >> "$FALLOS"
       continue
     fi
     # El secreto puede llevar un salto de línea al final, y gh lo rechaza en la cabecera Authorization: fuera.
@@ -83,8 +84,19 @@ for RED in $REDES; do
     echo "Sin release de muestras todavía: no se recalibra" | tee -a "$RESUMEN"
     continue
   fi
-  descargar_acumulado pace-samples.jsonl "$DATOS"
-  if ! descargar_acumulado segment-samples.jsonl "$DATOS" && [ "$RED" = bus ]; then
+  # 2: la release aún no lo tiene. 1: lo tiene pero no baja, y sin él no se recalibra: con la semilla antigua o a medias
+  # saldrían tiempos peores que los de ayer, y en verde.
+  RITMO=0
+  descargar_acumulado pace-samples.jsonl "$DATOS" || RITMO=$?
+  TRAMOS=0
+  descargar_acumulado segment-samples.jsonl "$DATOS" || TRAMOS=$?
+  if [ "$RITMO" = 1 ] || [ "$TRAMOS" = 1 ]; then
+    echo "::warning::No se han podido bajar las muestras de $RED: no se recalibra"
+    echo "No se han podido bajar las muestras: no se recalibra (siguen los tiempos de ayer)" | tee -a "$RESUMEN"
+    echo "$RED: no se han podido bajar sus muestras" >> "$FALLOS"
+    continue
+  fi
+  if [ "$TRAMOS" = 2 ] && [ "$RED" = bus ]; then
     gunzip -c bideplus/engine/bizkaibus/data/segment-samples-seed.jsonl.gz > "$DATOS/segment-samples.jsonl"
   fi
   descargar_acumulado eta-eval.jsonl "$DATOS" || echo "Todavia no hay medidas de precision"
@@ -101,6 +113,7 @@ for RED in $REDES; do
   elif [ ! -s "bideplus/data/$DB.sqlite" ]; then
     if ! php bideplus/scripts/fetch-databases.php --red="$RED"; then
       echo "Sin base de $RED: no se recalibra" | tee -a "$RESUMEN"
+      echo "$RED: sin base" >> "$FALLOS"
       continue
     fi
   fi

@@ -231,7 +231,7 @@ try {
                 }
                 $aSentences[] = $sLines;
             }
-            if (!empty($aNetwork['live'])) {
+            if (\Core\Networks::hasOwnLive($aNetwork)) {
                 $aSentences[] = Lang::t('seo.live', $sLang);
             }
             $sDescription = Seo::description($aSentences, [Lang::t('seo.stopMore', $sLang), Lang::t('seo.stopMoreShort', $sLang), Lang::t('seo.moreGeneric', $sLang), Lang::t('seo.moreTiny', $sLang)]);
