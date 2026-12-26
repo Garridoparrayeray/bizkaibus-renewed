@@ -308,7 +308,7 @@ if ($aContent['type'] === 'line') {
             </div>
         </div>
 
-<?= bideViews(false) ?>
+<?= bideWithoutTexts(bideViews(false)) ?>
 
         <p class="attribution"><span data-i18n="net.<?= $sNetworkSlug ?>.attribution"><?= htmlspecialchars($aNetwork['attribution']) ?></span><span id="schedule-published"></span></p>
         <p id="disclaimer" class="disclaimer" data-i18n="net.<?= htmlspecialchars($sNetworkSlug) ?>.disclaimer"><?= htmlspecialchars(Networks::text($aNetwork, 'disclaimer')) ?></p>
@@ -322,13 +322,11 @@ if ($aContent['type'] === 'line') {
             <p data-i18n="bide.footer.text">Horarios y tiempo real del transporte público de Euskal Herria. Proyecto independiente y no oficial, sin relación con los operadores ni con las administraciones que publican los datos.</p>
         </div>
         <?= bideAppsLinks() ?>
-        <?= bideFooterAuthor('<button id="legal-open" class="legal-open" type="button" data-i18n="app.legalNotice">Aviso legal y privacidad</button>') ?>
+        <?= bideFooterAuthor('<button id="legal-open" class="legal-open" type="button" data-bide-legal data-i18n="app.legalNotice">Aviso legal y privacidad</button>') ?>
     </footer>
     <?= bidePlusaFooter('web') ?>
 
 <?= bideTabbar() ?>
-
-<?= bideDeferred() ?>
 
     <dialog id="schedule-modal" class="schedule-modal">
         <button id="schedule-modal-close" class="btn-icon schedule-modal-close" type="button" aria-label="Cerrar" data-i18n-attr="aria-label:app.close">

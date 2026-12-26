@@ -185,6 +185,10 @@ if not isinstance(version.get('version'), int) or not version.get('notes') or no
     fails.append(f'/api/app/version: sin versión o sin novedades {version}')
 if (get(f"/api/app/version?desde={version.get('version', 0)}") or {}).get('notes') != []:
     fails.append('/api/app/version: con la versión al día no debería haber novedades pendientes')
+# Info y el aviso legal, que las páginas de línea, parada y red piden al abrirlos.
+info = (get('/api/app/info') or {}).get('html', '')
+if 'data-bide-view="info"' not in info or 'id="legal-panel"' not in info:
+    fails.append(f'/api/app/info: sin Info o sin el aviso legal ({len(info)} caracteres)')
 # Aviso general: sin aviso publicado (o sin salida a GitHub) responde {"notice": null}; si hay, trae lo que usa el cartel.
 notice = get('/api/notice') or {}
 if 'notice' not in notice:

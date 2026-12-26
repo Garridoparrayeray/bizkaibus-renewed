@@ -212,8 +212,8 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
             await ev("document.getElementById('schedule-modal-close').click()");
         }
         await ev("document.getElementById('legal-open').click()");
-        await sleep(300);
-        check(`${tag} aviso legal abre`, (await ev("document.getElementById('legal-panel').open")) === true);
+        // Se pide la primera vez que se abre (js/deferred.js).
+        check(`${tag} aviso legal abre`, await until("!!document.getElementById('legal-panel') && document.getElementById('legal-panel').open"));
         await ev("document.getElementById('legal-close').click()");
         await ev("document.getElementById('home-link').click()");
         await sleep(400);
