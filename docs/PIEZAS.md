@@ -216,6 +216,7 @@ mucho `LIVE` (10 s) aunque la ruta tenga más (`Cache::$iEmptyFailures`).
 | POST | `/push/updates` | `PushController::saveUpdates` | guarda la suscripción a novedades | — |
 | POST | `/push/updates/remove` | `PushController::removeUpdates` | la quita | — |
 | GET | `/app/version` (`desde`, `lang`) | `AppController::version` | `{version, notes}` | 600 |
+| GET | `/app/info` | `AppController::info` | `{html}`: Info y el aviso legal, para las páginas de línea, parada y red | 600 |
 | GET | `/notice` | `AppController::notice` | el aviso general vigente | 60 |
 
 Respuestas del router (`Core\Router`): `{param}` casa con `[^/]+`; una ruta que existe con otro método da `405`
@@ -682,7 +683,7 @@ El motor está en el repositorio privado `bideplus-engine`. Aquí solo los punto
 | `app/` | la app de una red: `main.js` (arranque), `core.js`, `search.js`, `stop.js`, `timetable.js`, `vehicle-modal.js`, `favorites.js`, `alerts.js`, `stop-alerts.js`, `reduced.js`, `schedule-modal.js`, `schedule-periods.js`, `line-map.js`, `navigation.js`, `side-menu.js`, `share.js`, `ui.js`, `arrival-alerts.js` |
 | `route/` | el planificador del inicio: `main.js`, `card.js`, `options.js`, `trip.js`, `trip-map.js`, `basemap.js` (el fondo de los mapas: también el de `/mapa` y el de cada línea), `filters.js`, `live.js`, `share.js`, `common.js`, `fares.js` (el billete sencillo de cada tramo y el total) |
 | `menu.js`, `menu-view.js`, `menu-favorites.js` | el inicio |
-| `bide.js`, `bide-mode.js`, `bide-info.js`, `deferred.js`, `settings.js` | vistas comunes, Info, Ajustes, aviso legal diferido |
+| `bide.js`, `bide-mode.js`, `bide-info.js`, `deferred.js`, `settings.js` | vistas comunes, Info, Ajustes; Info y el aviso legal, que las páginas de línea, parada y red piden al abrirlos |
 | `estado.js`, `network-map.js`, `screen.js` | `/estado`, `/mapa`, `/pantalla` |
 | `push.js`, `incident-alerts.js`, `app-update.js`, `notice.js`, `notification-open.js`, `alerts-store.js`, `arrival-alerts-store.js` | notificaciones y avisos |
 | `offline.js` | horarios sin conexión |

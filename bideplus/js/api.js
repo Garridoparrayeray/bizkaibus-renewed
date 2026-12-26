@@ -67,6 +67,7 @@ const Api = (() => {
             saveUpdateAlerts: (subscription, lang) => post('/push/updates', { subscription, lang }),
             removeUpdateAlerts: (endpoint) => post('/push/updates/remove', { endpoint }),
             appVersion: (since, lang) => get(`/app/version?desde=${since}&lang=${lang}`),
+            appInfo: () => get('/app/info'),
             lines: () => get('/lines'),
             line: (id) => get(`/lines/${id}`),
             lineScheduleText: (id) => get(`/lines/${id}/schedule-text`),

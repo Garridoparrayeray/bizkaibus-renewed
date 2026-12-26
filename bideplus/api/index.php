@@ -86,6 +86,7 @@ $Router->post('/push/updates/remove', [$Push, 'removeUpdates']);
 // La versión solo cambia al desplegar, y cada despliegue vacía la caché de Vercel: el aviso sigue llegando al momento.
 $App = new AppController();
 $Router->get('/app/version', [$App, 'version'], CacheSeconds::VERSION);
+$Router->get('/app/info', [$App, 'info'], CacheSeconds::VERSION);
 // El aviso general se renueva al minuto: lo que se publica en GitHub llega en uno o dos.
 $Router->get('/notice', [$App, 'notice'], CacheSeconds::MINUTE);
 

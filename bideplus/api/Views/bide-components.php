@@ -689,15 +689,22 @@ function bidePlusaFooter(string $sPlacement): string
 }
 
 /*
- * En las páginas de línea, parada y red, Info y el aviso legal van en un <template>: es el mismo texto en miles de
- * páginas y así no cuenta como su contenido. js/deferred.js los mete en la página la primera vez que se abren. La
- * portada de Bide+ (menu.php) los lleva a la vista, una sola vez.
+ * Info y el aviso legal para las páginas de línea, parada y red. Es el mismo texto en miles de páginas (más de la mitad
+ * de cada una) y hay buscadores que lo toman por suyo, así que no va en ellas: js/deferred.js lo pide a /api/app/info
+ * la primera vez que se abren. La portada de Bide+ (menu.php) sí los lleva.
  */
 function bideDeferred(): string
 {
     ob_start();
     require __DIR__ . '/legal.php';
-    return '<template id="bide-deferred">' . bideInfoView() . ob_get_clean() . '</template>';
+    return bideInfoView() . ob_get_clean();
+}
+
+// Un trozo oculto de la página sin sus textos traducibles, por lo mismo que bideDeferred(): los pone js/i18n.js al
+// cargar, en el idioma de la persona (Lang::translateHtml no rellena los que salen vacíos).
+function bideWithoutTexts(string $sHtml): string
+{
+    return preg_replace('/(<[a-zA-Z][^<>]*\sdata-i18n="[^"]+"[^<>]*>)[^<]*/', '$1', $sHtml);
 }
 
 function bideInstallBanner(): string
