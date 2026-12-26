@@ -400,7 +400,8 @@
 
     // ===== Tarifas de cada red =====
 
-    // Sus precios (<data class="bide-price">, bideFares() en bide-components.php), en el formato del idioma.
+    // Sus precios (<data class="bide-price">, bideFares() en bide-components.php) y el día en que se comprobaron, en el
+    // formato del idioma.
     function formatPrices() {
         if (!window.I18n) {
             return;
@@ -408,6 +409,10 @@
         const format = new Intl.NumberFormat(I18n.getLang(), { style: 'currency', currency: 'EUR' });
         document.querySelectorAll('data.bide-price').forEach((node) => {
             node.textContent = format.format(Number(node.value));
+        });
+        const day = new Intl.DateTimeFormat(I18n.getLang(), { day: 'numeric', month: 'long', year: 'numeric' });
+        document.querySelectorAll('[data-fares-checked]').forEach((node) => {
+            node.textContent = I18n.t('bide.fares.checked', { date: day.format(new Date(node.dataset.faresChecked + 'T12:00:00')) });
         });
     }
 

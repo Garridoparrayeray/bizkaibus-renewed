@@ -21,7 +21,8 @@ return [
         'palette' => [
             'bg' => '#eef4f4',
             'border' => '#d3e0e1',
-            'primary' => '#268991',
+            // Más oscuro que el de la marca: con él, los textos pequeños no llegaban al 4,5:1 sobre el fondo.
+            'primary' => '#217980',
             'primary-light' => '#8cc7cc',
             'primary-dark' => '#14555b',
             'primary-tint' => '#e8f5f6',

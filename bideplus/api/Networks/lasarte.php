@@ -138,6 +138,8 @@ return [
     ],
 
     'gtfs' => [
+        // Solo el nombre del pueblo («Lasarte-oria»): «Sasoeta-ko» está bien escrito.
+        'capital_after_hyphen' => ['Lasarte-Oria'],
         'holidays' => [
             'calendar' => 'euskadi',
             'territory' => 'Gipuzkoa',

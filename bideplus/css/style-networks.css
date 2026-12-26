@@ -158,7 +158,7 @@
     --primary-light: #B98BD1;
 }
 .splash--txiktxak {
-    --primary: #268991;
+    --primary: #217980;
     --primary-light: #8cc7cc;
 }
 .splash--sncf {
@@ -174,7 +174,7 @@
     --primary-light: #ea8e99;
 }
 .splash--kbus {
-    --primary: #189743;
+    --primary: #147D38;
     --primary-light: #97d0aa;
 }
 .splash--erandio {
@@ -186,11 +186,11 @@
     --primary-light: #8cc0c3;
 }
 .splash--irunbus {
-    --primary: #FF4537;
+    --primary: #C9372B;
     --primary-light: #ffaba5;
 }
 .splash--errenteria {
-    --primary: #048942;
+    --primary: #047E3D;
     --primary-light: #9ae1ea;
 }
 .splash--oiartzun {
@@ -465,7 +465,7 @@ html.is-renfe-ld {
 html.is-txiktxak {
     --bg: #eef4f4;
     --border: #d3e0e1;
-    --primary: #268991;
+    --primary: #217980;
     --primary-light: #8cc7cc;
     --primary-dark: #14555b;
     --primary-tint: #e8f5f6;
@@ -509,7 +509,7 @@ html.is-navarra {
 html.is-kbus {
     --bg: #eef2f0;
     --border: #d4dcd7;
-    --primary: #189743;
+    --primary: #147D38;
     --primary-light: #97d0aa;
     --primary-dark: #0f5e2a;
     --primary-tint: #edf7f0;
@@ -542,7 +542,7 @@ html.is-lejoan {
 html.is-irunbus {
     --bg: #f5f0ef;
     --border: #e2d7d6;
-    --primary: #FF4537;
+    --primary: #C9372B;
     --primary-light: #ffaba5;
     --primary-dark: #9e2b22;
     --primary-tint: #fff0ef;
@@ -553,7 +553,7 @@ html.is-irunbus {
 html.is-errenteria {
     --bg: #eef2f0;
     --border: #d3dbd7;
-    --primary: #048942;
+    --primary: #047E3D;
     --primary-light: #9ae1ea;
     --primary-dark: #025529;
     --primary-tint: #ebf6f0;

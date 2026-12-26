@@ -288,9 +288,12 @@ $Expect('nombre de línea: mayúscula tras «letra + -», sin tocar las palabras
 $Expect('con gtfs.capital_after_hyphen: en los nombres de línea y de parada y en los rótulos, sin tocar lo demás',
     $aCapRoutes['3'] === ['code' => 'L3', 'name' => 'San Juan-Artia'] && $aCapStops['1592'] === ['name' => 'Fermín Calbetón-Guilló', 'lat' => 43.3]
     && $aCapTrips['t1']['headsign'] === 'Irun-Txingudi Merkatalgunea' && $aCapTrips['t2']['headsign'] === '');
+$Expect('mayúscula tras el guion solo en unos nombres: «Lasarte-Oria - Goiegi», y «Sasoeta-ko» se queda', Gtfs::capitalAfterHyphen('Lasarte-oria - Goiegi', ['Lasarte-Oria']) === 'Lasarte-Oria - Goiegi'
+    && Gtfs::capitalAfterHyphen('Sasoeta-ko geltokia', ['Lasarte-Oria']) === 'Sasoeta-ko geltokia');
 $CapitalAfterHyphen = fn(string $sNetwork) => !empty(Core\Networks::get($sNetwork)['gtfs']['capital_after_hyphen']);
-$Expect('mayúscula tras el guion en Irunbus, y no donde está bien escrito: «Cambo-les-Bains» (SNCF, Txik Txak), «Sasoeta-ko» (Lasarte)',
-    $CapitalAfterHyphen('irunbus') && !$CapitalAfterHyphen('sncf') && !$CapitalAfterHyphen('txiktxak') && !$CapitalAfterHyphen('lasarte'));
+$Expect('mayúscula tras el guion en Irunbus, y no donde está bien escrito: «Cambo-les-Bains» (SNCF, Txik Txak), «Sasoeta-ko» (Lasarte, solo el nombre del pueblo)',
+    $CapitalAfterHyphen('irunbus') && $CapitalAfterHyphen('errenteria') && !$CapitalAfterHyphen('sncf') && !$CapitalAfterHyphen('txiktxak')
+    && Core\Networks::get('lasarte')['gtfs']['capital_after_hyphen'] === ['Lasarte-Oria']);
 
 $sBilbobusPattern = '/\(([^)]+)\)\s*$/';
 $Expect('rótulo con patrón: el destino es su primer grupo', Gtfs::headsignByPattern($sBilbobusPattern, 'PT-Semana / (PLAZA BIRIBILA)') === 'PLAZA BIRIBILA');
@@ -1197,7 +1200,9 @@ $sHtmlSource = Download::$sLastSource;
 putenv('BIDE_GTFS_NUEVOS=' . $sServeDir . '/nuevos');
 putenv('BIDE_GTFS_GUARDADOS=' . $sServeDir . '/guardados');
 Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/bueno', null, 'prueba');
-$bKept = is_file($sServeDir . '/nuevos/prueba.zip') && hash_file('sha256', $sServeDir . '/nuevos/prueba.zip') === hash_file('sha256', $sGoodZip);
+$bWaits = !is_file($sServeDir . '/nuevos/prueba.zip');
+Download::confirmCopies();
+$bKept = $bWaits && is_file($sServeDir . '/nuevos/prueba.zip') && hash_file('sha256', $sServeDir . '/nuevos/prueba.zip') === hash_file('sha256', $sGoodZip);
 copy($sGoodZip, $sServeDir . '/guardados/prueba.zip');
 $sFromSaved = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/no-existe', 'http://127.0.0.1:' . $iServePort . '/html', 'prueba');
 $sSavedSource = Download::$sLastSource;
@@ -1207,11 +1212,31 @@ $sPrimaryTsv = (string)@file_get_contents($sServeDir . '/nuevos/principales.tsv'
 // Del NAP: si falla su API, su enlace directo (el mismo fichero).
 $sFromNapLink = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/api/Fichero/download/5');
 $sNapLinkSource = Download::$sLastSource;
+// Si con lo de hoy no sale la base, el despliegue la pide solo con la copia guardada: no se baja nada.
+putenv('BIDE_SOLO_GUARDADOS=1');
+$sOnlySaved = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/bueno', null, 'prueba');
+$sOnlySavedSource = Download::$sLastSource;
+putenv('BIDE_SOLO_GUARDADOS');
 putenv('BIDE_GTFS_NUEVOS');
 putenv('BIDE_GTFS_GUARDADOS');
+// Un servidor que ya ha agotado sus intentos con otra red tiene uno solo, hasta que vuelve a responder.
+$sDownFile = $sServeDir . '/caidos';
+putenv('BIDE_SERVIDORES_CAIDOS=' . $sDownFile);
+@unlink($sServeDir . '/hits');
+Download::fetchWithRetries('http://127.0.0.1:' . $iServePort . '/no-existe');
+$sDownNoted = trim((string)@file_get_contents($sDownFile));
+[$bOneTry] = Download::fetchWithRetries('http://127.0.0.1:' . $iServePort . '/flaky');
+$iHitsWhenDown = (int)file_get_contents($sServeDir . '/hits');
+Download::fetchWithRetries('http://127.0.0.1:' . $iServePort . '/bueno');
+$sDownAfter = trim((string)file_get_contents($sDownFile));
+putenv('BIDE_SERVIDORES_CAIDOS');
+file_put_contents($sServeDir . '/hits', '3');
 ob_end_clean();
 putenv('BIDE_DOWNLOAD_WAIT');
 proc_terminate($Server);
+$Expect('copia guardada: con BIDE_SOLO_GUARDADOS se usa ella, sin bajar nada', $sOnlySavedSource === 'saved' && hash_file('sha256', $sOnlySaved) === hash_file('sha256', $sGoodZip));
+$Expect('servidor caído: apuntado tras agotar los intentos, luego uno solo por fichero, y fuera de la lista en cuanto responde',
+    $sDownNoted === '127.0.0.1' && !$bOneTry && $iHitsWhenDown === 1 && $sDownAfter === '', json_encode([$sDownNoted, $bOneTry, $iHitsWhenDown, $sDownAfter]));
 $Expect('descarga: dos 500 seguidos y al tercer intento baja el GTFS de la fuente principal', is_file($sFlaky) && (int)file_get_contents($sServeDir . '/hits') === 3);
 $Expect('descarga: una página de error con 200 no cuenta como GTFS y se usa la de respaldo', is_file($sFromHtml) && $sHtmlSource === 'fallback');
 $Expect('descarga: lo que no es un zip falla con su motivo', $bHtmlOk === false && str_contains($sHtmlWhy, 'no es un zip'));

@@ -53,7 +53,8 @@ class FeedTrust
     public function hasRealData(string $sServiceJourneyId, array $aLive): bool
     {
         $aStops = $this->Stops->of($sServiceJourneyId);
-        if (empty($aStops) || (int)$aStops[0]['departure_seconds'] <= $this->iNowSeconds) {
+        // En las horas del horario del viaje: pasada la medianoche, las de uno de ayer pasan de las 24:00 (shift).
+        if (empty($aStops) || (int)$aStops[0]['departure_seconds'] <= $this->iNowSeconds + ($aLive['shift'] ?? 0)) {
             return true;
         }
         if (empty($aLive['times'])) {

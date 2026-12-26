@@ -15,7 +15,7 @@ class VisitsController
     public function record(Request $Req, array $aParams): void
     {
         $bDoNotTrack = $Req->header('DNT') === '1' || $Req->header('Sec-GPC') === '1';
-        Visits::record(Request::clientAddress(), (string)($Req->header('User-Agent') ?? ''), $bDoNotTrack, time());
+        Visits::record(Request::clientNetwork(), (string)($Req->header('User-Agent') ?? ''), $bDoNotTrack, time());
         http_response_code(204);
         header('Cache-Control: no-store');
     }
