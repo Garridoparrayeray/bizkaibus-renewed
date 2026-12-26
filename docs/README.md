@@ -23,10 +23,13 @@ El esquema con dibujos: el documento «Arquitectura de BidePlus» (un artefacto 
 
 ## Los ficheros
 
+**Empieza por [DIA-A-DIA.md](DIA-A-DIA.md)**: qué va solo, qué hay que mirar, cómo cambiar algo, las fechas que vienen
+y lo que queda pendiente.
+
 | Fichero | Qué responde | Léelo cuando… |
 |---|---|---|
 | [PIEZAS.md](PIEZAS.md) | Qué es cada parte de la app: rutas, API, clases, fichas de red, directo, `/api/status` campo a campo, notificaciones, planificador, cliente, cabeceras | quieras entender o tocar la app |
-| [DATOS.md](DATOS.md) | De dónde sale cada dato: las 16 redes y sus fuentes, cómo se construyen las bases, las releases, la reconstrucción de la noche, festivos, añadir o retirar una red, el directo grabado | falle un horario o quieras cambiar una red |
+| [DATOS.md](DATOS.md) | De dónde sale cada dato: las 32 redes y sus fuentes, cómo se construyen las bases, las releases, la reconstrucción de la noche, festivos, añadir o retirar una red, el directo grabado | falle un horario o quieras cambiar una red |
 | [FLUJOS.md](FLUJOS.md) | Ramas, PRs y los flujos de GitHub Actions uno a uno; el despliegue a producción; volver atrás; avisos a los usuarios | vayas a publicar algo o un flujo salga en rojo |
 | [CUENTAS.md](CUENTAS.md) | Cada cuenta y servicio, dónde vive cada secreto, cómo cambiar cada clave, DNS, Cloudflare, costes, aviso legal | haya que cambiar una clave o se pierda un acceso |
 | [CASA.md](CASA.md) | El servidor de casa a fondo: cada guion de `bin/`, systemd, nginx, Redis, actualizar, reiniciar, copias, la fase 2, problemas frecuentes | trabajes en `serverplusa` |
