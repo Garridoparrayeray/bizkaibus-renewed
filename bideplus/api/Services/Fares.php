@@ -11,7 +11,7 @@ class Fares
     public const LABELS = ['night', 'airport'];
     public const MAX_ZONES = 5;
     // Lo que va a js/networks.js: sin la fuente, la fecha ni la nota, que solo son para quien mantiene la ficha.
-    private const BROWSER_KEYS = ['kind', 'gtfs', 'price', 'lines', 'transfer_minutes', 'cards'];
+    private const BROWSER_KEYS = ['kind', 'gtfs', 'price', 'lines', 'transfer_minutes', 'through_ticket', 'cards'];
     private const PRICE_PATTERN = '/^\d+\.\d\d$/';
     private const DATE_PATTERN = '/^\d{4}-\d\d-\d\d$/';
 

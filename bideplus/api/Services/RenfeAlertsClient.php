@@ -137,11 +137,13 @@ class RenfeAlertsClient
         ];
     }
 
+    // Una respuesta que no es el feed (una página de error) no es «sin incidencias»: lanza, como las de SIRI y Metro, y
+    // sigue la última copia buena.
     public static function parse(string $sJson, array $aStops, int|null $iMaxAgeSeconds = null): array
     {
         $aFeed = json_decode($sJson, true);
-        if (!isset($aFeed['entity']) || !\is_array($aFeed['entity'])) {
-            return [];
+        if (!\is_array($aFeed) || (!isset($aFeed['entity']) && !isset($aFeed['header'])) || !\is_array($aFeed['entity'] ?? [])) {
+            throw new \RuntimeException('Incidencias de Renfe ilegibles');
         }
         if ($iMaxAgeSeconds !== null && time() - (int)($aFeed['header']['timestamp'] ?? 0) > $iMaxAgeSeconds) {
             return [];
@@ -153,7 +155,7 @@ class RenfeAlertsClient
         }
 
         $aAlerts = [];
-        foreach ($aFeed['entity'] as $aEntity) {
+        foreach ($aFeed['entity'] ?? [] as $aEntity) {
             if (!isset($aEntity['alert'])) {
                 continue;
             }

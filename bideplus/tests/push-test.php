@@ -263,7 +263,10 @@ try {
     $Expect('red retirada: su aviso se olvida', !in_array($sGoneId, $Pending(), true) && Store::pipeline([['GET', 'bide:arrival:' . $sGoneId]])[0] === null);
 
     $Expect('crear: vale un viaje con «~» en su clave, como los de Tuvisa', PushController::validId('5-L5ESP5_007~LAB-48300'));
-    $Expect('crear: no vale una clave con espacios, barras o comillas', !PushController::validId('5 L5') && !PushController::validId('5/L5') && !PushController::validId('5"L5'));
+    $Expect('crear: valen los ids de Etxebarri, Bermeo y Txik Txak, con espacios, tildes, paréntesis y «|»', PushController::validId('Av. San Antonio (Sentido metro)')
+        && PushController::validId('Mendiluze kalea · Iñaki Deuna') && PushController::validId('41-62|25920969_T1|7_40_00-27600') && PushController::validId('extra-8@7-1798311976'));
+    $Expect('crear: no vale una clave vacía, con comillas, etiquetas o caracteres de control', !PushController::validId('') && !PushController::validId('5"L5')
+        && !PushController::validId('<b>5</b>') && !PushController::validId("5\nL5") && !PushController::validId("5\0") && !PushController::validId("\xff\xfe"));
 
     $aMessage = ArrivalAlerts::message(['id' => 'x', 'network' => 'metro', 'stopId' => '7', 'stopName' => 'Abando', 'tripKey' => 'MB-1-2', 'lineCode' => 'MB', 'headsign' => 'Basauri', 'lang' => 'eu'], 3);
     $Expect('mensaje: en euskera y con la red en el enlace', $aMessage['title'] === 'MB: 3 min barru' && str_starts_with($aMessage['url'], '/stops/7?red=metro&viaje=MB-1-2&aviso=x-') && $aMessage['body'] === '→ Basauri · Abando', json_encode($aMessage, JSON_UNESCAPED_UNICODE));

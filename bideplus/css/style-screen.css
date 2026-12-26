@@ -99,6 +99,10 @@
                 color: var(--screen-muted);
                 text-decoration: line-through;
             }
+            .screen-row.is-overdue > .screen-dest,
+            .screen-row.is-overdue > .screen-time {
+                color: var(--screen-muted);
+            }
             .screen-line {
                 min-width: 3.2em;
                 padding: .25em .5em;

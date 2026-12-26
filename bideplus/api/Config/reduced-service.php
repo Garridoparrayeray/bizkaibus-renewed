@@ -31,6 +31,8 @@ return [
     ],
     // Una de estas justo antes (dos palabras como mucho) anula la exclusión: «no desconvocan», «ez dute desdeitu».
     'negations' => ['no', 'ez', 'ne', 'pas'],
+    // Con una de estas entre medias la negación puede ir más atrás (tres palabras): «no circularán con normalidad».
+    'negation_links' => ['con'],
     // Los meses como salen en los avisos: en euskera, la raíz («azaroaren 17an»).
     'months' => [
         'es' => ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
@@ -42,6 +44,8 @@ return [
     'month_suffixes' => ['eu' => ['a', 'ak', 'aren', 'ren', 'ean', 'eko', 'ko']],
     'days_after_month' => ['eu'],
     'month_links' => ['de'],
+    // Lo que va entre «hasta» o «al» y su día sin romper el rango: «hasta el 19 de noviembre», «al día 19».
+    'day_articles' => ['el', 'del', 'dia', 'le', 'du'],
     // Lo que une dos días en un aviso: un rango («del 17 al 19», «17tik 19ra») o días sueltos («17, 18 y 19»).
     'range_words' => ['al', 'a', 'au', 'hasta', '-'],
     'range_suffixes' => ['tik', 'etik'],

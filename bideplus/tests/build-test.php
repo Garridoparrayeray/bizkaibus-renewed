@@ -777,7 +777,13 @@ $Silent = $Target();
 $iApplied = Calendars::applyHolidays($Silent, ['2026-12-08'], '2027-02-08', false);
 $Expect('festivo: sin calendar_dates, ese martes va con el de domingo y lo diario sigue', $iApplied === 1
     && Calendars::journeysOn($Silent, new DateTime('2026-12-08')) === 5 && Calendars::journeysOn($Silent, new DateTime('2026-12-01')) === 11);
-$Expect('festivo: si el operador publica calendar_dates, dentro de su periodo manda él', Calendars::applyHolidays($Target(), ['2026-12-08'], '2026-12-23', true) === 0);
+$Publishes = fn() => $CalendarDb(':memory:', ['lv' => [31, 10], 'd' => [64, 4], 'todos' => [127, 1]], [['lv', '2026-10-12', 0]]);
+$Expect('festivo: si el operador publica calendar_dates, dentro de su periodo manda él', Calendars::applyHolidays($Publishes(), ['2026-12-08'], '2026-12-23', true) === 0);
+// Artxanda: su periodo llega a mayo de 2027, pero solo lista los festivos de 2026.
+$NextYear = $Publishes();
+$Expect('festivo: de un año del que no trae ninguna fecha no dice nada, y se coge el de la zona', Calendars::applyHolidays($NextYear, ['2026-12-08', '2027-01-01', '2027-01-06'], '2027-05-31', true) === 2
+    && Calendars::journeysOn($NextYear, new DateTime('2027-01-01')) === 5 && Calendars::journeysOn($NextYear, new DateTime('2027-01-06')) === 5
+    && Calendars::journeysOn($NextYear, new DateTime('2027-01-08')) === 11 && Calendars::journeysOn($NextYear, new DateTime('2026-12-08')) === 11);
 $Expect('festivo: pasado su periodo, se coge el de la zona', Calendars::applyHolidays($Target(), ['2026-12-08'], '2026-12-01', true) === 1);
 // Álavabus: dentro de su periodo, el GTFS solo añade el domingo el martes festivo y no quita el laborable.
 $Ambiguous = fn() => $CalendarDb(':memory:', ['lv' => [31, 10], 'd' => [64, 4], 'todos' => [127, 1], 'lv-especial' => [31, 2]], [['d', '2026-12-08', 1], ['lv-especial', '2026-12-08', 1]]);
