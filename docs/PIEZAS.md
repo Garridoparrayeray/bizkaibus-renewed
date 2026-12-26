@@ -27,8 +27,9 @@ cinco: las bases, que se reconstruyen cada noche; el directo, que se pide a los 
 externo que llama cada minuto a `/api/live/record`; un almacén Redis (en casa, y Upstash para Vercel) para el registro del directo
 y las notificaciones; y el motor privado `bideplus-engine` (cálculo de llegadas de tres redes de autobús y planificador).
 
-Las 16 redes activas salen de `bideplus/api/Networks/*.php`, ordenadas por su clave `order`. La red por defecto es
-`bus` (`default_network` en `bideplus/api/Config/site.php`).
+Las 32 redes activas salen de `bideplus/api/Networks/*.php`, ordenadas por su clave `order`. La red por defecto es
+`bus` (`default_network` en `bideplus/api/Config/site.php`). La tabla lleva las 16 primeras; las demás son Navarra bus y
+las 15 redes locales (`Networks::isLocal`), todas de autobús menos el funicular de Artxanda.
 
 | `slug` | App | Tipo (`kind`) | Directo (`live`) | Motor (`engine`) | Base (`data/<db>.sqlite`) |
 |---|---|---|---|---|---|
@@ -49,7 +50,7 @@ Las 16 redes activas salen de `bideplus/api/Networks/*.php`, ordenadas por su cl
 | `sncf` | SNCF+ | train | `trip-updates` | — | `sncf` |
 | `villavesas` | Villavesas+ | bus | — (sus URL de GTFS-Realtime están a `null`) | — | `villavesas` |
 
-`bideplus/api/Networks/pending/` (Navarra, el Puente Bizkaia y Sopelbus) no se carga: esas fichas esperan un GTFS
+`bideplus/api/Networks/pending/` (el Puente Bizkaia y Sopelbus) no se carga: esas fichas esperan un GTFS
 vigente. Villavesas está fuera del planificador (`--except=villavesas`, la línea `REDES_RESERVADAS` de
 `.github/workflows/rebuild-schedule.yml`).
 

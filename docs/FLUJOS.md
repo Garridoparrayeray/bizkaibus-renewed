@@ -1011,7 +1011,7 @@ git revert <commit malo>
 | Quién la manda | el cron externo de cada minuto: `/api/live/record` llama a `UpdateAlerts::process()` | el cartel lo pinta la app con `/api/notice`; la notificación, el mismo cron con `NoticeAlerts::process()` |
 | A quién | los móviles apuntados a las novedades (`bide:update:subs`, hasta 20 000) | los móviles apuntados a las novedades o a las incidencias |
 | Cuántas veces | una por número de versión | una por aviso publicado; cada publicación es un aviso nuevo |
-| Idiomas | castellano, euskera, inglés y francés | castellano obligatorio; euskera e inglés opcionales; lo que falte (y siempre el francés) sale en castellano |
+| Idiomas | castellano, euskera, inglés y francés | castellano obligatorio; euskera, inglés y francés, opcionales; lo que falte sale en castellano |
 
 ### 6.2 Escribir una novedad
 
@@ -1340,8 +1340,6 @@ Lo que se ve en el código y conviene tener presente:
     enteras o solo para lo estático.
 12. **El flujo de GasolineraPlus apunta a una carpeta que no está.** `rebuild-schedule-gasolinera.yml` usa
     `gasolinera+/`, que no existe en el árbol actual.
-13. **El aviso general no tiene francés.** `aviso.yml` solo pide castellano, euskera e inglés; en francés sale el
-    castellano.
-14. **Lo que no consta en el repo:** la configuración de GitHub (protección de `master`, tipos de merge), la del
+13. **Lo que no consta en el repo:** la configuración de GitHub (protección de `master`, tipos de merge), la del
     cron externo (horas, caducidad del token), cuánto tarda de normal cada flujo y qué hace Vercel con el dominio en
     el despliegue siguiente a un rollback.
