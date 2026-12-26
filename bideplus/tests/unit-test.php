@@ -1106,6 +1106,7 @@ $Expect('cada red con directo del GTFS-Realtime (horas o posiciones) cita de dó
     empty($aUncited));
 
 $Section('Aviso general (Services\\Notice)');
+require_once __DIR__ . '/../api/Views/bide-components.php';
 $iNow = 1800000000;
 $aGood = ['id' => '20261110T203000Z', 'text' => ['es' => '  Huelga mañana  ', 'eu' => 'Greba bihar', 'en' => '', 'fr' => 'Grève demain'], 'url' => 'https://www.bizkaia.eus/avisos', 'expiresAt' => $iNow + 3600, 'notify' => true];
 $aNotice = \Services\Notice::fromArray($aGood, $iNow);
@@ -1120,6 +1121,13 @@ $Expect('vacío (aviso quitado), sin aviso', \Services\Notice::fromArray([], $iN
 $Expect('un enlace que no es http o https se descarta, pero el aviso sale', \Services\Notice::fromArray(['url' => 'javascript:alert(1)'] + $aGood, $iNow)['url'] === null && \Services\Notice::fromArray(['url' => 'no es un enlace'] + $aGood, $iNow)['url'] === null);
 $Expect('«notificar» solo vale con true', \Services\Notice::fromArray(['notify' => 'true'] + $aGood, $iNow)['notify'] === false && \Services\Notice::fromArray(['notify' => null] + $aGood, $iNow)['notify'] === false);
 $Expect('el texto se corta a 400 caracteres', mb_strlen(\Services\Notice::fromArray(['text' => ['es' => str_repeat('á', 900)]] + $aGood, $iNow)['text']['es']) === 400);
+
+$sNoticeHtml = bideNotice(\Services\Notice::fromArray(['text' => ['es' => 'Huelga <b> & más']] + $aGood, $iNow), 'bide-notice-narrow');
+$Expect('el cartel de la página lleva el texto escapado, su enlace y su sitio', str_contains($sNoticeHtml, '<p class="bide-notice-text">Huelga &lt;b&gt; &amp; más</p>') && str_contains($sNoticeHtml, 'href="https://www.bizkaia.eus/avisos" target="_blank" rel="noopener noreferrer"') && str_contains($sNoticeHtml, 'class="bide-notice bide-notice-narrow"'), $sNoticeHtml);
+$Expect('el cartel de un aviso sin enlace no pinta «Más información»', !str_contains(bideNotice(\Services\Notice::fromArray(['url' => null] + $aGood, $iNow), 'bide-notice-wide'), 'bide-notice-link'));
+$Expect('sin aviso, la página no lleva ni cartel ni atributo', bideNotice(null, 'bide-notice-wide') === '' && bideNoticeAttribute(null) === '');
+preg_match('/^ data-notice="([^"]*)"$/', bideNoticeAttribute($aNotice), $aNoticeMatch);
+$Expect('el atributo de <html> da el mismo aviso', json_decode(html_entity_decode($aNoticeMatch[1] ?? ''), true) === $aNotice);
 
 $Section('Trenes del SIRI de llegadas: cada fila lleva el número de su tren');
 $sSiri = '<?xml version="1.0"?><Siri xmlns="http://www.siri.org.uk/siri"><ServiceDelivery><VehicleMonitoringDelivery>'
@@ -1685,7 +1693,6 @@ $Expect('horario de línea: la de ayer va con el de ayer a las 24:30, la de hoy 
     && $SeenBy[-1] === [88200] && $SeenBy[0] === [80000], json_encode([$aTimetable, $SeenBy->getArrayCopy()]));
 
 $Section('Pantalla de carga de cada app');
-require_once __DIR__ . '/../api/Views/bide-components.php';
 $sNetworksCss = (string)file_get_contents(__DIR__ . '/../css/style-networks.css');
 $sSplashesJs = (string)file_get_contents(__DIR__ . '/../js/splashes.js');
 foreach (\Core\Networks::all() as $sSplashSlug => $aSplashNetwork) {

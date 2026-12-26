@@ -97,6 +97,8 @@ if (str_starts_with($sPath, '/pantalla/')) {
     require __DIR__ . '/Views/screen.php';
     exit;
 }
+// El cartel del aviso general, para el inicio y la app de cada red (bideNotice).
+$aNotice = \Services\Notice::forPage(time());
 if (($sPath === '/' || $sPath === '') && !isset($_GET['red'])) {
     require __DIR__ . '/Views/menu.php';
     exit;

@@ -90,6 +90,35 @@ function bideIconLoading(bool $bLocal): string
     return 'eager';
 }
 
+// El aviso general (Services\Notice) en <html>, donde lo leen js/bide-mode.js y js/notice.js.
+function bideNoticeAttribute(array|null $aNotice): string
+{
+    if ($aNotice === null) {
+        return '';
+    }
+    return ' data-notice="' . htmlspecialchars(json_encode($aNotice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"';
+}
+
+// El cartel del aviso general ya puesto en la página, con las mismas piezas que js/notice.js, que lo cambia por el suyo
+// en cuanto carga. Va dos veces y el CSS enseña una: bide-notice-wide, encima de toda la página en ordenador;
+// bide-notice-narrow, debajo de la cabecera en el móvil. Google no lo usa como resumen de la página (data-nosnippet).
+function bideNotice(array|null $aNotice, string $sPlaceClass): string
+{
+    if ($aNotice === null) {
+        return '';
+    }
+    $sText = $aNotice['text'][\Core\Lang::current()] ?? $aNotice['text']['es'];
+    $sHtml = '<div class="bide-notice ' . $sPlaceClass . '" role="status" data-nosnippet>';
+    $sHtml .= '<span class="bide-notice-badge" aria-hidden="true">!</span>';
+    $sHtml .= '<div class="bide-notice-body"><strong class="bide-notice-title" data-i18n="bide.notice.title">Aviso</strong>';
+    $sHtml .= '<p class="bide-notice-text">' . htmlspecialchars($sText) . '</p>';
+    if ($aNotice['url'] !== null) {
+        $sHtml .= '<a class="bide-notice-link" href="' . htmlspecialchars($aNotice['url']) . '" target="_blank" rel="noopener noreferrer" data-i18n="bide.notice.more">Más información</a>';
+    }
+    $sHtml .= '</div><button type="button" class="bide-notice-close" data-i18n-attr="aria-label:bide.notice.close" aria-label="Cerrar aviso">×</button></div>';
+    return $sHtml;
+}
+
 function bideRail(string|null $sCurrentApp): string
 {
     $sHtml = '<aside class="bide-rail">';

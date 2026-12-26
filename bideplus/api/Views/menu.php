@@ -70,7 +70,7 @@ $aJsonLd = [
 ];
 ?>
 <!DOCTYPE html>
-<html lang="<?= $sLang ?>" data-server-lang="<?= $sLang ?>" data-splash="first" data-new-days="<?= \Core\NewBadge::days() ?>">
+<html lang="<?= $sLang ?>" data-server-lang="<?= $sLang ?>" data-splash="first" data-new-days="<?= \Core\NewBadge::days() ?>"<?= bideNoticeAttribute($aNotice) ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -137,6 +137,8 @@ $aJsonLd = [
 </head>
 <body class="page-menu">
     <?= bideMenuSplash() ?>
+    <?= bideNotice($aNotice, 'bide-notice-wide') ?>
+
     <main>
 <?= bideRail(null) ?>
 
@@ -159,6 +161,7 @@ $aJsonLd = [
                 <?= bideMenuButton() ?>
             </div>
         </header>
+        <?= bideNotice($aNotice, 'bide-notice-narrow') ?>
 
 <?php require __DIR__ . '/route-planner.php'; ?>
 

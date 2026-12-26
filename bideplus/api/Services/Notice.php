@@ -16,11 +16,26 @@ class Notice
     private const MAX_ID_LENGTH = 40;
 
     // El aviso publicado ahora, con la dirección de api/Config/site.php.
-    public static function published(int $iNow): array|null
+    public static function published(int $iNow, int $iMaxAgeSeconds = CacheSeconds::MINUTE): array|null
     {
         $sUrl = (require __DIR__ . '/../Config/site.php')['notice_url'];
-        $aRaw = Cache::remember('notice', CacheSeconds::MINUTE, fn() => self::fetch($sUrl));
+        $aRaw = Cache::remember('notice', $iMaxAgeSeconds, fn() => self::fetch($sUrl));
         return self::fromArray($aRaw, $iNow);
+    }
+
+    // Lo que usa el cartel de la app, sin lo que solo es para las notificaciones.
+    public static function forApp(int $iNow, int $iMaxAgeSeconds = CacheSeconds::MINUTE): array|null
+    {
+        $aNotice = self::published($iNow, $iMaxAgeSeconds);
+        unset($aNotice['notify']);
+        return $aNotice;
+    }
+
+    // El que va ya puesto en la página, para que no la empuje al llegar. Vale la copia que dejan /api/notice y el cron
+    // de cada minuto: la página solo espera a GitHub si no hay ninguna de la última hora.
+    public static function forPage(int $iNow): array|null
+    {
+        return self::forApp($iNow, CacheSeconds::STATIC);
     }
 
     private static function fetch(string $sUrl): array
