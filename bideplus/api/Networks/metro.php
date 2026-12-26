@@ -199,6 +199,8 @@ return [
     'fares' => [
         'kind' => 'zones',
         'gtfs' => true,
+        // Un transbordo dentro de la red va con el mismo billete, de la primera parada a la última.
+        'through_ticket' => true,
         'prices' => ['2.00', '2.20', '2.25'],
         'table' => [
             ['zones' => 1, 'price' => '2.00'],

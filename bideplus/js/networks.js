@@ -127,6 +127,7 @@
         "fares": {
             "kind": "zones",
             "gtfs": true,
+            "through_ticket": true,
             "cards": [
                 "Barik"
             ]
@@ -212,6 +213,7 @@
         "fares": {
             "kind": "zones",
             "gtfs": true,
+            "through_ticket": true,
             "cards": [
                 "Barik",
                 "BAT",
@@ -761,6 +763,9 @@
             "kind": "flat",
             "gtfs": true,
             "price": "1.40",
+            "lines": {
+                "11": "1.40"
+            },
             "cards": [
                 "BAT",
                 "Barik",

@@ -21,7 +21,7 @@ class TrainSheet
         $aPredicted = self::predictedSeconds($JourneyModel, $TripMatcher, $aJourney, $aStops, $sPreferredStopId, $iNow, $iMidnight - $iShift);
         $iFirstPredictedOrder = null;
         foreach ($aStops as $aStop) {
-            if (isset($aPredicted[(string)$aStop['stop_id']])) {
+            if (isset($aPredicted[(int)$aStop['seq_order']])) {
                 $iFirstPredictedOrder = (int)$aStop['seq_order'];
                 break;
             }
@@ -34,7 +34,7 @@ class TrainSheet
         foreach ($aStops as $aStop) {
             [$iEta, $bPast] = self::eta($aStop, $aPredicted, $bLive, $iFirstPredictedOrder, $iDelaySeconds, $iNow);
             // El retraso del tren es el de la primera parada que le queda según el feed.
-            if (!$bPast && !$bCurrentSet && isset($aPredicted[(string)$aStop['stop_id']])) {
+            if (!$bPast && !$bCurrentSet && isset($aPredicted[(int)$aStop['seq_order']])) {
                 $iDelaySeconds = $iEta - (int)$aStop['arrival_seconds'];
             }
             $bCurrent = !$bPast && !$bCurrentSet;
@@ -54,8 +54,8 @@ class TrainSheet
         return TripSheet::sheet($aJourney, $sStatus, null, $iDelayMinutes, $aStopsOut, ['feedTimes' => true]);
     }
 
-    // Hora prevista por el feed en cada parada que le queda al tren (segundos desde $iMidnight, la medianoche del día del
-    // viaje), o [] si no está.
+    // Hora prevista por el feed en cada parada que le queda al tren, por su orden en el viaje (segundos desde
+    // $iMidnight, la medianoche del día del viaje), o [] si no está.
     private static function predictedSeconds(ServiceJourney $JourneyModel, object|null $TripMatcher, array $aJourney, array $aStops, string|null $sPreferredStopId, int $iNow, int $iMidnight): array
     {
         $sAnchorStopId = self::anchorStopId($aStops, $sPreferredStopId, $iNow);
@@ -77,8 +77,13 @@ class TrainSheet
         }
         $aFeedStops = $TripMatcher->liveTrip($sAnchorStopId, $aRows, $aJourney['id']);
         $aPredicted = [];
-        foreach ($aFeedStops ?? [] as [$sFeedStopId, $iTime]) {
-            $aPredicted[$sFeedStopId] = $iTime - $iMidnight;
+        // TripDelayMatcher da también el orden: un viaje circular pasa dos veces por la misma parada.
+        $aOrderOf = array_column(array_reverse($aStops), 'seq_order', 'stop_id');
+        foreach ($aFeedStops ?? [] as $aFeedStop) {
+            $iOrder = $aFeedStop[2] ?? $aOrderOf[$aFeedStop[0]] ?? null;
+            if ($iOrder !== null) {
+                $aPredicted[(int)$iOrder] = $aFeedStop[1] - $iMidnight;
+            }
         }
         return $aPredicted;
     }
@@ -101,7 +106,7 @@ class TrainSheet
     // Llegada prevista a una parada del tren y si ya la ha pasado: [segundos desde medianoche o null, pasada].
     private static function eta(array $aStop, array $aPredicted, bool $bLive, int|null $iFirstPredictedOrder, int $iDelaySeconds, int $iNow): array
     {
-        $sStopId = (string)$aStop['stop_id'];
+        $iOrder = (int)$aStop['seq_order'];
         $iScheduled = (int)$aStop['arrival_seconds'];
         if (!$bLive) {
             if ($iScheduled < $iNow - TripSheet::PASSED_MARGIN_SECONDS) {
@@ -109,14 +114,14 @@ class TrainSheet
             }
             return [$iScheduled, false];
         }
-        if (isset($aPredicted[$sStopId])) {
+        if (isset($aPredicted[$iOrder])) {
             // El feed mantiene una parada hasta ~110 s después de su hora prevista: el tren ya la ha dejado.
-            if ($aPredicted[$sStopId] < $iNow - TripUpdatesMatcher::LIVE_DEPARTED_AFTER_SECONDS) {
+            if ($aPredicted[$iOrder] < $iNow - TripUpdatesMatcher::LIVE_DEPARTED_AFTER_SECONDS) {
                 return [null, true];
             }
-            return [$aPredicted[$sStopId], false];
+            return [$aPredicted[$iOrder], false];
         }
-        if ((int)$aStop['seq_order'] < $iFirstPredictedOrder) {
+        if ($iOrder < $iFirstPredictedOrder) {
             return [null, true];
         }
         return [$iScheduled + $iDelaySeconds, false];
