@@ -99,7 +99,7 @@ export async function selectStop(stopId) {
     }
     if (request !== stopRequest) return;
     if (renumbered(stop)) stopId = followRenumbered(stop);
-    state.currentStop = { id: stop.id, name: stop.name, lines: stop.lines || [], terminusOnly: stop.terminusOnly === true, departureStop: stop.departureStop || null };
+    state.currentStop = { id: stop.id, name: stop.name, lines: stop.lines || [], terminusOnly: stop.terminusOnly === true, dropOffOnly: stop.dropOffOnly === true, departureStop: stop.departureStop || null };
     el.liveEmpty.hidden = true;
     updateTitle();
     const screenUrl = '/pantalla/' + encodeURIComponent(stop.id) + networkQuery;
@@ -282,12 +282,13 @@ function linesList(codes) {
 /*
  * Una parada donde las líneas solo terminan (Irunbus 1592, «Fermín Calbetón-guilló»: la L3 y la L4 acaban ahí): en vez
  * de «Sin próximas salidas», que aquí terminan y que no sale ninguna, y un enlace a la más cercana de la que salen. Si
- * de esa no salen todas, el enlace dice cuáles.
+ * de esa no salen todas, el enlace dice cuáles. Igual donde solo se puede bajar (Lurraldebus en Zurriola, Kursaal).
  */
 function renderTerminus(stop) {
     const codes = stop.lines.map((line) => line.code);
-    if (!stop.terminusOnly || codes.length === 0) return false;
-    el.liveHeadsign.textContent = I18n.count('app.terminus', codes.length, { lines: linesList(codes) });
+    if ((!stop.terminusOnly && !stop.dropOffOnly) || codes.length === 0) return false;
+    el.liveHeadsign.textContent = I18n.t('app.dropOff');
+    if (stop.terminusOnly) el.liveHeadsign.textContent = I18n.count('app.terminus', codes.length, { lines: linesList(codes) });
     const departureStop = stop.departureStop;
     if (!departureStop) return true;
     const vars = { stop: departureStop.name, distance: formatDistance(departureStop.distanceM) };
@@ -359,7 +360,8 @@ function renderLiveCard(departures) {
         el.liveMinutes.nextElementSibling.hidden = false;
         setDelaySub(el.liveDelay, null, 0);
         el.liveBadge.textContent = I18n.t('app.noData');
-        if (terminus) el.liveBadge.textContent = I18n.t('app.badge.terminus');
+        if (terminus) el.liveBadge.textContent = I18n.t('app.badge.dropOff');
+        if (terminus && state.currentStop.terminusOnly) el.liveBadge.textContent = I18n.t('app.badge.terminus');
         el.liveStatusText.textContent = '';
         el.liveStatusDot.className = 'status-dot';
         el.liveIncidentsLink.hidden = true;

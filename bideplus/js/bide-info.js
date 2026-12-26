@@ -6,6 +6,7 @@
 
     const MAX_FEEDBACK = 1500;
     const FEEDBACK_INBOX = 'https://plusa.es/api/public/inquiries';
+    const SEND_TIMEOUT_MS = 12000;
     const OFFLINE_START_DELAY_MS = 3000;
     // Si el navegador no queda libre, la descarga empieza igual pasado este tiempo.
     const OFFLINE_IDLE_TIMEOUT_MS = 10000;
@@ -304,12 +305,29 @@
     }
 
     // El buzón de consultas de Plusa. Va como text/plain para que el navegador no haga la petición previa (CORS).
+    // Si no contesta en SEND_TIMEOUT_MS, se da por caído.
     async function sendToPlusa(parts, reply) {
         const type = feedback.querySelector('[data-feedback-type][aria-pressed="true"]').dataset.feedbackType;
         const payload = { app: 'bide-plus', kind: type, message: parts.text, email: reply, locale: root.lang, context: {}, website: '' };
         if (feedback.querySelector('[data-feedback-tech]').checked) payload.context = technicalContext();
-        const response = await fetch(FEEDBACK_INBOX, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
-        return response.status;
+        const limit = new AbortController();
+        const timer = setTimeout(() => limit.abort(), SEND_TIMEOUT_MS);
+        try {
+            const response = await fetch(FEEDBACK_INBOX, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload), signal: limit.signal });
+            return response.status;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    // No ha llegado a Plusa: el mismo mensaje por correo, con un enlace que pulsa la persona (abrirlo solo, segundos
+    // después de su toque, lo bloquean los navegadores del móvil).
+    function offerEmail(parts) {
+        const link = document.createElement('a');
+        link.className = 'alert-link';
+        link.href = `mailto:${parts.email}?subject=${encodeURIComponent(parts.subject)}&body=${encodeURIComponent(parts.body)}`;
+        link.textContent = translate('bide.feedback.openMail');
+        feedback.querySelector('[data-feedback-status]').replaceChildren(translate('bide.feedback.fallback') + ' ', link);
     }
 
     function setFeedbackStatus(key, vars) {
@@ -346,6 +364,7 @@
             }
             const button = event.currentTarget;
             button.disabled = true;
+            setFeedbackStatus('bide.feedback.sending');
             let status = 0;
             try {
                 status = await sendToPlusa(parts, reply);
@@ -361,8 +380,7 @@
                 return;
             }
             // Sin conexión, demasiados envíos seguidos o Plusa caído: el correo de siempre.
-            setFeedbackStatus('bide.feedback.fallback');
-            location.href = `mailto:${parts.email}?subject=${encodeURIComponent(parts.subject)}&body=${encodeURIComponent(parts.body)}`;
+            offerEmail(parts);
         });
         feedback.querySelector('[data-feedback-copy]').addEventListener('click', async () => {
             const parts = feedbackParts();

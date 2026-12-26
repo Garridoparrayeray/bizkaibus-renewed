@@ -26,7 +26,8 @@ if (!existsSync(resolve(DIR, 'index.json'))) {
     process.exit(1);
 }
 const index = JSON.parse(readFileSync(resolve(DIR, 'index.json'), 'utf8'));
-const key = (d) => `${d.lineCode}|${d.scheduledTime}|${d.platformId}`;
+// Con la regla para subir a demanda (null en las normales), que también tiene que ser la misma.
+const key = (d) => `${d.lineCode}|${d.scheduledTime}|${d.platformId}|${JSON.stringify(d.onDemand || null)}`;
 const COMPARED = new Set(['scheduled', 'estimated', 'live', 'likely_departed']);
 
 let nightFromToday = 0;
@@ -215,6 +216,23 @@ BideOffline.mark(shown, 'coming');
 check('marcas: «no ha pasado» lo devuelve con su hora oficial', statusAt('S3', T + 1500) === 'scheduled', statusAt('S3', T + 1500));
 const otherDay = BideOffline.departures(net, 'S3', nowAt(T + 1500, 1), 5).departures.map((d) => d.status).join(',');
 check('marcas: una marca vale solo para el día de ese viaje', otherDay === 'likely_departed', otherDay);
+
+// Dónde no se sube y dónde se sube a demanda («boardings»): en la segunda parada solo se baja en el viaje 1 y hay que
+// avisar en el 2; el 3 es normal. En la ficha del viaje siguen saliendo todas sus paradas.
+const rule = { pickup: 'agency', bookingType: 2, lastDay: 1, lastTime: '20:00', noticeMinutes: null, phone: '607151257', url: null, message: null };
+const boarding = BideOffline.prepare({
+    lines: [['L', '401', 'Línea']], stops: { S1: ['A'], S2: ['B'], S3: ['C'] }, lon: {}, calendars: [[127, [], []]],
+    patterns: [[0, 'C', ['S1', 'S2', 'S3']]], timings: [[0, 600, 1200], [0, 600, 1200], [0, 600, 1200]], dwells: [0, 0, 0],
+    boardings: [[0, 1, 0], [0, 2, 0], 0], onDemand: [rule],
+    trips: [[0, 0, T, 0, '1', T], [0, 1, T + 1800, 0, '2', T + 1800], [0, 2, T + 3600, 0, '3', T + 3600]],
+});
+const boardingDay = new Date(2026, 10, 5, 7, 0, 0);
+const atSecond = BideOffline.departures(boarding, 'S2', boardingDay, 5).departures.filter((d) => !d.tomorrow);
+check('sin conexión: donde solo se baja no es una salida, y la de a demanda lleva su regla', atSecond.map((d) => d.scheduledTime).join() === '08:40,09:10' && atSecond[0].onDemand === rule && atSecond[1].onDemand === null, JSON.stringify(atSecond.map((d) => [d.scheduledTime, d.onDemand])));
+const boardingTimetable = (stopId) => BideOffline.timetable(boarding, 'L', { date: new Date(2026, 10, 5), from: 0, to: 86340, stopId, now: boardingDay }).entries.map((entry) => entry.departure).join();
+check('sin conexión: en el horario de la línea, tampoco sale en esa parada y sí desde la primera', boardingTimetable('S2') === '08:40,09:10' && boardingTimetable(null) === '08:00,08:30,09:00', `${boardingTimetable('S2')} / ${boardingTimetable(null)}`);
+const demandTrip = BideOffline.tripStops(boarding, `L-2-${T + 1800}`, 'S2');
+check('sin conexión: la ficha del viaje dice en qué parada hay que avisar', demandTrip.stops.length === 3 && demandTrip.stops[1].onDemand === rule && demandTrip.stops[0].onDemand === null);
 
 // La hora de los horarios es la de Madrid aunque el móvil esté en otra zona (Londres, Nueva York, Tokio): a la misma
 // hora, las mismas salidas. Viajes de ejemplo de hoy a las 23:50 y a las 24:30 (de madrugada, pero de hoy) y dos que

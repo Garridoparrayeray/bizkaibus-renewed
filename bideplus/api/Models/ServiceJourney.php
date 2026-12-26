@@ -99,8 +99,13 @@ class ServiceJourney
 
     // Con $iDaysAhead = 1, las de mañana con su calendario, en las mismas horas que hoy (+24 h): 07:00 de mañana es 31:00.
     // Con -1, las de ayer que pasan de las 24:00 (el metro de la noche del viernes), en horas de hoy: 26:00 es 02:00.
-    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null): array
+    // Con $bWithDropOff, también los pasos donde solo se baja: no son salidas, pero su tren está en el feed.
+    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null, bool $bWithDropOff = false): array
     {
+        $sBoarding = $this->boardingCondition();
+        if ($bWithDropOff) {
+            $sBoarding = '';
+        }
         $iShift = $iDaysAhead * 86400;
         $iNow = Calendar::nowSecondsSinceMidnight() - $iShift;
         $Day = Calendar::todayMadrid()->modify(sprintf('%+d day', $iDaysAhead));
@@ -122,7 +127,7 @@ class ServiceJourney
                   SELECT 1 FROM passing_times pt2
                   WHERE pt2.service_journey_id = pt.service_journey_id AND pt2.seq_order > pt.seq_order
               )
-              AND pt.departure_seconds BETWEEN :windowStart AND :windowEnd' . $this->boardingCondition() . '
+              AND pt.departure_seconds BETWEEN :windowStart AND :windowEnd' . $sBoarding . '
               AND (
                   (sc.weekday_mask & :weekdayBit) != 0
                   OR EXISTS (
@@ -743,7 +748,7 @@ class ServiceJourney
     }
 
     // La condición de que en un paso (pt) se sube, o nada con una base de antes, sin la tabla de las subidas.
-    private function boardingCondition(): string
+    public function boardingCondition(): string
     {
         if (!$this->hasTable('pickups')) {
             return '';

@@ -365,6 +365,7 @@ const BideOffline = (() => {
             for (const [patternIndex, position] of data.byStop.get(target) || []) {
                 const pattern = data.patterns[patternIndex];
                 for (const trip of data.tripsByPattern[patternIndex]) {
+                    if (boardingAt(data, trip, position) === NO_BOARDING) continue;
                     const atStop = trip[2] + data.timings[trip[1]][position];
                     const leaves = departureAt(data, trip, position);
                     for (const day of days) {
@@ -470,7 +471,24 @@ const BideOffline = (() => {
             direction: direction(data, item.pattern, item.position, target),
             platformId,
             passedTime: passedTime(item),
+            onDemand: onDemandAt(data, item.trip, item.position),
         };
+    }
+
+    // Cómo se sube a un viaje en esa parada (scripts/build-offline-data.php): 0, con normalidad; NO_BOARDING, solo se
+    // baja; de FIRST_RULE en adelante, a demanda. Los datos guardados antes no lo tienen: con normalidad.
+    const NO_BOARDING = 1;
+    const FIRST_RULE = 2;
+
+    function boardingAt(data, trip, position) {
+        const boardings = (data.boardings || [])[trip[1]];
+        if (!boardings) return 0;
+        return boardings[position];
+    }
+
+    // La regla para subir a demanda, con la misma forma que onDemand en la API, o null.
+    function onDemandAt(data, trip, position) {
+        return (data.onDemand || [])[boardingAt(data, trip, position) - FIRST_RULE] || null;
     }
 
     // La hora de salida de un viaje de la parada en esa posición: la de llegada más lo que espera en ella (dwells; los
@@ -607,12 +625,14 @@ const BideOffline = (() => {
 
     function departuresOn(data, index, date, from, to, stopId, shift) {
         const rows = [];
+        const atStop = stopId !== null && stopId !== undefined && stopId !== '';
         data.patterns.forEach((pattern, patternIndex) => {
             if (pattern[0] !== index) return;
             const positions = positionsAt(data, pattern, stopId);
             for (const trip of data.tripsByPattern[patternIndex]) {
                 if (!runsOn(data.calendars[trip[3]], date)) continue;
                 for (const position of positions) {
+                    if (atStop && boardingAt(data, trip, position) === NO_BOARDING) continue;
                     // La hora de salida, como /api/lines/{id}/timetable (en la cabecera, la llegada puede ser antes).
                     let seconds = departureAt(data, trip, position);
                     if (position === 0) seconds = trip[5];
@@ -681,6 +701,7 @@ const BideOffline = (() => {
                     name: entry[0],
                     scheduledTime: hm(trip[2] + data.timings[trip[1]][position]),
                     isTarget: target !== '' && (patternStop === target || entry[1] === target),
+                    onDemand: onDemandAt(data, trip, position),
                 };
             });
             return { lineCode: code, lineName: name, headsign: headsignOf(data, pattern), stops, offline: true };

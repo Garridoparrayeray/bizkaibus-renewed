@@ -12,7 +12,6 @@
     const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info', ...Object.keys(VIEW_PARENTS).filter((view) => document.querySelector(`[data-bide-view="${view}"]`))];
     // El aviso legal también tiene dirección (/#privacidad), como las vistas: la usa el pie de Plusa.
     const LEGAL_LINK = 'privacidad';
-    const DEFERRED_TARGETS = ['info', LEGAL_LINK];
     const INSTALL_DISMISS_KEY = 'bide_install_dismissed';
     const INSTALL_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
     // Con Avisos abierto, las incidencias se renuevan solas (el CDN guarda cada consulta un minuto).
@@ -21,7 +20,6 @@
     const isMenu = !window.__bbNetwork;
     const labelCache = new Map();
     let currentView = null;
-    let openTurn = 0;
 
     function translate(key, fallback) {
         const text = I18n.t(key);
@@ -81,29 +79,12 @@
         });
     }
 
-    // En las páginas de línea, parada y red, Info y el aviso legal se piden la primera vez que se abren (js/deferred.js).
-    function isPending(target) {
-        return DEFERRED_TARGETS.includes(target) && typeof BideDeferred !== 'undefined' && !BideDeferred.isReady();
-    }
-
-    // Los pide y luego los abre, si mientras tanto no se ha abierto otra cosa. Sin conexión ya sale su aviso (js/api.js);
-    // si lo que falla es el servidor, se va a la portada, que los lleva.
-    function openWhenLoaded(target, open) {
-        openTurn += 1;
-        const turn = openTurn;
-        BideDeferred.load().then(() => {
-            if (turn === openTurn) open();
-        }, (error) => {
-            if (error.status) window.location.href = '/#' + target;
-        });
+    // En las páginas de línea, parada y red, Info y el aviso legal se abren ya y se rellenan la primera vez (js/deferred.js).
+    function fillDeferred() {
+        if (typeof BideDeferred !== 'undefined') BideDeferred.fill();
     }
 
     function showView(view, addToHistory) {
-        if (isPending(view)) {
-            openWhenLoaded(view, () => showView(view, addToHistory));
-            return;
-        }
-        openTurn += 1;
         const wasOpen = !!currentView;
         const fromParent = !!view && VIEW_PARENTS[view] === currentView;
         document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
@@ -115,6 +96,7 @@
         setActiveTab(view);
         if (view === 'favoritos') renderFavorites();
         if (view === 'avisos') renderAlerts();
+        if (view === 'info') fillDeferred();
         if (addToHistory && fromParent) history.pushState({ ...history.state, bideView: view, bidePushed: true, bideParent: true }, '', '#' + view);
         else if (addToHistory && view && wasOpen) history.replaceState({ ...history.state, bideView: view }, '', '#' + view);
         else if (addToHistory && view) history.pushState({ ...history.state, bideView: view, bidePushed: true }, '', '#' + view);
@@ -439,10 +421,7 @@
     }
 
     function openLegal() {
-        if (isPending(LEGAL_LINK)) {
-            openWhenLoaded(LEGAL_LINK, openLegal);
-            return;
-        }
+        fillDeferred();
         document.getElementById('legal-panel').showModal();
     }
 
@@ -452,6 +431,8 @@
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return '';
         const link = e.composedPath().find((node) => node instanceof HTMLAnchorElement);
         if (!link || link.origin !== location.origin || link.pathname !== '/' || link.search) return '';
+        // El de «no se ha podido cargar» (js/deferred.js) sí va a la portada.
+        if (link.closest('[data-deferred-status]')) return '';
         const target = link.hash.slice(1);
         if (target === LEGAL_LINK || VIEWS.includes(target)) return target;
         return '';
@@ -504,7 +485,6 @@
     });
 
     document.querySelectorAll('dialog[id]').forEach(watchDialog);
-    window.addEventListener('bide:deferred', () => watchDialog(document.getElementById('legal-panel')));
 
     // Las redes locales de la columna, solo con su comarca activada (Ajustes › Redes locales).
     function syncLocalApps() {
