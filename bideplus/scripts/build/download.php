@@ -16,16 +16,29 @@ class Download
     // cortada) ya no deja la red sin reconstruir. Con BIDE_DOWNLOAD_WAIT (segundos) la espera es esa (las pruebas, 0).
     private const ATTEMPTS = 3;
     private const WAITS = [15, 45];
+    // Las copias de lo bajado que esperan a que la base se construya (confirmCopies): [ruta temporal => la buena].
+    private static array $aPending = [];
 
     /*
      * $sSavedName: el nombre de su copia guardada (la red, o «red-fuente» en las que juntan varios GTFS).
-     * Cada GTFS que se baja bien se copia tal cual a BIDE_GTFS_NUEVOS, y el despliegue lo sube a la release
-     * «gtfs-guardados». Si un día no responde ni la fuente ni su respaldo, se usa la última copia guardada (la
+     * Cada GTFS con el que se construye la base se copia tal cual a BIDE_GTFS_NUEVOS, y el despliegue lo sube a la
+     * release «gtfs-guardados». Si un día no responde ni la fuente ni su respaldo, se usa la última copia guardada (la
      * baja el despliegue a BIDE_GTFS_GUARDADOS): es el fichero exacto que publicó el operador, y si es tan viejo
-     * que ya no trae viajes en los próximos días, build-database.php lo rechaza como a cualquier otro.
+     * que ya no trae viajes en los próximos días, build-database.php lo rechaza como a cualquier otro. Con
+     * BIDE_SOLO_GUARDADOS=1 no se baja nada y se va a ella: lo pide el despliegue si con lo de hoy no sale la base.
      */
     public static function resolveZipPath(string $sSource, ?string $sFallbackSource = null, ?string $sSavedName = null): string
     {
+        if (getenv('BIDE_SOLO_GUARDADOS') === '1') {
+            $sSaved = self::savedCopy($sSavedName);
+            if ($sSaved === null) {
+                fwrite(STDERR, "No hay copia guardada de $sSavedName\n");
+                exit(1);
+            }
+            self::$sLastSource = 'saved';
+            fwrite(STDERR, "AVISO: $sSavedName: lo que publica hoy no sirve (vacío, caducado o roto); se usa su copia guardada del GTFS\n");
+            return $sSaved;
+        }
         if (preg_match('#^(https?|ftp)://#i', $sSource)) {
             echo "  -> Downloading from primary source: $sSource\n";
             [$bOk, $sResult] = self::fetchWithRetries($sSource);
@@ -101,14 +114,27 @@ class Download
         return stripslashes($aLink[0]);
     }
 
-    // Deja una copia exacta del GTFS recién bajado en BIDE_GTFS_NUEVOS, para guardarla (si se pide).
+    // Deja una copia exacta del GTFS recién bajado en BIDE_GTFS_NUEVOS, para guardarla (si se pide). Con «.pendiente»
+    // hasta que la base salga bien: un GTFS vacío o caducado no puede sustituir a la última copia buena.
     private static function keepCopy(string $sPath, ?string $sSavedName): void
     {
         $sDir = getenv('BIDE_GTFS_NUEVOS');
         if ($sSavedName === null || $sDir === false || $sDir === '' || !is_dir($sDir)) {
             return;
         }
-        copy($sPath, $sDir . '/' . $sSavedName . '.zip');
+        $sCopy = $sDir . '/' . $sSavedName . '.zip';
+        if (copy($sPath, $sCopy . '.pendiente')) {
+            self::$aPending[$sCopy . '.pendiente'] = $sCopy;
+        }
+    }
+
+    // La base ha salido bien con lo que se ha bajado: sus copias, a guardar.
+    public static function confirmCopies(): void
+    {
+        foreach (self::$aPending as $sWaiting => $sCopy) {
+            rename($sWaiting, $sCopy);
+        }
+        self::$aPending = [];
     }
 
     // Apunta la huella (sha256) de lo que dio la fuente principal en BIDE_GTFS_NUEVOS/principales.tsv. El despliegue las
@@ -175,23 +201,58 @@ class Download
         return $sTmp;
     }
 
-    // [true, ruta del zip] o [false, el último error], tras ATTEMPTS intentos.
+    /*
+     * [true, ruta del zip] o [false, el último error], tras ATTEMPTS intentos. Un servidor que ya los ha agotado con
+     * otra red de la misma reconstrucción (BIDE_SERVIDORES_CAIDOS, un fichero con uno por línea) tiene uno solo: 28 de
+     * las 39 descargas salen de opendata.euskadi.eus, y repitiendo todas las esperas en cada una el despliegue se
+     * quedaba sin tiempo y no salía ninguna.
+     */
     public static function fetchWithRetries(string $sUrl): array
     {
         $sError = '';
-        for ($iAttempt = 1; $iAttempt <= self::ATTEMPTS; $iAttempt++) {
+        $sHost = (string)parse_url($sUrl, PHP_URL_HOST);
+        $iAttempts = self::ATTEMPTS;
+        if (in_array($sHost, self::downHosts(), true)) {
+            $iAttempts = 1;
+        }
+        for ($iAttempt = 1; $iAttempt <= $iAttempts; $iAttempt++) {
             [$bOk, $sResult] = self::fetchOnce($sUrl);
             if ($bOk) {
+                self::noteHost($sHost, false);
                 return [true, $sResult];
             }
             $sError = $sResult;
-            if ($iAttempt < self::ATTEMPTS) {
+            if ($iAttempt < $iAttempts) {
                 $iWait = self::waitBefore($iAttempt);
-                fwrite(STDERR, "  -> Intento $iAttempt de " . self::ATTEMPTS . " fallido ($sError): otra vez en {$iWait} s\n");
+                fwrite(STDERR, "  -> Intento $iAttempt de $iAttempts fallido ($sError): otra vez en {$iWait} s\n");
                 sleep($iWait);
             }
         }
+        self::noteHost($sHost, true);
         return [false, $sError];
+    }
+
+    private static function downHosts(): array
+    {
+        $sFile = (string)getenv('BIDE_SERVIDORES_CAIDOS');
+        if ($sFile === '' || !is_file($sFile)) {
+            return [];
+        }
+        return array_filter(explode("\n", (string)file_get_contents($sFile)));
+    }
+
+    private static function noteHost(string $sHost, bool $bDown): void
+    {
+        $sFile = (string)getenv('BIDE_SERVIDORES_CAIDOS');
+        $aHosts = self::downHosts();
+        if ($sFile === '' || in_array($sHost, $aHosts, true) === $bDown) {
+            return;
+        }
+        $aHosts = array_diff($aHosts, [$sHost]);
+        if ($bDown) {
+            $aHosts[] = $sHost;
+        }
+        file_put_contents($sFile, implode("\n", $aHosts) . "\n");
     }
 
     private static function waitBefore(int $iAttempt): int
@@ -275,10 +336,12 @@ class Download
         'shapes.txt' => ['shape_id'],
         'stops.txt' => [],
         'booking_rules.txt' => ['booking_rule_id'],
+        'frequencies.txt' => ['trip_id'],
     ];
 
     // Los que puede no traer un GTFS de los que se juntan.
-    private const OPTIONAL_FILES = ['calendar.txt', 'calendar_dates.txt', 'shapes.txt', 'booking_rules.txt'];
+    private const OPTIONAL_FILES = ['calendar.txt', 'calendar_dates.txt', 'shapes.txt', 'booking_rules.txt',
+        'frequencies.txt'];
 
     // Las columnas de parada, para los operadores con numeración propia de paradas ($aOwnStops).
     private const OWN_STOP_COLUMNS = ['stops.txt' => ['stop_id', 'parent_station'], 'stop_times.txt' => ['stop_id']];

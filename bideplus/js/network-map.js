@@ -10,6 +10,8 @@
     const RAIL_STOPS_MIN_ZOOM = 0;
     // Con una línea elegida, las demás se quedan detrás pero se siguen viendo.
     const DIMMED_OPACITY = 0.25;
+    // Cuánto se queda el aviso de que no ha llegado una red.
+    const ERROR_MS = 6000;
     const MAX_STOP_RESULTS = 8;
     const MAX_LINE_RESULTS = 20;
 
@@ -611,6 +613,18 @@
         updateStationLayers(zoom);
     }
 
+    // No ha llegado el fichero de una red: se dice, y se va solo.
+    let errorTimer = null;
+    function showLoadError() {
+        const loading = document.getElementById('map-loading');
+        loading.textContent = t('map.error');
+        loading.hidden = false;
+        clearTimeout(errorTimer);
+        errorTimer = setTimeout(() => {
+            loading.hidden = true;
+        }, ERROR_MS);
+    }
+
     async function toggleNetwork(slug, on) {
         const button = document.querySelector(`[data-map-network="${slug}"]`);
         if (on) state.visible.add(slug);
@@ -626,11 +640,14 @@
         } catch (error) {
             state.visible.delete(slug);
             if (button) button.setAttribute('aria-pressed', 'false');
+            showLoadError();
         } finally {
             if (button) button.classList.remove('is-loading');
         }
         updateFiltersState();
-        highlightSelection();
+        // Apagada la red de la línea elegida, se quita también la línea: se quedaba dibujada, con su panel.
+        if (!state.visible.has(slug) && state.selectedLine && state.selectedLine.slug === slug) closePanel();
+        else highlightSelection();
     }
 
     function updateFiltersState() {
@@ -688,6 +705,8 @@
                 if (isSelected) layer.bringToFront();
             }
         }
+        // Las paradas de la línea elegida, otra vez encima de su trazo: tapadas, no se podían tocar.
+        if (selected && state.selectionLayer) state.selectionLayer.eachLayer((layer) => layer.bringToFront());
     }
 
     // Margen para encuadrar una línea sin que la tape el panel: a la derecha en el ordenador, abajo en el móvil.
@@ -926,8 +945,8 @@
     // ---------- arranque ----------
 
     // Selector de línea: todas las líneas de todas las redes, agrupadas por red. Elegir una de una red oculta la muestra.
-    function buildLinePicker() {
-        const select = document.getElementById('map-line');
+    function fillLinePicker(select) {
+        const sChosen = select.value;
         select.replaceChildren(el('option', null, t('map.pickLine')));
         select.firstChild.value = '';
         for (const info of state.index) {
@@ -940,6 +959,12 @@
             }
             select.appendChild(group);
         }
+        select.value = sChosen;
+    }
+
+    function buildLinePicker() {
+        const select = document.getElementById('map-line');
+        fillLinePicker(select);
         select.addEventListener('change', async () => {
             if (!select.value) return;
             const [slug, id] = select.value.split('|');
@@ -1489,11 +1514,23 @@
         toggleLayer(state.labelLayer, zoom >= LABEL_MIN_ZOOM);
     }
 
+    // Los grupos, los botones, los contadores y el panel los escribe esta página: al cambiar de idioma se rehacen.
+    function changeLanguage() {
+        I18n.applyTranslations(document);
+        if (!state.index) return;
+        buildFilters();
+        fillLinePicker(document.getElementById('map-line'));
+        updateFiltersState();
+        const selected = state.selectedLine;
+        if (selected) selectLine(selected.slug, selected.line);
+        else if (!document.getElementById('map-panel').hidden) closePanel();
+    }
+
     async function start() {
         if (window.I18n) {
             document.documentElement.lang = I18n.getLang();
             I18n.applyTranslations(document);
-            window.addEventListener('bide:lang', () => I18n.applyTranslations(document));
+            window.addEventListener('bide:lang', changeLanguage);
         }
         state.renderer = L.canvas({ padding: 0.5, tolerance: 6 });
         // Bizkaia y Gipuzkoa enteras; Renfe llega hasta León, pero eso no es lo que se busca al abrir el mapa.

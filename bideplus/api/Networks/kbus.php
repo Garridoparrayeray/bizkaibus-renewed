@@ -23,7 +23,8 @@ return [
         'palette' => [
             'bg' => '#eef2f0',
             'border' => '#d4dcd7',
-            'primary' => '#189743',
+            // Más oscuro que el de la marca: con él, los textos pequeños no llegaban al 4,5:1 sobre el fondo.
+            'primary' => '#147D38',
             'primary-light' => '#97d0aa',
             'primary-dark' => '#0f5e2a',
             'primary-tint' => '#edf7f0',
@@ -101,6 +102,8 @@ return [
         'bounds' => [43.06, 43.5, -3.22, -2.77],
     ],
     'features' => [
+        // El operador escribe todo en mayúsculas («ENEKURI»): en formato título, menos las siglas.
+        'title_case_names' => ['keep' => ['UPV', 'EHU', 'BEC', 'CC', 'IES', 'CIFP']],
         'platforms' => false,
         'headsign_from_last_stop' => false,
         'stop_hints' => true,

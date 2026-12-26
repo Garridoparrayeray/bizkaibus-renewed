@@ -19,6 +19,7 @@ class GtfsRealtimeClient
     private const CANCELED = 3;
     private const STOP_STATUSES = [0 => 'arriving', 1 => 'at', 2 => 'towards'];
     private const LANGUAGE = 'es';
+    private const GONE_SECONDS = 900;
 
     public function __construct(private array $aConfig)
     {
@@ -27,6 +28,12 @@ class GtfsRealtimeClient
     public function fetchTripUpdates(): array
     {
         return $this->feed('trip_updates_url', [self::class, 'parseTripUpdates'])['trips'] ?? [];
+    }
+
+    // Los viajes que iban en directo hace un momento y ya no están en el feed: Dbus los quita al minuto de terminar.
+    public function goneTrips(): array
+    {
+        return array_map('strval', array_keys($this->feed('trip_updates_url', [self::class, 'parseTripUpdates'])['gone'] ?? []));
     }
 
     public function fetchVehiclePositions(): array
@@ -84,13 +91,28 @@ class GtfsRealtimeClient
             return [];
         }
         $sCacheKey = 'gtfs_rt_' . substr(md5($sUrl), 0, 12);
-        $aFeed = Cache::remember($sCacheKey, $aGtfsRt['cache_ttl_seconds'], function () use ($sUrl, $aGtfsRt, $Parser) {
-            return $Parser(Http::get($sUrl, $aGtfsRt['http_timeout_seconds']));
+        $aFeed = Cache::remember($sCacheKey, $aGtfsRt['cache_ttl_seconds'], function () use ($sUrl, $aGtfsRt, $Parser, $sCacheKey) {
+            $aNew = $Parser(Http::get($sUrl, $aGtfsRt['http_timeout_seconds']));
+            if (isset($aNew['trips'])) {
+                $aNew['gone'] = self::gone($aNew['trips'], Cache::last($sCacheKey) ?? [], time());
+            }
+            return $aNew;
         });
         if (empty($aFeed) || self::stale($aFeed, $aGtfsRt)) {
             return [];
         }
         return $aFeed;
+    }
+
+    // Los viajes que estaban en la copia anterior del feed y en la nueva no, con la hora a la que se fueron:
+    // [id => segundos]. Se recuerdan GONE_SECONDS, lo que una salida pasada tarda en dejar de verse, y de sobra.
+    public static function gone(array $aTrips, array $aBefore, int $iNow): array
+    {
+        $aGone = array_filter($aBefore['gone'] ?? [], fn(int $iAt) => $iNow - $iAt < self::GONE_SECONDS);
+        foreach ($aBefore['trips'] ?? [] as $aTrip) {
+            $aGone += [(string)$aTrip['tripId'] => $iNow];
+        }
+        return array_diff_key($aGone, array_flip(array_map('strval', array_column($aTrips, 'tripId'))));
     }
 
     // ¿Es viejo el dato? Con gtfs_rt.clock_offset_seconds (un feed que pone mal la hora de su cabecera, Renfe larga

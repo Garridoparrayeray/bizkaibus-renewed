@@ -126,6 +126,28 @@ class Fares
         return self::withZones($Pdo, $aRules);
     }
 
+    // Los precios de las reglas de sus líneas que no están entre los comprobados de la ficha, de menor a mayor.
+    public static function unverifiedPrices(PDO $Pdo, array $aFares): array
+    {
+        $aTables = $Pdo->query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fare_rules'")->fetchAll();
+        if ($aTables === []) {
+            return [];
+        }
+        $aSeen = $Pdo->query("SELECT DISTINCT price FROM fare_rules WHERE line_id = '' OR line_id IN (SELECT id FROM lines)")
+            ->fetchAll(PDO::FETCH_COLUMN);
+        $aNew = array_values(array_diff(array_unique(array_map(fn($Price) => self::price((string)$Price), $aSeen)), $aFares['prices'] ?? []));
+        sort($aNew, SORT_NUMERIC);
+        return $aNew;
+    }
+
+    // Las redes con precio cuya ficha se comprobó antes de ese año: las tarifas cambian en enero.
+    public static function checkedBefore(array $aNetworks, string $sYear): array
+    {
+        $aOld = array_filter($aNetworks, fn(array $aNetwork) => ($aNetwork['fares']['kind'] ?? 'none') !== 'none'
+            && substr((string)($aNetwork['fares']['checked'] ?? ''), 0, 4) < $sYear);
+        return array_keys($aOld);
+    }
+
     // Las reglas y, si hacen falta, las zonas. Con una sola zona en toda la red, las reglas no la llevan (las de otra
     // zona no valen) y las zonas no van.
     private static function withZones(PDO $Pdo, array $aRules): array

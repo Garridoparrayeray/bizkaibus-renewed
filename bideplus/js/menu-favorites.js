@@ -99,7 +99,7 @@
         items.forEach(function (item) {
             const pin = item.querySelector('.tile-pin');
             const isFavorite = favorites.includes(slugOf(item));
-            const name = item.querySelector('a.tile').getAttribute('data-name');
+            const name = nameOf(slugOf(item));
             let label = translate('menu.nets.add', 'Añadir {name} a tus redes', { name: name });
             if (isFavorite) label = translate('menu.nets.remove', 'Quitar {name} de tus redes', { name: name });
             let word = translate('menu.nets.addShort', 'Añadir');
@@ -175,17 +175,18 @@
         });
         localsEmpty.hidden = active.length > 0;
         localsManage.hidden = active.length === 0;
-        // Plegada: solo el título y, debajo, sus comarcas (los nombres ya traducidos de sus chips).
+        // Plegada: solo el título y, debajo, sus comarcas, en el idioma de la app (los chips se traducen después).
         localsBody.hidden = localsClosed;
         localsToggle.setAttribute('aria-expanded', String(!localsClosed));
         localsSummary.textContent = active.map(function (id) {
-            return locals.querySelector('[data-locals-chip="' + id + '"]').textContent;
+            return translate('pack.' + id + '.name', locals.querySelector('[data-locals-chip="' + id + '"]').textContent, {});
         }).join(' · ');
         localsSummary.hidden = !localsClosed || active.length === 0;
     }
 
     function nameOf(slug) {
-        return items[order.indexOf(slug)].querySelector('a.tile').getAttribute('data-name');
+        const name = items[order.indexOf(slug)].querySelector('a.tile').getAttribute('data-name');
+        return translate('net.' + slug + '.name', name, {});
     }
 
     // Lo que se acaba de hacer, dicho con palabras y con vuelta atrás: la ficha cambia de lista y, sin esto, desaparece

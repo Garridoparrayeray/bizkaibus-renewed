@@ -80,28 +80,32 @@ class Gtfs
 
     // «San Juan-artia» -> «San Juan-Artia», «Fermín Calbetón-guilló» -> «Fermín Calbetón-Guilló»: mayúscula en la
     // minúscula que va justo detrás de «letra + -». Nada más: ni tras un espacio ni en «N-634» o «Irun - Behobia».
-    public static function capitalAfterHyphen(string $sName): string
+    // Con $aOnly, solo en esos nombres, escritos como van («Lasarte-Oria»).
+    public static function capitalAfterHyphen(string $sName, array $aOnly = []): string
     {
+        if ($aOnly !== []) {
+            return str_ireplace($aOnly, $aOnly, $sName);
+        }
         return (string)preg_replace_callback('/(?<=\p{L}-)\p{Ll}/u', fn($aM) => mb_strtoupper($aM[0]), $sName);
     }
 
     /*
      * Con gtfs.capital_after_hyphen en la ficha de la red (Irunbus), capitalAfterHyphen en los nombres de línea y de
      * parada y en los rótulos de los viajes. No va en todas las redes: «Cambo-les-Bains» (SNCF) o «Sasoeta-ko»
-     * (Lasarte) están bien escritos.
+     * (Lasarte) están bien escritos; en Lasarte, solo en el nombre del pueblo ($aOnly).
      */
-    public static function withCapitalAfterHyphen(array $aRoutes, array $aStops, array $aTrips): array
+    public static function withCapitalAfterHyphen(array $aRoutes, array $aStops, array $aTrips, array $aOnly = []): array
     {
         foreach ($aRoutes as &$aRoute) {
-            $aRoute['name'] = self::capitalAfterHyphen($aRoute['name']);
+            $aRoute['name'] = self::capitalAfterHyphen($aRoute['name'], $aOnly);
         }
         unset($aRoute);
         foreach ($aStops as &$aStop) {
-            $aStop['name'] = self::capitalAfterHyphen($aStop['name']);
+            $aStop['name'] = self::capitalAfterHyphen($aStop['name'], $aOnly);
         }
         unset($aStop);
         foreach ($aTrips as &$aTrip) {
-            $aTrip['headsign'] = self::capitalAfterHyphen($aTrip['headsign']);
+            $aTrip['headsign'] = self::capitalAfterHyphen($aTrip['headsign'], $aOnly);
         }
         unset($aTrip);
         return [$aRoutes, $aStops, $aTrips];

@@ -188,12 +188,19 @@ class Networks
         return self::sentence($aNames, $sAnd);
     }
 
+    // Si su directo dice algo más que el horario. El de Euskotren solo lo repite (live_repeats_schedule): no se anuncia
+    // como tiempo real en las listas, en los buscadores ni en llms.txt.
+    public static function hasOwnLive(array $aNetwork): bool
+    {
+        return !empty($aNetwork['live']) && empty($aNetwork['live_repeats_schedule']);
+    }
+
     // Todas (net.apps), las que tienen directo (net.apps.live) o las que notan solas el servicio reducido por el
     // directo (net.apps.reduced, con reduced_service.live).
     private static function inList(array $aNetwork, string $sList): bool
     {
         if ($sList === 'net.apps.live') {
-            return !empty($aNetwork['live']);
+            return self::hasOwnLive($aNetwork);
         }
         if ($sList === 'net.apps.reduced') {
             return isset($aNetwork['reduced_service']['live']);

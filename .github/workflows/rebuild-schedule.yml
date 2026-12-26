@@ -193,12 +193,16 @@ jobs:
             || echo "::notice::Aún no hay copias guardadas de los GTFS (release «gtfs-guardados»)"
           echo "BIDE_GTFS_GUARDADOS=$RUNNER_TEMP/gtfs-guardados" >> "$GITHUB_ENV"
           echo "BIDE_GTFS_NUEVOS=$RUNNER_TEMP/gtfs-nuevos" >> "$GITHUB_ENV"
+          # Los servidores que ya no responden hoy: con las demás redes no se vuelven a gastar todos los intentos.
+          echo "BIDE_SERVIDORES_CAIDOS=$RUNNER_TEMP/servidores-caidos" >> "$GITHUB_ENV"
 
       - name: Rebuild BizkaiBus+ database
         if: steps.modo.outputs.redes == 'todas' || contains(format(' {0} ', steps.modo.outputs.redes), ' bus ')
         run: |
           set -o pipefail
-          php bideplus/scripts/build-database.php --network=bus 2>&1 | tee "$RUNNER_TEMP/bus-build.log"
+          # Si con lo de hoy no sale la base, con la última copia buena de su GTFS.
+          php bideplus/scripts/build-database.php --network=bus 2>&1 | tee "$RUNNER_TEMP/bus-build.log" \
+            || BIDE_SOLO_GUARDADOS=1 php bideplus/scripts/build-database.php --network=bus 2>&1 | tee -a "$RUNNER_TEMP/bus-build.log"
           # Lo que el constructor descarta del origen (paradas que faltan) va a los avisos del dueño.
           grep -h "quitados de sus viajes" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- bus: /' >> "$RUNNER_TEMP/avisos.md" || true
           grep -h "copia guardada" "$RUNNER_TEMP/bus-build.log" | sort -u | sed 's/^AVISO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
@@ -222,6 +226,11 @@ jobs:
             # Lurraldebus que falló un momento): el código se recoge sin que corte.
             CODIGO=0
             php bideplus/scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" 2> "$RUNNER_TEMP/build-$network.err" || CODIGO=$?
+            if [ "$CODIGO" -ne 0 ] || [ ! -s "$RUNNER_TEMP/$db.sqlite" ]; then
+              # Con lo de hoy no sale (vacío, caducado, roto): con la última copia buena de su GTFS, si la hay.
+              CODIGO=0
+              BIDE_SOLO_GUARDADOS=1 php bideplus/scripts/build-database.php --network="$network" --output="$RUNNER_TEMP/$db.sqlite" 2>> "$RUNNER_TEMP/build-$network.err" || CODIGO=$?
+            fi
             cat "$RUNNER_TEMP/build-$network.err" >&2
             grep -h "copia guardada" "$RUNNER_TEMP/build-$network.err" | sort -u | sed 's/^AVISO: /- /' >> "$RUNNER_TEMP/avisos.md" || true
             if [ "$CODIGO" -eq 0 ] && [ -s "$RUNNER_TEMP/$db.sqlite" ]; then
@@ -276,11 +285,16 @@ jobs:
             || gh release create gtfs-guardados --repo "$GITHUB_REPOSITORY" --prerelease --title "Copias guardadas de los GTFS (no es una versión)" \
               --notes "El último GTFS que se bajó bien de cada red, tal cual lo publicó el operador. Si un día no responde ni la fuente ni su respaldo, la reconstrucción usa esta copia (bideplus/scripts/build/download.php)." \
             || true
-          if gh release upload gtfs-guardados "${NUEVAS[@]}" --repo "$GITHUB_REPOSITORY" --clobber; then
-            echo "Copias guardadas: $(printf '%s ' "${NUEVAS[@]##*/}")"
-          else
-            echo "::warning::No se han podido guardar las copias de los GTFS; quedan las de antes"
-          fi
+          # Una a una y sin --clobber, que borra la vieja antes de subir la nueva: si se cortaba, no quedaba ninguna.
+          export RELEASE=gtfs-guardados
+          source .github/scripts/pace-data.sh
+          for f in "${NUEVAS[@]}"; do
+            if subir_acumulado "$f"; then
+              echo "Copia guardada: ${f##*/}"
+            else
+              echo "::warning::No se ha podido guardar la copia ${f##*/}; queda la de antes"
+            fi
+          done
 
       - name: Verify databases exist and are non-empty
         run: |
@@ -353,6 +367,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: |
+          # Los precios nuevos que no están comprobados y las tarifas de otro año, a los avisos del dueño.
+          export BIDE_AVISOS="$RUNNER_TEMP/avisos.md"
           php bideplus/scripts/build-planner.php --out="$RUNNER_TEMP/plan" --databases=bideplus/data \
             --except="$REDES_RESERVADAS" --previous="$RUNNER_TEMP/ayer"
           echo "clave=osm-$(date -u +%G-%V)-$(printf '%s' "$MAPAS_OSM $MAPAS_ALREDEDOR" | sha1sum | cut -c1-8)" >> "$GITHUB_OUTPUT"

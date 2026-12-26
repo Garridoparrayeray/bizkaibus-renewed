@@ -138,6 +138,7 @@ class Live
                 $aVehicles = (new GtfsRealtimeClient($aConfig))->fetchVehiclePositions();
             }
             $TripMatcher = new TripDelayMatcher($aTrips, $JourneyModel, $iMidnight, $aVehicles);
+            $TripMatcher->noteGone((new GtfsRealtimeClient($aConfig))->goneTrips(), $JourneyModel);
             if ($TripMatcher->matchedJourneys() > 0 && self::tripIdsCover($aConfig, $TripMatcher->matchedJourneys(), count($aTrips))) {
                 return $TripMatcher;
             }
