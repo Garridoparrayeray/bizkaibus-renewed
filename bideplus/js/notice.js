@@ -61,6 +61,11 @@ const BideNotice = (() => {
         return more;
     }
 
+    function dismiss() {
+        remember(current.id);
+        render();
+    }
+
     function build(notice) {
         const banner = document.createElement('div');
         banner.className = 'bide-notice';
@@ -88,10 +93,7 @@ const BideNotice = (() => {
         close.className = 'bide-notice-close';
         close.setAttribute('aria-label', I18n.t('bide.notice.close'));
         close.textContent = '×';
-        close.addEventListener('click', () => {
-            remember(notice.id);
-            render();
-        });
+        close.addEventListener('click', dismiss);
 
         banner.append(badge, body, close);
         return banner;
@@ -108,6 +110,23 @@ const BideNotice = (() => {
             return;
         }
         header.after(build(current));
+    }
+
+    // El cartel que ya trae la página se queda: cambiarlo por otro igual sería, para el navegador, contenido nuevo que
+    // llega tarde (el LCP que mide Google). Se quita su copia oculta y se le pone el botón de cerrar. Solo se cambia si
+    // hay que pintarlo de otra forma: ya cerrado o caducado, en otro idioma o con direcciones que enlazar.
+    function adopt() {
+        let place = '.bide-notice-narrow';
+        let hiddenPlace = '.bide-notice-wide';
+        if (DESKTOP.matches) [place, hiddenPlace] = [hiddenPlace, place];
+        const banner = document.querySelector(place);
+        const sameLang = I18n.getLang() === document.documentElement.dataset.serverLang;
+        if (!banner || !sameLang || !isShown(current) || BideLinks.split(textFor(current)).length > 1) {
+            render();
+            return;
+        }
+        document.querySelectorAll(hiddenPlace).forEach((node) => node.remove());
+        banner.querySelector('.bide-notice-close').addEventListener('click', dismiss);
     }
 
     async function load() {
@@ -135,7 +154,7 @@ const BideNotice = (() => {
         if (current !== null && !isShown(current)) render();
     }
 
-    if (current !== null) render();
+    if (current !== null) adopt();
     firstLoad = load();
     setInterval(tick, TICK_MS);
     document.addEventListener('visibilitychange', tick);

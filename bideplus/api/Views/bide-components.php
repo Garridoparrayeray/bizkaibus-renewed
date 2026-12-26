@@ -99,8 +99,8 @@ function bideNoticeAttribute(array|null $aNotice): string
     return ' data-notice="' . htmlspecialchars(json_encode($aNotice, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) . '"';
 }
 
-// El cartel del aviso general ya puesto en la página, con las mismas piezas que js/notice.js, que lo cambia por el suyo
-// en cuanto carga. Va dos veces y el CSS enseña una: bide-notice-wide, encima de toda la página en ordenador;
+// El cartel del aviso general ya puesto en la página, con las mismas piezas que js/notice.js, que se queda con él al
+// cargar. Va dos veces y el CSS enseña una: bide-notice-wide, encima de toda la página en ordenador;
 // bide-notice-narrow, debajo de la cabecera en el móvil. Google no lo usa como resumen de la página (data-nosnippet).
 function bideNotice(array|null $aNotice, string $sPlaceClass): string
 {
