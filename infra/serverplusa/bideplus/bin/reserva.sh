@@ -19,11 +19,16 @@ avisar() {
   curl -fsS -m 10 --retry 2 -o /dev/null --data-raw "$2" "$URL" || true
 }
 
-if "$INFRA/bin/cambio.sh" estado 2>/dev/null | grep -q ' va a VERCEL'; then
-  echo "[reserva] www va a Vercel: no se copia nada (allí manda Upstash)"
-  avisar ok 'en pausa: www va a Vercel'
-  exit 0
-fi
+# En una variable y no con «| grep -q»: grep cierra al encontrarlo, cambio.sh muere al escribir la línea siguiente y con
+# pipefail el «if» daba siempre que no.
+LUGAR=$("$INFRA/bin/cambio.sh" estado 2>/dev/null || true)
+case "$LUGAR" in
+  *' va a VERCEL'*)
+    echo "[reserva] www va a Vercel: no se copia nada (allí manda Upstash)"
+    avisar ok 'en pausa: www va a Vercel'
+    exit 0
+    ;;
+esac
 
 SALIDA=$(docker compose --project-directory "$INFRA" -f "$INFRA/docker-compose.yml" run --rm -T almacen reserva 2>&1)
 CODIGO=$?

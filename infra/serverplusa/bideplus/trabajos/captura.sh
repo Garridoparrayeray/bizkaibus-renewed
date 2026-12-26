@@ -292,12 +292,21 @@ evaluar() {
   fi
 }
 
+archivar_motor() {
+  archivar "$1" "capturas/$RED" vm "$(release_capturas)" \
+    capturas muestras-ritmo.jsonl muestras-tramos.jsonl cobertura.jsonl && touch "$1/.archivado"
+}
+
 evaluar_anterior() {
   if [ -z "$ANTERIOR" ]; then
     return 0
   fi
   evaluar "$ANTERIOR" "$1"
-  borrar_bloque "$ANTERIOR"
+  if [ -f "$ANTERIOR/.archivado" ] || archivar_motor "$ANTERIOR"; then
+    borrar_bloque "$ANTERIOR"
+  else
+    aviso "$(basename "$ANTERIOR") sigue sin archivar: se queda en $TRABAJO y se reintenta al reiniciar"
+  fi
   ANTERIOR=""
 }
 
@@ -318,8 +327,7 @@ terminar_motor() {
     touch "$sBloque/.muestras"
   fi
   if [ ! -f "$sBloque/.archivado" ]; then
-    archivar "$sBloque" "capturas/$RED" vm "$(release_capturas)" \
-      capturas muestras-ritmo.jsonl muestras-tramos.jsonl cobertura.jsonl && touch "$sBloque/.archivado"
+    archivar_motor "$sBloque" || true
   fi
   evaluar_anterior "$sBloque"
   ANTERIOR=$sBloque
@@ -350,7 +358,8 @@ terminar_directo() {
   local sBloque=$1 iCapturas
   iCapturas=$(capturas_de "$sBloque")
   if ((iCapturas > 0)); then
-    archivar "$sBloque" "capturas/$RED" vm "$(release_capturas)" capturas
+    # Sin archivar (disco lleno) no se borra: se queda y se reintenta al reiniciar.
+    archivar "$sBloque" "capturas/$RED" vm "$(release_capturas)" capturas || return 0
     marcar "$iCapturas"
   fi
   borrar_bloque "$sBloque"
@@ -360,7 +369,7 @@ terminar_avisos() {
   local sBloque=$1 iCapturas
   iCapturas=$(capturas_de "$sBloque")
   if ((iCapturas > 0)); then
-    archivar "$sBloque" avisos av avisos capturas
+    archivar "$sBloque" avisos av avisos capturas || return 0
     marcar "$iCapturas"
   fi
   borrar_bloque "$sBloque"

@@ -194,31 +194,43 @@ cambiar_a() {
   sleep 3
 }
 
+# La versión puesta que aún no ha pasado las pruebas y la buena de antes («nueva anterior»). Si el despliegue se corta a
+# medias (un reinicio, un corte de luz), la pasada siguiente la ve y las repite, en vez de darla por buena.
+POR_COMPROBAR="$BASE/por-comprobar"
+sin_comprobar() { [ "$(cut -d' ' -f1 "$POR_COMPROBAR" 2>/dev/null)" = "$1" ]; }
+
 poner() {
   local NUEVA=$1 ANTERIOR
   [ -f "$RELEASES/$NUEVA/casa/nginx-server.conf" ] || falla "no está descargada la versión $NUEVA"
   ANTERIOR=$(actual)
+  if sin_comprobar "$ANTERIOR"; then ANTERIOR=$(cut -d' ' -f2 "$POR_COMPROBAR"); fi
   # La primera vez nginx y PHP aún no están en marcha (nginx arranca aunque no haya versión).
   compose up -d --wait --wait-timeout 180 web app >/dev/null || falla "no arrancan nginx y PHP (docker compose logs web app)"
   probar_nginx "$NUEVA" || falla "nginx no acepta la configuración de $NUEVA"
   log "poniendo $NUEVA (antes: $ANTERIOR)"
+  echo "$NUEVA $ANTERIOR" > "$POR_COMPROBAR"
   cambiar_a "$NUEVA"
   if ! "$INFRA/bin/smoke.sh" http://127.0.0.1:8090 "$(jq -r .commit "$RELEASES/$NUEVA/casa/version.json")"; then
     if [ -d "$RELEASES/$ANTERIOR" ]; then
       log "la versión $NUEVA no pasa las pruebas: vuelvo a $ANTERIOR"
       cambiar_a "$ANTERIOR"
       retener "$NUEVA" "$ANTERIOR"
+      rm -f "$POR_COMPROBAR"
     fi
     falla "la versión $NUEVA no pasa las pruebas de humo"
   fi
   vaciar_cloudflare
+  rm -f "$POR_COMPROBAR"
   log "servida: $NUEVA"
 }
+
+# Los restos de una descarga cortada. También antes de mirar el espacio: sin sitio, no se llegaba nunca a borrarlos.
+podar_restos() { find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -name '.*' -mmin +60 -exec rm -rf {} +; }
 
 podar() {
   local SERVIDA
   SERVIDA=$(actual)
-  find "$RELEASES" -mindepth 1 -maxdepth 1 -type d -name '.*' -mmin +60 -exec rm -rf {} +
+  podar_restos
   # Con solo la servida en disco (un servidor recién montado), grep no saca nada y sale con 1: no es un error.
   { versiones | grep -vxF "$SERVIDA" || true; } | head -n "-$((GUARDAR - 1))" | while read -r VIEJA; do
     log "borrando la versión vieja $VIEJA"
@@ -292,6 +304,10 @@ bajar_si_hay_nueva() {
   [[ "$NUEVA" =~ $FORMATO_VERSION ]] || falla "la ficha de $VIA trae una versión rara: $NUEVA"
   SERVIDA=$(actual)
   if [ "$NUEVA" = "$SERVIDA" ]; then
+    if sin_comprobar "$SERVIDA"; then
+      log "$SERVIDA se puso pero no llegó a pasar las pruebas: se repiten"
+      poner "$SERVIDA"
+    fi
     return 0
   fi
   if retenida "$NUEVA"; then
@@ -306,6 +322,7 @@ bajar_si_hay_nueva() {
     return 0
   fi
   if [ ! -d "$RELEASES/$NUEVA" ]; then
+    podar_restos
     LIBRE=$(df --output=avail -m "$BASE" | tail -n 1)
     [ "$LIBRE" -ge "$ESPACIO_MINIMO_MB" ] || falla "quedan $LIBRE MB en $BASE y hacen falta $ESPACIO_MINIMO_MB"
     log "bajando $NUEVA de $VIA ($(( ${BYTES:-0} / 1048576 )) MB)"
