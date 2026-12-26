@@ -328,6 +328,8 @@ if ($aContent['type'] === 'line') {
 
 <?= bideTabbar() ?>
 
+<?= bideWithoutTexts(bideLegalPending()) ?>
+
     <dialog id="schedule-modal" class="schedule-modal">
         <button id="schedule-modal-close" class="btn-icon schedule-modal-close" type="button" aria-label="Cerrar" data-i18n-attr="aria-label:app.close">
             <?= BIDE_ICONS['close'] ?>

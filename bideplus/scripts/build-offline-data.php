@@ -16,6 +16,7 @@ require_once __DIR__ . '/../api/autoload.php';
 
 use Core\DisplayName;
 use Core\Networks;
+use Services\OnDemand;
 
 const OFFLINE_FORMAT = 2;
 // Como el motor sin datos del bus: la salida real de cabecera va un minuto después de la publicada.
@@ -28,6 +29,10 @@ const ESTIMATE_DAY_BITS = ['laborable' => 0b0011111, 'fin_semana' => 0b1100000];
 const CALENDAR_WEEKDAYS = 0;
 const CALENDAR_ADDED_DAYS = 1;
 const CALENDAR_REMOVED_DAYS = 2;
+// Cómo se sube en cada paso («boardings»): 0, con normalidad; 1, no se sube; de 2 en adelante, a demanda con la regla
+// «onDemand» de esa posición menos 2.
+const BOARDING_NONE = 1;
+const BOARDING_FIRST_RULE = 2;
 
 $sOut = __DIR__ . '/../offline-data';
 foreach ($argv as $sArg) {
@@ -66,10 +71,12 @@ function buildOfflineNetwork(string $sSlug, array $aNetwork): array
     $Patterns = new IndexedList();
     $Timings = new IndexedList();
     $Dwells = new IndexedList();
+    $Boardings = new IndexedList();
+    [$aPickups, $aRules] = offlinePickups($Pdo);
     $Estimates = new IndexedList();
     $aTrips = [];
     $aStopsUsed = [];
-    foreach (journeyStopTimes($Pdo) as [$sJourneyId, $aStops, $aTimes, $aMeters, $iFirstDeparture, $aDepartures]) {
+    foreach (journeyStopTimes($Pdo) as [$sJourneyId, $aStops, $aTimes, $aMeters, $iFirstDeparture, $aDepartures, $aOrders]) {
         if (!isset($aJourneys[$sJourneyId]) || \count($aStops) < 2) {
             continue;
         }
@@ -84,9 +91,11 @@ function buildOfflineNetwork(string $sSlug, array $aNetwork): array
         $iPattern = $Patterns->add($sPatternKey, [$aLineIndex[$aJourney['line_id']], (string)$aJourney['headsign'], $aStops]);
         $aOffsets = array_map(fn($iTime) => $iTime - $iFirst, $aTimes);
         $aDwell = array_map(fn($iDeparture, $iTime) => $iDeparture - $iTime, $aDepartures, $aTimes);
-        $sTimingKey = implode(',', $aOffsets) . '|' . implode(',', $aDwell);
+        $aBoarding = array_map(fn($iOrder) => $aPickups[$sJourneyId][$iOrder] ?? 0, $aOrders);
+        $sTimingKey = implode(',', $aOffsets) . '|' . implode(',', $aDwell) . '|' . implode(',', $aBoarding);
         $iTiming = $Timings->add($sTimingKey, $aOffsets);
         $Dwells->add($sTimingKey, $aDwell);
+        $Boardings->add($sTimingKey, $aBoarding);
         $iCalendar = $aCalendarIndex[$aJourney['calendar_id']];
         $aTrip = [$iPattern, $iTiming, $iFirst, $iCalendar, (string)$aJourney['trip_number'], (int)$aJourney['first_departure_seconds']];
         if ($Estimator !== null) {
@@ -116,7 +125,10 @@ function buildOfflineNetwork(string $sSlug, array $aNetwork): array
         'patterns' => $Patterns->values(),
         'timings' => $Timings->values(),
         // Lo que espera en cada parada (salida menos llegada), 0 si nunca espera: la hora de salida del horario.
-        'dwells' => array_map('dwellsOrZero', $Dwells->values()),
+        'dwells' => array_map('listOrZero', $Dwells->values()),
+        // Dónde no se sube o se sube a demanda (la tabla pickups), 0 si en todas las paradas se sube con normalidad.
+        'boardings' => array_map('listOrZero', $Boardings->values()),
+        'onDemand' => $aRules,
         'trips' => $aTrips,
         'estimates' => array_column($Estimates->values(), 0),
         'estimateTrusted' => array_column($Estimates->values(), 1),
@@ -142,14 +154,46 @@ function offlineDisplayNames(array $aData, array $aNetwork): array
     return $aData;
 }
 
-// Cada valor distinto se guarda una vez y los viajes lo nombran por su posición.
-function dwellsOrZero(array $aDwell): array|int
+function listOrZero(array $aValues): array|int
 {
-    if (max(array_map('abs', $aDwell)) === 0) {
+    if (max(array_map('abs', $aValues)) === 0) {
         return 0;
     }
-    return $aDwell;
+    return $aValues;
 }
+
+// [viaje => [orden => cómo se sube (BOARDING_*)], las reglas a demanda distintas, como las da la API]. Sin la tabla
+// (una base de antes), nada.
+function offlinePickups(PDO $Pdo): array
+{
+    $aPickups = [];
+    $aRules = [];
+    if (!$Pdo->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pickups'")->fetchColumn()) {
+        return [$aPickups, $aRules];
+    }
+    $Statement = $Pdo->query('
+        SELECT pk.service_journey_id, pk.seq_order, pk.pickup_type, br.booking_type, br.prior_notice_last_day,
+               br.prior_notice_last_time, br.prior_notice_duration_min, br.phone_number, br.url, br.message
+        FROM pickups pk
+        LEFT JOIN booking_rules br ON br.id = pk.booking_rule_id
+    ', PDO::FETCH_ASSOC);
+    foreach ($Statement as $aRow) {
+        $iCode = BOARDING_NONE;
+        if ((int)$aRow['pickup_type'] !== 1) {
+            $aRule = OnDemand::forOutput($aRow);
+            $iRule = array_search($aRule, $aRules, true);
+            if ($iRule === false) {
+                $iRule = \count($aRules);
+                $aRules[] = $aRule;
+            }
+            $iCode = BOARDING_FIRST_RULE + $iRule;
+        }
+        $aPickups[$aRow['service_journey_id']][(int)$aRow['seq_order']] = $iCode;
+    }
+    return [$aPickups, $aRules];
+}
+
+// Cada valor distinto se guarda una vez y los viajes lo nombran por su posición.
 
 final class IndexedList
 {
@@ -224,7 +268,7 @@ function offlineJourneys(PDO $Pdo, array $aLineIndex, array $aCalendarIndex): ar
     return $aJourneys;
 }
 
-// [id, paradas, horas, metros desde la cabecera, salida de la cabecera]
+// [id, paradas, horas de llegada, metros desde la cabecera, salida de la cabecera, horas de salida, orden de cada paso]
 function journeyStopTimes(PDO $Pdo): Generator
 {
     $sMeters = 'NULL';
@@ -239,11 +283,12 @@ function journeyStopTimes(PDO $Pdo): Generator
     $aMeters = [];
     $iFirstDeparture = null;
     $aDepartures = [];
-    $Statement = $Pdo->query("SELECT service_journey_id, stop_id, arrival_seconds, departure_seconds, $sMeters AS dist_m FROM passing_times ORDER BY service_journey_id, seq_order");
+    $aOrders = [];
+    $Statement = $Pdo->query("SELECT service_journey_id, seq_order, stop_id, arrival_seconds, departure_seconds, $sMeters AS dist_m FROM passing_times ORDER BY service_journey_id, seq_order");
     foreach ($Statement as $aRow) {
         if ($aRow['service_journey_id'] !== $sCurrent) {
             if ($sCurrent !== null) {
-                yield [$sCurrent, $aStops, $aTimes, $aMeters, $iFirstDeparture, $aDepartures];
+                yield [$sCurrent, $aStops, $aTimes, $aMeters, $iFirstDeparture, $aDepartures, $aOrders];
             }
             $sCurrent = $aRow['service_journey_id'];
             $aStops = [];
@@ -251,6 +296,7 @@ function journeyStopTimes(PDO $Pdo): Generator
             $aMeters = [];
             $iFirstDeparture = null;
             $aDepartures = [];
+            $aOrders = [];
         }
         $iTime = $aRow['arrival_seconds'] ?? $aRow['departure_seconds'];
         if ($iTime === null) {
@@ -263,9 +309,10 @@ function journeyStopTimes(PDO $Pdo): Generator
         $aTimes[] = (int)$iTime;
         $aDepartures[] = (int)($aRow['departure_seconds'] ?? $iTime);
         $aMeters[] = $aRow['dist_m'];
+        $aOrders[] = (int)$aRow['seq_order'];
     }
     if ($sCurrent !== null) {
-        yield [$sCurrent, $aStops, $aTimes, $aMeters, $iFirstDeparture, $aDepartures];
+        yield [$sCurrent, $aStops, $aTimes, $aMeters, $iFirstDeparture, $aDepartures, $aOrders];
     }
 }
 

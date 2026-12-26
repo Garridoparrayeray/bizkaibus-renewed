@@ -52,10 +52,12 @@ class StopsController
         // Con un id viejo (el operador ha renumerado la parada), la de ahora y el viejo en oldId: la app cambia sus favoritos.
         $aStop['oldId'] ??= null;
         $aStop['lines'] = $StopModel->linesServing($sStopId);
-        // Si en la parada solo terminan viajes (no sale ninguno), la más cercana de la que salen esas líneas.
+        // Si en la parada solo terminan viajes (no sale ninguno) o solo se puede bajar, la más cercana donde se cogen esas
+        // líneas.
         $aStop['terminusOnly'] = $StopModel->terminusOnly($sStopId);
+        $aStop['dropOffOnly'] = $StopModel->dropOffOnly($sStopId);
         $aStop['departureStop'] = null;
-        if ($aStop['terminusOnly']) {
+        if ($aStop['terminusOnly'] || $aStop['dropOffOnly']) {
             $aStop['departureStop'] = $StopModel->nearestDeparture($aStop, $aStop['lines'], self::DEPARTURE_STOP_METERS);
         }
         Response::json($aStop);
