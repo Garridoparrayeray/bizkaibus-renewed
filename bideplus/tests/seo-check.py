@@ -113,7 +113,7 @@ code, headers, page = fetch('/stops/2877')
 expect('id="app-title" class="app-title"' in page and '<h1 id="app-title"' not in page, '/stops/2877: la marca sigue siendo el H1')
 # Info, el aviso legal y los textos de Ajustes son iguales en todas: no van en las páginas de parada, línea y red, y sí en
 # la portada (Info y el aviso legal los da /api/app/info).
-SHARED_TEXTS = ('legal.owner"', 'bide.info.aboutText"', 'id="legal-panel"', 'invitarme a un café')
+SHARED_TEXTS = ('legal.owner"', 'bide.info.aboutText"', 'legal.intro"', 'invitarme a un café')
 for path in ('/stops/2877', '/lines/651', '/?red=metro', '/stops/2877?lang=eu'):
     code, headers, page = fetch(path)
     expect(not [text for text in SHARED_TEXTS if text in page], f'{path}: lleva el texto común de Info, Ajustes o el aviso legal')

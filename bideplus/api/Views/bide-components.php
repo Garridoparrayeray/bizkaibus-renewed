@@ -381,7 +381,7 @@ function bideFeedback(): string
         . '<span class="bide-feedback-count" data-feedback-count>0 / 1500</span></label>'
         . '<label class="bide-feedback-email"><span data-i18n="bide.feedback.emailLabel">Tu correo</span><small data-i18n="bide.feedback.emailHint">Opcional, solo si quieres respuesta.</small>'
         . '<input type="email" maxlength="190" autocomplete="email" inputmode="email" data-feedback-reply></label>'
-        . '<label class="bide-feedback-tech"><input type="checkbox" checked data-feedback-tech><span><strong data-i18n="bide.feedback.tech">Incluir datos técnicos</strong><small data-i18n="bide.feedback.techHint">Versión, sistema y pantalla. Nunca tu ubicación ni tus datos.</small></span></label>'
+        . '<label class="bide-feedback-tech"><input type="checkbox" data-feedback-tech><span><strong data-i18n="bide.feedback.tech">Incluir datos técnicos</strong><small data-i18n="bide.feedback.techHint">Versión, navegador, pantalla y la página en la que estás. Nunca tu ubicación.</small></span></label>'
         . '<div class="bide-feedback-actions"><button type="button" class="bide-button" data-feedback-send data-i18n="bide.feedback.send">Enviar</button>'
         . '<button type="button" class="bide-button is-secondary" data-feedback-copy data-i18n="bide.feedback.copy">Copiar mensaje</button></div>'
         . '<p class="bide-feedback-status" data-feedback-status role="status"></p></section>';
@@ -654,11 +654,10 @@ function bideViews(bool $bInfo = true): string
 
     $sHtml .= bideSettings($sBack);
     $sHtml .= bideLocalsView($sBack);
-    if ($bInfo) {
-        $sHtml .= bideInfoView();
+    if (!$bInfo) {
+        return $sHtml . bideInfoPending() . '</div>';
     }
-
-    return $sHtml . '</div>';
+    return $sHtml . bideInfoView() . '</div>';
 }
 
 // Info: sobre Bide+, preguntas, sugerencias, fuentes, datos de cada red, autor, novedades y el enlace al aviso legal.
@@ -690,14 +689,33 @@ function bidePlusaFooter(string $sPlacement): string
 
 /*
  * Info y el aviso legal para las páginas de línea, parada y red. Es el mismo texto en miles de páginas (más de la mitad
- * de cada una) y hay buscadores que lo toman por suyo, así que no va en ellas: js/deferred.js lo pide a /api/app/info
- * la primera vez que se abren. La portada de Bide+ (menu.php) sí los lleva.
+ * de cada una) y hay buscadores que lo toman por suyo, así que no va en ellas: llevan la vista y el diálogo vacíos, que
+ * se abren al momento, y js/deferred.js los rellena con /api/app/info la primera vez. La portada de Bide+ (menu.php) sí
+ * los lleva enteros.
  */
 function bideDeferred(): string
 {
     ob_start();
     require __DIR__ . '/legal.php';
     return bideInfoView() . ob_get_clean();
+}
+
+function bideInfoPending(): string
+{
+    return '<section class="bide-view" data-bide-view="info" hidden><header class="bide-view-head">' . bideBackButton()
+        . '<h2 data-i18n="info.title">Información</h2></header>' . bideDeferredStatus('info') . '</section>';
+}
+
+function bideLegalPending(): string
+{
+    return '<dialog id="legal-panel" class="legal-panel"><button id="legal-close" class="btn-icon legal-close" type="button" aria-label="Cerrar" data-i18n-attr="aria-label:app.close">'
+        . BIDE_ICONS['close'] . '</button><h3 data-i18n="legal.title">Aviso legal, privacidad y cookies</h3>' . bideDeferredStatus('privacidad') . '</dialog>';
+}
+
+// «Cargando…» y, si no llega, por qué y un enlace a la portada, que los lleva (js/deferred.js).
+function bideDeferredStatus(string $sHash): string
+{
+    return '<p class="bide-empty" data-deferred-status="' . $sHash . '" role="status" data-i18n="app.loading">Cargando…</p>';
 }
 
 // Un trozo oculto de la página sin sus textos traducibles, por lo mismo que bideDeferred(): los pone js/i18n.js al

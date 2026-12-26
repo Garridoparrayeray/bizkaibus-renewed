@@ -956,7 +956,7 @@ $Expect('el límite no deja fuera a los que pueden haber pasado: las 5 que viene
 $NextDayModel = new class (buildFixture(40)) extends ServiceJourney {
     public array $aDays = [];
     public int $iFakeNow = 0;
-    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null): array
+    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null, bool $bWithDropOff = false): array
     {
         $iShift = $iDaysAhead * 86400;
         $iNow = $this->iFakeNow - $iShift;
@@ -1051,6 +1051,8 @@ $Expect('a demanda: la salida lleva a quién avisar, el día y la hora límite, 
     $aDemandItems[1]['onDemand'] === ['pickup' => 'agency', 'bookingType' => 2, 'lastDay' => 1, 'lastTime' => '20:00', 'noticeMinutes' => null,
         'phone' => '607151257', 'url' => 'https://example.org/reservas', 'message' => 'Parada a demanda'] && $aDemandItems[0]['onDemand'] === null,
     json_encode(array_column($aDemandItems, 'onDemand')));
+$aWithDropOff = (new ServiceJourney($PdoDemand))->upcomingAtStop('S1', 8, 4 * 3600, 0, null, true);
+$Expect('para casar los trenes de un andén (PlatformMatcher) entran también los pasos donde solo se baja', array_column($aWithDropOff, 'service_journey_id') === ['NORMAL', 'DEMANDA', 'BAJADA'], json_encode(array_column($aWithDropOff, 'service_journey_id')));
 $aDemandFirst = (new ServiceJourney($PdoDemand))->upcomingAtStop('S0', 8);
 $Expect('a demanda: en la primera parada, que es normal, ninguna va a demanda', count($aDemandFirst) === 3 && array_filter(array_column($aDemandFirst, 'pickup')) === [], json_encode(array_column($aDemandFirst, 'pickup')));
 $aOldItems = $BuildItems->invoke(null, (new \Services\ScheduleOnlyMatcher())->enrich((new ServiceJourney($PdoRun))->upcomingAtStop('S0', 8)), false);
@@ -1222,6 +1224,16 @@ $Expect('solo cuentan esas líneas y no los viajes de prueba: para la L4, K (150
     ($StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 400)['id'] ?? null) === 'K');
 $Expect('más allá del radio no se busca', $StopT->nearestDeparture($StopT->find('F'), $aOnlyL4, 120) === null
     && $StopT->nearestDeparture($StopT->find('N'), $aLinesT, 400) === null);
+// En C solo se puede bajar del k4 y del a3: no terminan ahí, pero tampoco se cogen; la L4 se coge en K.
+$Expect('sin la tabla de subidas, ninguna parada es solo de bajada', !$StopT->dropOffOnly('C') && !$StopT->dropOffOnly('F'));
+$PdoT->exec("CREATE TABLE pickups (service_journey_id TEXT, seq_order INTEGER, pickup_type INTEGER, booking_rule_id TEXT, PRIMARY KEY (service_journey_id, seq_order));
+    INSERT INTO passing_times VALUES ('k4', 3, 'F', 500, 500);
+    INSERT INTO pickups VALUES ('a3', 1, 1, NULL), ('k4', 2, 1, NULL);");
+$StopD = new \Models\Stop($PdoT);
+$Expect('donde pasan viajes que siguen y en ninguno se sube, solo de bajada; donde acaban o se sube a alguno, no',
+    $StopD->dropOffOnly('C') && !$StopD->terminusOnly('C') && !$StopD->dropOffOnly('F') && !$StopD->dropOffOnly('K') && !$StopD->dropOffOnly('N'));
+$Expect('no se propone una parada donde solo se baja', ($StopD->nearestDeparture($StopD->find('F'), $aLinesT, 400)['id'] ?? null) === 'K'
+    && ($StopD->nearestDeparture($StopD->find('C'), $aOnlyL4, 400)['id'] ?? null) === 'K');
 $Section('Parada renumerada por el operador: la dirección de ahora (el 301 de /stops y /pantalla)');
 $Expect('el id nuevo con la misma consulta (red, idioma, salida elegida)', \Core\PagePath::withId('/stops/1592', '12004', 'red=irunbus&lang=eu&linea=3')
     === '/stops/12004?red=irunbus&lang=eu&linea=3' && \Core\PagePath::withId('/pantalla/1592', '12004', '') === '/pantalla/12004');
@@ -1267,7 +1279,7 @@ $JourneyPm = new class ($aPatternsPm, $aSequencesPm, $aRowsPm) extends ServiceJo
         return array_intersect_key($this->aSequences, array_flip($aPatternIds));
     }
 
-    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null): array
+    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null, bool $bWithDropOff = false): array
     {
         if ($iDaysAhead !== 0) {
             return [];
@@ -1524,7 +1536,7 @@ $Expect('fechas de los avisos: rangos que cambian de mes, listas con comas, eusk
 // Día de huelga simulado en el directo: en las paradas de muestra solo pasa 1 de cada 4 trenes que tocaban.
 $aLiveRules = ['window_seconds' => 1200, 'rows_per_stop' => 40, 'min_expected' => 8, 'missing_share' => 0.6, 'confirm_seconds' => 900];
 $StrikeJourneys = new class (new PDO('sqlite::memory:')) extends ServiceJourney {
-    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null): array
+    public function upcomingAtStop(int|string $iStopId, int $iLimit = 8, int $iWindowSeconds = 4 * 3600, int $iDaysAhead = 0, int|null $iPastSeconds = null, bool $bWithDropOff = false): array
     {
         $aRows = [];
         for ($iTrain = 0; $iTrain < 8; $iTrain++) {
