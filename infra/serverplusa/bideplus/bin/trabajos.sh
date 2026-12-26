@@ -92,7 +92,8 @@ preparar() {
 # Al día con master y main. Si el motor tiene un recalibrado sin subir (falló el push), se rehace sobre main; si choca
 # con lo de main, se descarta: esta noche se recalcula.
 actualizar_copia() {
-  git -C "$COPIA" pull --quiet --ff-only
+  # Con «return»: se llama dentro de un «if», y ahí «set -e» no para nada.
+  git -C "$COPIA" pull --quiet --ff-only || return 1
   if ! git_motor -C "$MOTOR" pull --quiet --rebase origin main; then
     log "AVISO: el motor no se puede poner al día sobre main; se deja como main"
     git -C "$MOTOR" rebase --abort 2>/dev/null || true

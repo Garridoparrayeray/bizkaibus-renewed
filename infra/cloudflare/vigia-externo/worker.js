@@ -9,7 +9,9 @@
 // Configuración (Settings › Variables and Secrets del Worker):
 //   CF_DNS_TOKEN   secreto: token de Cloudflare con «Zone › DNS › Edit» solo de bideplus.eus
 //   CF_ZONE_ID     el Zone ID de bideplus.eus (Overview, columna de la derecha)
-//   AVISO_URL      opcional: una URL de healthchecks.io; recibe /fail cuando este Worker pasa www a Vercel
+//   AVISO_URL      opcional: una URL de healthchecks.io (periodo 5 minutos); recibe un ping en cada pasada buena y /fail
+//                  cuando este Worker pasa www a Vercel. Sin el ping bueno solo avisaba la primera vez: healthchecks
+//                  manda el correo al cambiar de estado. Mientras www siga en Vercel por él, no manda nada.
 // Y un Cron Trigger «* * * * *» (Settings › Triggers).
 
 const API = 'https://api.cloudflare.com/client/v4';
@@ -45,10 +47,14 @@ async function pasada(env) {
   }
   // Solo actúa si www va a casa (el túnel). Si ya va a Vercel, o a otro sitio, no es cosa suya.
   if (!String(registro.content).endsWith('.cfargotunnel.com')) {
+    if (!String(registro.comment || '').startsWith(MARCA)) {
+      await avisar(env, '');
+    }
     return;
   }
   for (let i = 0; i < PRUEBAS; i++) {
     if (await responde(PRUEBA_CASA, (estado) => estado === 200)) {
+      await avisar(env, '');
       return;
     }
     if (i < PRUEBAS - 1) {
@@ -75,8 +81,12 @@ async function pasada(env) {
     return;
   }
   console.log(`[vigía externo] www → Vercel (${VERCEL}). Antes iba a ${registro.content}`);
+  await avisar(env, '/fail');
+}
+
+async function avisar(env, resultado) {
   if (env.AVISO_URL) {
-    await fetch(`${env.AVISO_URL}/fail`).catch(() => null);
+    await fetch(`${env.AVISO_URL}${resultado}`).catch(() => null);
   }
 }
 

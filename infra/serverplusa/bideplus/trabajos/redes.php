@@ -79,7 +79,8 @@ function gtfsSources(): array
         $sMain = (string)($aGtfs['source'] ?? '');
         addOnce($aRows, $aSeen, $sMain, [$sSlug, $sMain, (string)($aGtfs['fallback_source'] ?? '') ?: '-']);
         foreach ($aGtfs['sources'] ?? [] as $sSource => $sUrl) {
-            addOnce($aRows, $aSeen, (string)$sUrl, [$sSlug . '-' . $sSource, (string)$sUrl, '-']);
+            $sFallback = (string)($aGtfs['fallback_sources'][$sSource] ?? '');
+            addOnce($aRows, $aSeen, (string)$sUrl, [$sSlug . '-' . $sSource, (string)$sUrl, $sFallback ?: '-']);
         }
     }
     return $aRows;
