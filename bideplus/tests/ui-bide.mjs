@@ -1,3 +1,6 @@
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
 
 // Bide+ como una sola app: navegador del móvil, app instalada (pestañas), ordenador (columna lateral),
@@ -755,6 +758,47 @@ fakeNotice = { notice: null };
 await go('/');
 await sleep(1500);
 check('aviso general · sin aviso, no sale nada', await ev("!document.querySelector('.bide-notice')"));
+
+// La página ya trae el cartel puesto. El servidor local lee el aviso de su copia en el directorio temporal (Core\Cache):
+// se le deja uno de prueba y al acabar vuelve la que había.
+const noticeCopy = join(tmpdir(), 'bizkaibusplus_notice.json');
+let previousNotice = null;
+if (existsSync(noticeCopy)) previousNotice = readFileSync(noticeCopy);
+const pageNotice = { id: 'pagina-1', text: noticeTexts, url: 'https://www.bizkaia.eus/avisos', expiresAt: inAnHour };
+const setPageNotice = notice => { writeFileSync(noticeCopy, JSON.stringify(notice)); fakeNotice = { notice }; };
+// Los saltos (layout-shift) de lo que va justo debajo del cartel: el planificador, el buscador o la página entera. Otras
+// secciones que aparecen al cargar no cuentan.
+const BELOW_NOTICE = 'main, .planner, #search-form';
+const shiftScript = (await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__pushed = 0; new PerformanceObserver((list) => list.getEntries().forEach((entry) => { if (entry.sources.some(({ node }) => node && node.nodeType === 1 && node.matches('${BELOW_NOTICE}'))) window.__pushed += entry.value; })).observe({ type: 'layout-shift', buffered: true });` })).identifier;
+const NOT_PUSHED = 'window.__pushed === 0';
+setPageNotice(pageNotice);
+for (const [size, setSize] of [['móvil', phone], ['ordenador', desktop]]) {
+    await setSize();
+    for (const url of ['/', '/?red=bus']) {
+        await ev("localStorage.removeItem('bide-notice-closed'); true");
+        await go(url);
+        check(`aviso en la página · ${size} ${url}: un solo cartel, con su texto`, await waitTrue(`${shown('.bide-notice')} && document.querySelectorAll('.bide-notice').length === 1 && document.querySelector('.bide-notice-text').textContent.includes('reducciones de servicio')`));
+        check(`aviso en la página · ${size} ${url}: no empuja la página al cargar`, await ev(NOT_PUSHED), String(await ev('window.__pushed')));
+    }
+}
+const rawPage = await (await fetch(`${BASE}/?lang=eu`)).text();
+check('aviso en la página · viene en el HTML, en el idioma de la página', (rawPage.match(/zerbitzu murrizketak espero dira greba dela eta/g) || []).length === 3 && rawPage.includes('>Oharra</strong>'));
+await phone();
+await go('/');
+await waitTrue(shown('.bide-notice'));
+await ev("document.querySelector('.bide-notice-close').click(); true");
+await go('/');
+check('aviso en la página · cerrado, no llega a pintarse ni empuja la página', (await ev("document.documentElement.classList.contains('is-notice-over') && !document.querySelector('.bide-notice')")) && (await ev(NOT_PUSHED)));
+await ev("localStorage.removeItem('bide-notice-closed'); true");
+fakeNotice = { notice: null };
+await go('/');
+check('aviso en la página · si la página guardada trae uno ya quitado, desaparece', await waitTrue("!!document.documentElement.dataset.notice && !document.querySelector('.bide-notice')"));
+fakeNotice = { notice: { ...pageNotice, id: 'pagina-2', text: { es: 'Otro aviso más nuevo' } } };
+await go('/');
+check('aviso en la página · si ya hay otro más nuevo, sale ese', await waitTrue("document.querySelectorAll('.bide-notice').length === 1 && document.querySelector('.bide-notice-text').textContent === 'Otro aviso más nuevo'"));
+await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: shiftScript });
+if (previousNotice === null) rmSync(noticeCopy);
+if (previousNotice !== null) writeFileSync(noticeCopy, previousNotice);
 fakeNotice = null;
 await send('Fetch.disable');
 

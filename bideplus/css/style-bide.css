@@ -348,6 +348,11 @@ html.bide .bide-card {
     background: var(--bide-warn-tint);
     color: var(--bide-ink);
 }
+/* El cartel que ya trae la página (bideNotice): el de ordenador o el del móvil; ninguno si se cerró o ha caducado. */
+.bide-notice-wide,
+html.is-notice-over .bide-notice-narrow {
+    display: none;
+}
     .bide-notice-badge {
         flex: none;
         width: 24px;
@@ -455,6 +460,13 @@ html.is-standalone .bide-lang-offer {
         width: calc(100% - 48px);
         max-width: 1352px;
         margin: 8px auto 16px;
+    }
+    .bide-notice-narrow,
+    html.is-notice-over .bide-notice-wide {
+        display: none;
+    }
+    .bide-notice-wide {
+        display: flex;
     }
     /* La página del menú ya deja 48px de relleno arriba: se compensan para que el cartel quede a 8px del borde. */
     body.page-menu .bide-notice {

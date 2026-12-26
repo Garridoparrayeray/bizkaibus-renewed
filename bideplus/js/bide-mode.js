@@ -6,6 +6,19 @@
     if (isStandalone) {
         root.classList.add('is-standalone');
     }
+    // El aviso general que trae la página (bideNotice), que puede llevar una hora en la caché: si ya se cerró en este
+    // móvil (js/notice.js) o ha caducado, no llega a pintarse.
+    function isNoticeOver(notice) {
+        if (notice.expiresAt * 1000 <= Date.now()) return true;
+        try {
+            return localStorage.getItem('bide-notice-closed') === notice.id;
+        } catch (e) {
+            return false;
+        }
+    }
+    if (root.dataset.notice && isNoticeOver(JSON.parse(root.dataset.notice))) {
+        root.classList.add('is-notice-over');
+    }
     // iOS, con la app instalada, a veces deja la barra de pestañas donde estaba el borde de la pantalla al cargar (al
     // volver atrás, al reabrir la app o al girar el móvil) y se queda en mitad de la página: se le obliga a recolocarse.
     function repinTabbar() {
