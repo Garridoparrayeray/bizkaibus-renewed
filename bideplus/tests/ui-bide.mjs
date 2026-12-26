@@ -684,7 +684,7 @@ await phone();
 // bideSplash.arm(dirección) es lo que hace al tocar un enlace (js/splash.js): cambia la pantalla de carga sin irse.
 const splashFor = async href => ev(`window.bideSplash.arm(${JSON.stringify(href)}); document.querySelectorAll('.splash').length + ' ' + document.querySelector('.splash').className + ' ' + getComputedStyle(document.querySelector('.splash')).backgroundColor`);
 await go('/?red=metro');
-check('pantalla de carga: de Metro a Irunbus+, la de Irunbus+ con su rojo', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(255, 69, 55)');
+check('pantalla de carga: de Metro a Irunbus+, la de Irunbus+ con su rojo', await splashFor('/?red=irunbus') === '1 splash splash--lockup splash--irunbus rgb(201, 55, 43)');
 check('pantalla de carga: a Álavabus+, la suya en su color', await splashFor('/?red=alavabus') === '1 splash splash--lockup splash--alavabus rgb(168, 3, 79)');
 check('pantalla de carga: a una parada sin ?red=, la de Bizkaibus+ en su verde', await splashFor('/stops/4255') === '1 splash splash--lockup splash--bus rgb(1, 87, 60)');
 check('pantalla de carga: al inicio y al mapa, la de Bide+', (await splashFor('/')).startsWith('1 splash splash--bide ') && (await splashFor('/mapa')).startsWith('1 splash splash--bide '));
