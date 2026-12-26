@@ -713,11 +713,12 @@ los trabajos. La app no se copia: cada versión está en R2 y en GitHub. Lo lanz
    «[backup] subida <fichero> a <remoto>: env rclone.conf redis-dump.rdb».
 6. El historial de los trabajos (`TRABAJOS_HISTORIAL`, por defecto `/srv/data/bideplus-historial`), si existe y no
    está vacío y `BACKUP_HISTORIAL` no es `no`: `rclone copy` a `<BACKUP_REMOTO>/historial`, sin `trabajo/` ni
-   `estado/`. Solo sube lo nuevo o cambiado y nunca borra nada allí. Va sin cifrar: son datos públicos de transporte
+   `estado/`. Solo sube lo nuevo o cambiado y no borra nada allí, salvo las copias viejas de los acumulados. Va sin cifrar: son datos públicos de transporte
    (posiciones de los vehículos, avisos y horarios de los operadores, y lo calculado con ellos). Escribe cuánto ocupa
    en casa. Mira el espacio de Drive de vez en cuando: crece con cada hora capturada.
    Los acumulados sin comprimir (`acumulados/**.jsonl`) cambian cada hora y pasan de 1 GB: para no subirlos
-   enteros cada noche, van juntos en `historial/acumulados.tar.xz`, que se sustituye. El resto, unos 350 ficheros al
+   enteros cada noche, van juntos en `historial/acumulados-AAAAMMDD.tar.xz`; quedan los de los últimos 7 días, por si
+   el de una noche sale vacío o a medias. El resto, unos 350 ficheros al
    día, tarda unos 25 minutos: el remoto va con el cliente de Google que comparten todos los usuarios de rclone y, al
    pasarse de cupo, Google responde 403 y rclone espera y reintenta. Por eso los ficheros grandes van en una sola
    petición (`RCLONE_DRIVE_UPLOAD_CUTOFF`): subidos a trozos, tras un 403 la subida se quedaba atascada.
@@ -1344,14 +1345,15 @@ rm -rf /tmp/bideplus /tmp/copia-bideplus.age
 ### Restaurar el historial de los trabajos
 
 Con la captura parada (`systemctl stop bideplus-captura`). Los `.jsonl` sueltos que hay en Drive son de antes del
-22-12-2026 y no valen: los buenos van en `acumulados.tar.xz`.
+22-12-2026 y no valen: los buenos van en `acumulados-AAAAMMDD.tar.xz`, uno por noche. Coge el último que pese como los
+de antes (`rclone ls <remoto>/historial --include '/acumulados*.tar.xz'`).
 
 ```bash
-rclone copy <remoto>/historial /srv/data/bideplus-historial --exclude 'acumulados/**.jsonl' --exclude acumulados.tar.xz
+rclone copy <remoto>/historial /srv/data/bideplus-historial --exclude 'acumulados/**.jsonl' --exclude 'acumulados*.tar.xz'
 ```
 
 ```bash
-rclone cat <remoto>/historial/acumulados.tar.xz | tar -xJ -C /srv/data/bideplus-historial
+rclone cat <remoto>/historial/acumulados-AAAAMMDD.tar.xz | tar -xJ -C /srv/data/bideplus-historial
 ```
 
 ### Restaurar Redis (fase 2)

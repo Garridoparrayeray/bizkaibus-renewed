@@ -23,6 +23,7 @@ if [ -z "$TOKEN" ]; then
   exit 1
 fi
 API="https://api.github.com/repos/$REPO"
+SUBIDAS="https://uploads.github.com/repos/$REPO"
 CABECERAS=(-H "Authorization: Bearer $TOKEN" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28')
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
@@ -35,6 +36,12 @@ try:
 except ValueError:
     d = {}
 print(d.get('$1', '') if isinstance(d, dict) else '')"; }
+
+# El id de un fichero de la release, o nada si no lo tiene. Falla si no se puede leer.
+fichero() {
+  curl -fsS -m 30 --retry 3 "${CABECERAS[@]}" "$API/releases/$RELEASE/assets?per_page=100" |
+    python3 -c "import json, sys; print(next((str(a['id']) for a in json.load(sys.stdin) if a['name'] == sys.argv[1]), ''))" "$1"
+}
 
 # El id de la release, creándola la primera vez.
 RELEASE=$(curl -fsS -m 30 "${CABECERAS[@]}" "$API/releases/tags/$ETIQUETA" 2>/dev/null | campo id)
@@ -60,21 +67,38 @@ for RED in "${!FUENTES[@]}"; do
     continue
   fi
   HUELLA=$(sha256sum "$ZIP" | cut -d' ' -f1)
-  if [ "$HUELLA" = "$(cat "$ESTADO/$RED.sha256" 2>/dev/null)" ]; then
+  if ! VIEJO=$(fichero "$RED.zip") || ! SOBRANTE=$(fichero "$RED.zip.nuevo"); then
+    echo "[gtfs-casa] $RED: no se puede leer la release $ETIQUETA"
+    CODIGO=1
+    continue
+  fi
+  # Sin cambios solo si además sigue en la release: alguien puede haberlo borrado.
+  if [ -n "$VIEJO" ] && [ "$HUELLA" = "$(cat "$ESTADO/$RED.sha256" 2>/dev/null)" ]; then
     echo "[gtfs-casa] $RED: sin cambios"
     continue
   fi
-  VIEJO=$(curl -fsS -m 30 "${CABECERAS[@]}" "$API/releases/$RELEASE/assets?per_page=100" |
-    python3 -c "import json, sys; print(next((str(a['id']) for a in json.load(sys.stdin) if a['name'] == '$RED.zip'), ''))")
-  if [ -n "$VIEJO" ]; then
-    curl -fsS -m 30 "${CABECERAS[@]}" -X DELETE "$API/releases/assets/$VIEJO" >/dev/null || true
+  # Se sube con otro nombre y se cambia al final, como subir_acumulado (.github/scripts/pace-data.sh): si la subida se
+  # corta, el de antes sigue ahí.
+  if [ -n "$SOBRANTE" ]; then
+    curl -fsS -m 30 "${CABECERAS[@]}" -X DELETE "$API/releases/assets/$SOBRANTE" >/dev/null || true
   fi
-  if curl -fsS -m 300 "${CABECERAS[@]}" -H 'Content-Type: application/zip' --data-binary @"$ZIP" \
-      "https://uploads.github.com/repos/$REPO/releases/$RELEASE/assets?name=$RED.zip" >/dev/null; then
+  NUEVO=$(curl -fsS -m 300 "${CABECERAS[@]}" -H 'Content-Type: application/zip' --data-binary @"$ZIP" \
+    "$SUBIDAS/releases/$RELEASE/assets?name=$RED.zip.nuevo" | campo id)
+  if [ -z "$NUEVO" ]; then
+    echo "[gtfs-casa] $RED: GitHub no ha aceptado la subida"
+    CODIGO=1
+    continue
+  fi
+  if [ -n "$VIEJO" ] && ! curl -fsS -m 30 --retry 3 "${CABECERAS[@]}" -X DELETE "$API/releases/assets/$VIEJO" >/dev/null; then
+    echo "[gtfs-casa] $RED: subido, pero no se puede quitar el de antes: sigue el de antes"
+    CODIGO=1
+    continue
+  fi
+  if curl -fsS -m 30 --retry 5 --retry-all-errors "${CABECERAS[@]}" -X PATCH "$API/releases/assets/$NUEVO" -d "{\"name\":\"$RED.zip\"}" >/dev/null; then
     echo "$HUELLA" > "$ESTADO/$RED.sha256"
     echo "[gtfs-casa] $RED: subido ($(du -h "$ZIP" | cut -f1))"
   else
-    echo "[gtfs-casa] $RED: GitHub no ha aceptado la subida"
+    echo "[gtfs-casa] $RED: subido como $RED.zip.nuevo, pero no se ha podido cambiar de nombre; se repite en la próxima pasada"
     CODIGO=1
   fi
 done

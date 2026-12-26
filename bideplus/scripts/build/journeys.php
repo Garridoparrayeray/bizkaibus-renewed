@@ -39,7 +39,7 @@ class Journeys
         if ($aPickups === []) {
             return '';
         }
-        return substr(md5(json_encode($aPickups)), 0, 12);
+        return substr(md5(json_encode($aPickups, JSON_INVALID_UTF8_SUBSTITUTE)), 0, 12);
     }
 
     public static function processStopTimes(PDO $Pdo, ZipArchive $Zip, array $aTrips, array $aRoutes, array $aCalendars, array &$aTotals, bool $bMergeCalendars, array $aWindow = [], array|null $aKnownStops = null): void
@@ -301,7 +301,8 @@ class Journeys
             trip_number, calendar_id, first_departure_seconds, shape_id, wheelchair_accessible)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $InsertPassingTime = $Pdo->prepare('INSERT INTO passing_times (service_journey_id, seq_order, stop_id, arrival_seconds, departure_seconds, dist_m) VALUES (?, ?, ?, ?, ?, ?)');
-        $InsertPickup = $Pdo->prepare('INSERT INTO pickups (service_journey_id, seq_order, pickup_type, booking_rule_id) VALUES (?, ?, ?, ?)');
+        // IGNORE: un stop_sequence repetido en el GTFS (dos filas para el mismo paso) no para la construcción.
+        $InsertPickup = $Pdo->prepare('INSERT OR IGNORE INTO pickups (service_journey_id, seq_order, pickup_type, booking_rule_id) VALUES (?, ?, ?, ?)');
         $InsertRule = $Pdo->prepare('INSERT OR IGNORE INTO booking_rules (id, booking_type, prior_notice_last_day,
             prior_notice_last_time, prior_notice_duration_min, phone_number, url, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $aPickupCounts = [Gtfs::PICKUP_NONE => 0, Gtfs::PICKUP_AGENCY => 0, Gtfs::PICKUP_DRIVER => 0];
@@ -419,7 +420,7 @@ class Journeys
         if ($aRule === null) {
             return null;
         }
-        $sId = substr(md5(json_encode($aRule)), 0, 12);
+        $sId = substr(md5(json_encode($aRule, JSON_INVALID_UTF8_SUBSTITUTE)), 0, 12);
         $InsertRule->execute([$sId, $aRule['type'], $aRule['lastDay'], $aRule['lastTime'], $aRule['noticeMinutes'],
             $aRule['phone'], $aRule['url'], $aRule['message']]);
         return $sId;

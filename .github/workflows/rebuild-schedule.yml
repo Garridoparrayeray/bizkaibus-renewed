@@ -752,9 +752,14 @@ jobs:
               continue
             }
             cp bideplus/scripts/geocache.json "$ARBOL/bideplus/scripts/geocache.json"
+            # Las paradas renumeradas que ha encontrado la construcción (Build\StopAliases): si no se apuntan, un día sin
+            # la base de ayer las perdería.
+            mkdir -p "$ARBOL/bideplus/scripts/stop-aliases/learned"
+            cp bideplus/scripts/stop-aliases/learned/*.json "$ARBOL/bideplus/scripts/stop-aliases/learned/" 2>/dev/null || true
             php bideplus/scripts/build-sitemap.php --save-state --state="$ARBOL/bideplus/scripts/sitemap-lastmod.json" \
               --output-dir="$ARBOL/bideplus" > /dev/null
             git -C "$ARBOL" add bideplus/scripts/geocache.json bideplus/scripts/sitemap-lastmod.json \
+              bideplus/scripts/stop-aliases/learned \
               bideplus/sitemap-index.xml bideplus/sitemaps
             if git -C "$ARBOL" diff --cached --quiet; then
               echo "geocache.json, sitemap-lastmod.json y sitemaps sin cambios"
