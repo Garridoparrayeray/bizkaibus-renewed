@@ -1129,6 +1129,11 @@ $Expect('sin aviso, la página no lleva ni cartel ni atributo', bideNotice(null,
 preg_match('/^ data-notice="([^"]*)"$/', bideNoticeAttribute($aNotice), $aNoticeMatch);
 $Expect('el atributo de <html> da el mismo aviso', json_decode(html_entity_decode($aNoticeMatch[1] ?? ''), true) === $aNotice);
 
+$Section('Textos comunes fuera de cada página (bideWithoutTexts)');
+$sTextless = bideWithoutTexts('<h2 class="a" data-i18n="info.title">Información</h2><p data-i18n="bide.notice.title" hidden>Aviso</p><p>Bizkaibus</p>');
+$Expect('los textos traducibles salen vacíos y lo demás se queda', $sTextless === '<h2 class="a" data-i18n="info.title"></h2><p data-i18n="bide.notice.title" hidden></p><p>Bizkaibus</p>', $sTextless);
+$Expect('al traducir la página, los que salen vacíos siguen vacíos y los demás se traducen', \Core\Lang::translateHtml('<p data-i18n="bide.notice.title"></p><p data-i18n="bide.notice.title">Aviso</p>', 'eu') === '<p data-i18n="bide.notice.title"></p><p data-i18n="bide.notice.title">Oharra</p>');
+
 $Section('Trenes del SIRI de llegadas: cada fila lleva el número de su tren');
 $sSiri = '<?xml version="1.0"?><Siri xmlns="http://www.siri.org.uk/siri"><ServiceDelivery><VehicleMonitoringDelivery>'
     . '<VehicleActivity><RecordedAtTime>2026-11-11T19:55:00+01:00</RecordedAtTime><MonitoredVehicleJourney><DirectionRef>1</DirectionRef>'

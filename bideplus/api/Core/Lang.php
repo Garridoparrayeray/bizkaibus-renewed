@@ -76,7 +76,7 @@ class Lang
         }
         $aDictionary = self::dictionary($sLang);
         $sHtml = preg_replace('/<html lang="es"/', '<html lang="' . $sLang . '"', $sHtml, 1);
-        $sHtml = preg_replace_callback('/(<[a-zA-Z][^<>]*\sdata-i18n="([^"]+)"[^<>]*>)([^<]*)/', function (array $aMatch) use ($aDictionary): string {
+        $sHtml = preg_replace_callback('/(<[a-zA-Z][^<>]*\sdata-i18n="([^"]+)"[^<>]*>)([^<]+)/', function (array $aMatch) use ($aDictionary): string {
             if (!isset($aDictionary[$aMatch[2]])) {
                 return $aMatch[0];
             }

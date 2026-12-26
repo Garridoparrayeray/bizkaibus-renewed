@@ -553,6 +553,17 @@ for (const mode of ['503', 'sin conexión']) {
     proxy.down = false;
 }
 
+// Info y el aviso legal no van en las páginas de línea, parada y red (js/deferred.js): sin conexión salen de lo que guardó
+// el service worker al instalarse, sin haberlos abierto antes.
+await goProxy('/stops/356?red=bus', 3000);
+proxy.down = true;
+await send('Network.clearBrowserCache');
+await ev("document.querySelector('[data-bide-tab=info]').click(); true");
+check('service worker sin conexión: Info se abre aunque no se hubiera abierto antes', await waitTrue("(() => { const view = document.querySelector('[data-bide-view=info]'); return !!view && !view.hidden && view.textContent.length > 5000; })()", 8000));
+await ev("document.querySelector('[data-bide-view=info] [data-bide-legal]').click(); true");
+check('service worker sin conexión: el aviso legal se abre', await waitTrue("document.getElementById('legal-panel').open"));
+proxy.down = false;
+
 // El horario de una línea sin conexión: el guardado en el móvil, no la copia de esa consulta con los retrasos de entonces.
 await goProxy('/lines/3136?red=bus', 3000);
 await waitTrue("typeof BideOffline !== 'undefined'");
