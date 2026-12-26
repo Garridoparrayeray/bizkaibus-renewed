@@ -386,7 +386,9 @@ class GtfsRealtimeClient
                 $aStop = self::parseStopTimeUpdate($Value);
                 if ($aStop !== null && $aStop['stopId'] === null) {
                     // Solo con su orden en el viaje: lo traduce a parada TripDelayMatcher, que tiene el horario
-                    if ($aStop['time'] !== null) {
+                    if ($aStop['time'] !== null && $aStop['leaves'] !== null) {
+                        $aBySequence[] = [$aStop['sequence'], $aStop['time'], $aStop['leaves']];
+                    } elseif ($aStop['time'] !== null) {
                         $aBySequence[] = [$aStop['sequence'], $aStop['time']];
                     }
                 } elseif ($aStop !== null && $aStop['time'] !== null && $aStop['leaves'] !== null) {

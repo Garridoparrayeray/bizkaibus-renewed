@@ -123,6 +123,11 @@ export function liveBadgeText(status, etaMinutes, atOrigin = false) {
 }
 
 // departure: la salida de hoy de la que es el estado (en el horario de una línea, ninguna).
+// Cuánto sigue saliendo, pasada su hora, una salida sin directo: los buses sin directo llegan a menudo tarde.
+export const NO_LIVE_GRACE_MS = 5 * 60 * 1000;
+const NO_LIVE_STATUSES = ['scheduled', 'estimated'];
+export const withoutLive = (departure) => NO_LIVE_STATUSES.includes(departure.status) && !departure.tomorrow;
+
 export function statusLabel(status, delayMinutes, departure = null) {
     if (status === 'live') {
         // Retraso no creíble (null): se muestra la llegada estimada sin afirmar ni «en hora» ni retraso.

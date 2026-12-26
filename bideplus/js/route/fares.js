@@ -1,9 +1,12 @@
 // Lo que cuesta un viaje con billete sencillo, sin tarjeta: el precio de cada tramo en vehículo y la suma. El de una
 // red sale de su ficha (fares en BideNetworks): uno para toda la red (price, o el de su línea en lines) o, con gtfs, el
-// de las reglas de su GTFS por línea y zonas (fares.json, de scripts/build-fares.php). Sin dato, null: nunca se inventa.
+// de las reglas de su GTFS por línea y zonas (fares.json, de scripts/build-fares.php). Con through_ticket (Metro,
+// Euskotren) un transbordo dentro de la red va con el mismo billete. Sin dato, null: nunca se inventa.
 const FARES_URL = '/planificador/build/data/fares.json';
 const CENTS = 100;
 const SECONDS_PER_MINUTE = 60;
+// Lo que se anda como mucho en un transbordo sin salir a la calle: más lejos, es otro billete.
+const TRANSFER_WALK_METERS = 300;
 // Una regla sin línea o sin zona vale para cualquiera.
 const ANY = '';
 
@@ -34,7 +37,8 @@ export const loadFares = () => fetch(FARES_URL).then((response) => {
 
 const cents = (sPrice) => Math.round(Number(sPrice) * CENTS);
 
-// Las reglas que valen para el tramo (su línea y las zonas de sus paradas): con un solo precio entre todas, ese.
+// Las reglas que valen para el tramo (su línea, o las de los tramos del mismo billete, y las zonas de sus paradas): con
+// un solo precio entre todas, ese.
 const gtfsCents = (table, leg) => {
     if (!table) {
         return null;
@@ -42,8 +46,9 @@ const gtfsCents = (table, leg) => {
     const sFrom = table.zones.get(String(leg.from.id)) || ANY;
     const sTo = table.zones.get(String(leg.to.id)) || ANY;
     const prices = new Set();
+    const aLines = (leg.lines || [leg.line]).map((line) => String(line.id));
     table.rules.forEach(([sLine, sOrigin, sDestination, sPrice]) => {
-        const bLine = sLine === ANY || sLine === String(leg.line.id);
+        const bLine = sLine === ANY || aLines.includes(sLine);
         const bFrom = sOrigin === ANY || (sOrigin === sFrom && sFrom !== ANY);
         const bTo = sDestination === ANY || (sDestination === sTo && sTo !== ANY);
         if (bLine && bFrom && bTo) {
@@ -56,14 +61,15 @@ const gtfsCents = (table, leg) => {
     return cents([...prices][0]);
 };
 
+const hasOwnPrice = (fares, leg) => Object.prototype.hasOwnProperty.call(fares.lines || {}, leg.line.code);
+
 // Un precio para toda la red, salvo el de las líneas de lines (null: esa línea no tiene precio comprobado).
 const flatCents = (fares, leg) => {
-    const lines = fares.lines || {};
-    if (Object.prototype.hasOwnProperty.call(lines, leg.line.code)) {
-        if (lines[leg.line.code] === null) {
+    if (hasOwnPrice(fares, leg)) {
+        if (fares.lines[leg.line.code] === null) {
             return null;
         }
-        return cents(lines[leg.line.code]);
+        return cents(fares.lines[leg.line.code]);
     }
     if (!fares.price) {
         return null;
@@ -76,11 +82,36 @@ export const legCents = (fares, table, leg) => {
     if (!fares || fares.kind === 'none') {
         return null;
     }
-    if (fares.gtfs) {
+    if (fares.gtfs && !hasOwnPrice(fares, leg)) {
         return gtfsCents(table, leg);
     }
     return flatCents(fares, leg);
 };
+
+// Los tramos en vehículo que van con un mismo billete: con through_ticket, los seguidos de esa red con un transbordo a
+// pie corto entre medias; los demás, cada uno el suyo.
+const ticketsOf = (legs, faresOf) => {
+    const aTickets = [];
+    let iWalked = 0;
+    legs.forEach((leg) => {
+        if (leg.kind !== 'ride') {
+            iWalked += leg.meters || 0;
+            return;
+        }
+        const last = aTickets[aTickets.length - 1];
+        const fares = faresOf(leg.network);
+        if (last && last[0].network === leg.network && fares && fares.through_ticket && iWalked <= TRANSFER_WALK_METERS) {
+            last.push(leg);
+        } else {
+            aTickets.push([leg]);
+        }
+        iWalked = 0;
+    });
+    return aTickets;
+};
+
+// Un billete de varios tramos, como uno solo: de la primera parada a la última, por las líneas de todos.
+const wholeRide = (aRides) => ({ ...aRides[0], to: aRides[aRides.length - 1].to, lines: aRides.map((leg) => leg.line) });
 
 // Con transfer_minutes (Txik Txak), el billete vale para subir a otra línea de la red hasta ese tiempo después de
 // validarlo: ese tramo va incluido. No para volver por la misma línea.
@@ -91,16 +122,23 @@ const included = (fares, ticket, leg) => Boolean(fares && fares.transfer_minutes
 // de lo que se sabe, las redes sin dato y las tarjetas con que sale más barato. faresOf y tableOf, por red.
 export const costOfLegs = (legs, faresOf, tableOf) => {
     const tickets = new Map();
-    const aLegs = legs.filter((leg) => leg.kind === 'ride').map((leg) => {
+    const aLegs = ticketsOf(legs, faresOf).flatMap((aRides) => {
+        const leg = aRides[0];
         const fares = faresOf(leg.network);
         if (included(fares, tickets.get(leg.network), leg)) {
-            return { leg, cents: 0, included: true };
+            return [{ leg, cents: 0, included: true }];
         }
-        const iCents = legCents(fares, tableOf(leg.network), leg);
+        const iCents = legCents(fares, tableOf(leg.network), wholeRide(aRides));
         if (iCents !== null) {
             tickets.set(leg.network, { line: leg.line.code, depart: leg.depart });
         }
-        return { leg, cents: iCents, included: false };
+        // Sin precio, los demás tramos del billete tampoco lo tienen; con él, van incluidos.
+        return aRides.map((ride, iAt) => {
+            if (iAt === 0 || iCents === null) {
+                return { leg: ride, cents: iCents, included: false };
+            }
+            return { leg: ride, cents: 0, included: true };
+        });
     });
     const aKnown = aLegs.filter((item) => item.cents !== null);
     const aMissing = [...new Set(aLegs.filter((item) => item.cents === null).map((item) => item.leg.network))];

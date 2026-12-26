@@ -156,6 +156,8 @@ return [
         'kind' => 'flat',
         'gtfs' => true,
         'price' => '1.40',
+        // La 11 (Zabalgana-Lakua) es diurna y el GTFS no trae su regla.
+        'lines' => ['11' => '1.40'],
         'prices' => ['1.40', '1.85'],
         'table' => [
             ['label' => 'night', 'price' => '1.85'],

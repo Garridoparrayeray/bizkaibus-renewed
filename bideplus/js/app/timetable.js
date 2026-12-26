@@ -3,7 +3,7 @@ import { FEATURES, el, hereNow, networkQuery, savedSchedule, state, syncPageCont
 import { toggleFavorite, updateFavoriteButton } from './favorites.js';
 import { loadLineMap } from './line-map.js';
 import { statusLabel } from './ui.js';
-import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
+import { closeFromButton, closeLiveCard, closeTimetableSection, isOpenPath, updateTitle } from './navigation.js';
 import { openVehicleModal } from './vehicle-modal.js';
 import { forgetStopRequests } from './stop.js';
 
@@ -42,7 +42,7 @@ export async function selectLine(lineId, scopeToCurrentStop = false) {
     el.timetableLine.textContent = `${line.code} · ${line.name}`;
     el.timetableSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    if (!window.location.pathname.startsWith('/lines/' + lineId)) {
+    if (!isOpenPath('lines', lineId)) {
         if (history.state && history.state.view === 'line') {
             history.replaceState({ view: 'line', id: lineId, fromApp: true }, '', '/lines/' + lineId + networkQuery);
         } else {

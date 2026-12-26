@@ -18,12 +18,17 @@ class TripDelayMatcher
     private const MAX_STALE_PREDICTION_SECONDS = 3600;
     private const EARLY_MORNING_SECONDS = 4 * 3600;
 
-    // id del viaje => ['delay', 'times' => [parada => segundos], 'nextStopId', 'canceled', 'shift']. 'times' va en las
-    // horas del horario del viaje; 'shift' se suma a las de hoy para llegar a ellas (24 h de madrugada en un viaje de
-    // ayer que pasa de las 24:00, 0 el resto del día).
+    /*
+     * id del viaje => ['delay', 'times' => [orden de la parada => segundos], 'nextOrder', 'canceled', 'shift']. Van por
+     * el orden de la parada en el viaje y no por su id: un viaje circular (KBus1) pasa dos veces por la misma y la hora
+     * de la última pisaría la de la primera. 'times' va en las horas del horario del viaje; 'shift' se suma a las de
+     * hoy para llegar a ellas (24 h de madrugada en un viaje de ayer que pasa de las 24:00, 0 el resto del día).
+     */
     private array $aByJourney = [];
     // Los viajes del feed con un retraso que no se cree (implausible): salen sin dato, no a su hora.
     private array $aNoData = [];
+    // Los viajes que ya han terminado y siguen en el feed (finished): el bus ya ha pasado por todas sus paradas.
+    private array $aFinished = [];
     // Los viajes con las horas del motor (Renfe) y no del feed: la comprobación de offOperator no los cuenta.
     private array $aEngineTimed = [];
     private int $iMidnight;
@@ -62,6 +67,7 @@ class TripDelayMatcher
             }
             $aLive = $this->liveFromTrip($aTrip, (string)$sJourneyId);
             if ($this->finished($aLive)) {
+                $this->aFinished[(string)$sJourneyId] = true;
                 continue;
             }
             if ($this->implausible((string)$sJourneyId, $aLive)) {
@@ -104,9 +110,21 @@ class TripDelayMatcher
             $aAsk[$sJourneyId] = ['tripId' => $aTrip['tripId'], 'stops' => $aStops, 'now' => $this->nowSeconds()];
         }
         foreach (\Core\Live::engineTimes($aAsk, $JourneyModel, $Today) as $sJourneyId => $aTimes) {
-            $this->aByJourney[(string)$sJourneyId]['times'] = $aTimes;
+            $this->aByJourney[(string)$sJourneyId]['times'] = $this->byOrder((string)$sJourneyId, $aTimes);
             $this->aEngineTimed[(string)$sJourneyId] = true;
         }
+    }
+
+    // Unas horas por id de parada, por el orden de la parada en el viaje.
+    private function byOrder(string $sJourneyId, array $aTimes): array
+    {
+        $aByOrder = [];
+        foreach ($this->Stops->of($sJourneyId) as $aStop) {
+            if (isset($aTimes[(string)$aStop['stop_id']])) {
+                $aByOrder[(int)$aStop['seq_order']] = $aTimes[(string)$aStop['stop_id']];
+            }
+        }
+        return $aByOrder;
     }
 
     // Solo valen los viajes que circulan hoy (o ayer, de madrugada): el feed de Metro trae a veces ids que en el horario
@@ -121,18 +139,26 @@ class TripDelayMatcher
         return array_filter($aJourneyIds, fn($JourneyId) => \in_array((string)$JourneyId, $aRunning, true));
     }
 
-    // Las paradas del feed con su id. Kbus y Erandio (CTB) mandan solo el orden de cada una en el viaje: se traduce a la
-    // parada del horario que tiene ese orden. Si el feed trae ids de parada, mandan ellos.
+    /*
+     * Las paradas del feed como [orden en el viaje, hora, hora a la que sale si espera]. Kbus y Erandio (CTB) mandan
+     * solo el orden de cada una; si el feed trae ids de parada, mandan ellos: la que llega con el id de otra (Metro
+     * manda Urduliz como Gobela) se arregla o se quita, para que no ponga su hora a una estación por la que ya ha
+     * pasado, y en un viaje circular cada id es la vez que toca después de la anterior.
+     */
     private static function feedStops(array $aTrip, array $aStops): array
     {
-        $aFeedStops = $aTrip['stops'] ?? [];
-        if (!empty($aFeedStops) || empty($aTrip['bySequence'])) {
-            return $aFeedStops;
+        if (empty($aTrip['stops']) && !empty($aTrip['bySequence'])) {
+            $aOrders = array_map(fn(array $aStop) => (int)$aStop['seq_order'], $aStops);
+            return array_values(array_filter($aTrip['bySequence'], fn(array $aStop) => \in_array((int)$aStop[0], $aOrders, true)));
         }
-        $aStopBySequence = array_column($aStops, 'stop_id', 'seq_order');
-        foreach ($aTrip['bySequence'] as [$iSequence, $iTime]) {
-            if (isset($aStopBySequence[$iSequence])) {
-                $aFeedStops[] = [(string)$aStopBySequence[$iSequence], $iTime];
+        $aFeedStops = [];
+        $iIndex = -1;
+        $aSequence = array_map(fn(array $aStop) => (string)$aStop['stop_id'], $aStops);
+        foreach (FeedStopOrder::fit($aTrip['stops'] ?? [], $aSequence) as $aStop) {
+            $aAhead = array_keys(\array_slice($aSequence, $iIndex + 1, null, true), (string)$aStop[0], true);
+            if ($aAhead !== []) {
+                $iIndex = $aAhead[0];
+                $aFeedStops[] = [(int)$aStops[$iIndex]['seq_order']] + $aStop;
             }
         }
         return $aFeedStops;
@@ -140,38 +166,48 @@ class TripDelayMatcher
 
     private function liveFromTrip(array $aTrip, string $sJourneyId): array
     {
-        $aStops = $this->Stops->of($sJourneyId);
-        // Las paradas del feed en el orden del viaje: la que llega con el id de otra (Metro manda Urduliz como Gobela)
-        // se arregla o se quita, para que no ponga su hora a una estación por la que el tren ya ha pasado.
-        $aFeedStops = FeedStopOrder::fit(self::feedStops($aTrip, $aStops), array_map(fn(array $aStop) => (string)$aStop['stop_id'], $aStops));
-        $sNextStopId = $aTrip['nextStopId'] ?? null;
+        $aStops = array_values($this->Stops->of($sJourneyId));
+        $aFeedStops = self::feedStops($aTrip, $aStops);
+        $iOrigin = $this->Stops->firstOrder($sJourneyId);
+        $iShift = ServiceDay::shiftFromNow((int)($aStops[0]['arrival_seconds'] ?? 0), $this->nowSeconds());
         // En la cabecera cuenta cuándo sale el vehículo, no cuándo llega a esperar su hora.
-        $sOrigin = (string)($aStops[0]['stop_id'] ?? '');
         foreach ($aFeedStops as $iIndex => $aFeedStop) {
-            if ((string)$aFeedStop[0] === $sOrigin && isset($aFeedStop[2])) {
+            if ($aFeedStop[0] === $iOrigin && isset($aFeedStop[2])) {
                 $aFeedStops[$iIndex][1] = $aFeedStop[2];
             }
         }
+        $iNextOrder = null;
         if (!empty($aFeedStops)) {
-            $sNextStopId = self::nextFeedStop($aFeedStops);
+            $iNextOrder = self::nextFeedStop($aFeedStops);
+        } elseif (isset($aTrip['nextStopId'])) {
+            $iNextOrder = $this->Stops->orderOf($sJourneyId, (string)$aTrip['nextStopId'], $this->nowSeconds() + $iShift - (int)($aTrip['delay'] ?? 0));
         }
-        $iShift = ServiceDay::shiftFromNow((int)($aStops[0]['arrival_seconds'] ?? 0), $this->nowSeconds());
         $aTimes = [];
         if (!isset($aTrip['delay'])) {
-            $iClock = FeedClock::shift($aFeedStops, $aStops, $this->iMidnight, $this->iZone);
+            $aArrivals = array_column($aStops, 'arrival_seconds', 'seq_order');
+            $iClock = FeedClock::shift($aFeedStops, $aArrivals, $this->iMidnight, $this->iZone);
             if ($iClock > 0) {
                 $this->iShifted++;
             }
-            $aArrivals = array_column($aStops, 'arrival_seconds', 'stop_id');
-            foreach ($aFeedStops as $iIndex => [$sStopId, $iTime]) {
+            foreach ($aFeedStops as $iIndex => [$iOrder, $iTime]) {
                 $iToday = (int)$iTime - $this->iMidnight - $iClock;
-                if ($iIndex === 0 && isset($aArrivals[$sStopId])) {
-                    $iShift = ServiceDay::shift((int)$aArrivals[$sStopId], $iToday);
+                if ($iIndex === 0) {
+                    $iShift = ServiceDay::shift((int)$aArrivals[$iOrder], $iToday);
                 }
-                $aTimes[(string)$sStopId] = $iToday + $iShift;
+                $aTimes[$iOrder] = $this->notBeforeLeaving($iOrder, $iOrigin, (int)$aArrivals[$iOrder], $iToday + $iShift);
             }
         }
-        return ['delay' => (int)($aTrip['delay'] ?? 0), 'times' => $aTimes, 'nextStopId' => $sNextStopId, 'canceled' => !empty($aTrip['canceled']), 'shift' => $iShift];
+        return ['delay' => (int)($aTrip['delay'] ?? 0), 'times' => $aTimes, 'nextOrder' => $iNextOrder, 'canceled' => !empty($aTrip['canceled']), 'shift' => $iShift];
+    }
+
+    // De la cabecera no se sale antes de la hora: Kbus da ahí solo cuándo llega el bus del viaje anterior a esperar
+    // (20:27 para el de las 20:30) y salía adelantado.
+    private function notBeforeLeaving(int $iOrder, int|null $iOrigin, int $iScheduled, int $iSeconds): int
+    {
+        if ($iOrder !== $iOrigin) {
+            return $iSeconds;
+        }
+        return max($iSeconds, $iScheduled);
     }
 
     // Con gtfs_rt.keeps_passed_stops, un viaje con todas las horas de sus paradas ya pasadas ha terminado (o ha salido
@@ -186,17 +222,17 @@ class TripDelayMatcher
 
     // La parada a la que va: la primera del feed. Con gtfs_rt.keeps_passed_stops (Txik Txak sigue dando las paradas por
     // las que el bus ya ha pasado, con la hora a la que pasó), la primera cuya hora aún no ha llegado.
-    private static function nextFeedStop(array $aFeedStops): string
+    private static function nextFeedStop(array $aFeedStops): int
     {
         if (empty(\Core\Config::current()['gtfs_rt']['keeps_passed_stops'])) {
-            return (string)$aFeedStops[0][0];
+            return $aFeedStops[0][0];
         }
-        foreach ($aFeedStops as [$sStopId, $iTime]) {
+        foreach ($aFeedStops as [$iOrder, $iTime]) {
             if ((int)$iTime >= time()) {
-                return (string)$sStopId;
+                return $iOrder;
             }
         }
-        return (string)end($aFeedStops)[0];
+        return end($aFeedStops)[0];
     }
 
     // Un viaje de otro día (Álavabus deja en su feed viajes de días pasados, alguno de hace más de un año) no vale; de
@@ -222,10 +258,7 @@ class TripDelayMatcher
         if ($iMaxGap === null) {
             return false;
         }
-        $iNextOrder = null;
-        if ($aLive['nextStopId'] !== null) {
-            $iNextOrder = $this->Stops->orderOf($sJourneyId, (string)$aLive['nextStopId']);
-        }
+        $iNextOrder = $aLive['nextOrder'];
         if ($iNextOrder !== null) {
             $iNextArrival = $this->Stops->arrivalAt($sJourneyId, $iNextOrder);
             if (abs($this->etaAt($sJourneyId, $iNextOrder, $iNextArrival, $aLive) - $iNextArrival) > $iMaxGap) {
@@ -233,7 +266,7 @@ class TripDelayMatcher
             }
         }
         foreach ($this->Stops->of($sJourneyId) as $aStop) {
-            $iTime = $aLive['times'][(string)$aStop['stop_id']] ?? null;
+            $iTime = $aLive['times'][(int)$aStop['seq_order']] ?? null;
             if ($iTime !== null) {
                 return abs($iTime - (int)$aStop['arrival_seconds']) > $iMaxGap;
             }
@@ -280,11 +313,8 @@ class TripDelayMatcher
 
     private function nextStopDelay(string $sJourneyId, array $aLive): int|null
     {
-        if ($aLive['canceled'] || $aLive['nextStopId'] === null || !$this->Trust->hasRealData($sJourneyId, $aLive)) {
-            return null;
-        }
-        $iOrder = $this->Stops->orderOf($sJourneyId, $aLive['nextStopId']);
-        if ($iOrder === null) {
+        $iOrder = $aLive['nextOrder'];
+        if ($aLive['canceled'] || $iOrder === null || !$this->Trust->hasRealData($sJourneyId, $aLive)) {
             return null;
         }
         $iArrival = $this->Stops->arrivalAt($sJourneyId, $iOrder);
@@ -303,7 +333,7 @@ class TripDelayMatcher
                 continue;
             }
             foreach ($this->Stops->of((string)$sJourneyId) as $aStop) {
-                $iTime = $aLive['times'][(string)$aStop['stop_id']] ?? null;
+                $iTime = $aLive['times'][(int)$aStop['seq_order']] ?? null;
                 if ($iTime === null || $iTime < $this->nowSeconds() + $aLive['shift']) {
                     continue;
                 }
@@ -352,6 +382,9 @@ class TripDelayMatcher
         $sJourneyId = (string)$aRow['service_journey_id'];
         $aLive = $this->aByJourney[$sJourneyId] ?? null;
         $bNoData = isset($this->aNoData[$sJourneyId]) && ($aRow['status'] ?? 'scheduled') === 'scheduled';
+        if ($aLive === null && isset($this->aFinished[$sJourneyId]) && ($aRow['status'] ?? 'scheduled') === 'scheduled') {
+            return null;
+        }
         if ($aLive === null && ($bNoData || $this->missingFromFeed($aRow))) {
             return ['status' => 'likely_departed', 'etaSeconds' => (int)$aRow['arrival_seconds'], 'delaySeconds' => 0] + $aRow;
         }
@@ -365,7 +398,7 @@ class TripDelayMatcher
             return $aRow;
         }
         $iEtaSeconds = $this->etaAt($sJourneyId, (int)$aRow['stop_seq'], (int)$aRow['arrival_seconds'], $aLive);
-        if ($this->passed($sJourneyId, (int)$aRow['stop_seq'], $aLive['nextStopId'], $iEtaSeconds)) {
+        if ($this->passed((int)$aRow['stop_seq'], $aLive['nextOrder'], $iEtaSeconds)) {
             return null;
         }
         $iDelay = $iEtaSeconds - (int)$aRow['arrival_seconds'];
@@ -376,22 +409,20 @@ class TripDelayMatcher
     }
 
     // Hora prevista (marca de tiempo) en cada estación que le queda al tren: desde la siguiente y las que aún no ha
-    // alcanzado por la hora (la de origen, si aún no ha salido). Null si no va en directo.
+    // alcanzado por la hora (la de origen, si aún no ha salido): [id de la parada, hora, orden en el viaje]. Null si no
+    // va en directo.
     public function liveTrip(string $sStopId, array $aRows, string $sServiceJourneyId): array|null
     {
         $aLive = $this->aByJourney[$sServiceJourneyId] ?? null;
         if ($aLive === null || $aLive['canceled'] || !$this->Trust->hasRealData($sServiceJourneyId, $aLive)) {
             return null;
         }
-        $iFromOrder = 0;
-        if ($aLive['nextStopId'] !== null) {
-            $iFromOrder = $this->Stops->orderOf($sServiceJourneyId, $aLive['nextStopId']) ?? 0;
-        }
+        $iFromOrder = $aLive['nextOrder'] ?? 0;
         $aStops = [];
         foreach ($this->Stops->of($sServiceJourneyId) as $aStop) {
             $iEtaSeconds = $this->etaAt($sServiceJourneyId, (int)$aStop['seq_order'], (int)$aStop['arrival_seconds'], $aLive);
             if ((int)$aStop['seq_order'] >= $iFromOrder || $iEtaSeconds > $this->nowSeconds() + $aLive['shift']) {
-                $aStops[] = [(string)$aStop['stop_id'], $this->iMidnight + $iEtaSeconds - $aLive['shift']];
+                $aStops[] = [(string)$aStop['stop_id'], $this->iMidnight + $iEtaSeconds - $aLive['shift'], (int)$aStop['seq_order']];
             }
         }
         return $aStops;
@@ -408,10 +439,7 @@ class TripDelayMatcher
     private function etaAt(string $sServiceJourneyId, int $iStopOrder, int $iArrivalSeconds, array $aLive): int
     {
         $iEta = $this->feedEtaAt($sServiceJourneyId, $iStopOrder, $iArrivalSeconds, $aLive);
-        $iNextOrder = null;
-        if ($aLive['nextStopId'] !== null) {
-            $iNextOrder = $this->Stops->orderOf($sServiceJourneyId, $aLive['nextStopId']);
-        }
+        $iNextOrder = $aLive['nextOrder'];
         if ($iNextOrder === null || $iStopOrder < $iNextOrder) {
             return $iEta;
         }
@@ -428,10 +456,12 @@ class TripDelayMatcher
         if (empty($aLive['times'])) {
             return $iArrivalSeconds + $aLive['delay'];
         }
+        $iOrigin = $this->Stops->firstOrder($sServiceJourneyId);
         foreach ($this->Stops->of($sServiceJourneyId) as $aStop) {
-            $sStopId = (string)$aStop['stop_id'];
-            if ((int)$aStop['seq_order'] >= $iStopOrder && isset($aLive['times'][$sStopId])) {
-                return $aLive['times'][$sStopId] - ((int)$aStop['arrival_seconds'] - $iArrivalSeconds);
+            $iOrder = (int)$aStop['seq_order'];
+            if ($iOrder >= $iStopOrder && isset($aLive['times'][$iOrder])) {
+                $iEta = $aLive['times'][$iOrder] - ((int)$aStop['arrival_seconds'] - $iArrivalSeconds);
+                return $this->notBeforeLeaving($iStopOrder, $iOrigin, $iArrivalSeconds, $iEta);
             }
         }
         return $iArrivalSeconds + $aLive['delay'];
@@ -439,13 +469,12 @@ class TripDelayMatcher
 
     // Ya pasó por la parada si la estación a la que va está después en su recorrido y su hora prevista en la parada ya ha
     // llegado: Renfe da a los trenes que esperan en la estación de origen la segunda como siguiente.
-    private function passed(string $sServiceJourneyId, int $iStopOrder, string|null $sNextStopId, int $iEtaSeconds): bool
+    private function passed(int $iStopOrder, int|null $iNextOrder, int $iEtaSeconds): bool
     {
-        if ($sNextStopId === null || $iEtaSeconds > $this->nowSeconds()) {
+        if ($iNextOrder === null || $iEtaSeconds > $this->nowSeconds()) {
             return false;
         }
-        $iNextOrder = $this->Stops->orderOf($sServiceJourneyId, $sNextStopId);
-        return $iNextOrder !== null && $iNextOrder > $iStopOrder;
+        return $iNextOrder > $iStopOrder;
     }
 
     private function nowSeconds(): int

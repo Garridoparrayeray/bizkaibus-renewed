@@ -64,6 +64,18 @@ export function closeLiveCard({ push = false } = {}) {
     updateTitle();
 }
 
+// Si la dirección ya es la de esa parada o línea («/stops/24»), con el id descodificado y entero: «2» no es «24», y el de
+// Euskotren llega como «ES%3AEuskotren…».
+export function isOpenPath(section, id) {
+    const parts = window.location.pathname.split('/');
+    if (parts[1] !== section || parts[2] === undefined) return false;
+    try {
+        return decodeURIComponent(parts[2]) === String(id);
+    } catch (e) {
+        return parts[2] === String(id);
+    }
+}
+
 export function closeTimetableSection() {
     state.currentLine = null;
     state.timetableStopId = null;

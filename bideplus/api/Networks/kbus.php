@@ -134,6 +134,8 @@ return [
         'cache_ttl_seconds' => 30,
         'http_timeout_seconds' => 8,
         'max_age_seconds' => 300,
+        // Un viaje con las horas de otro no es creíble: sale sin dato (como Dbus, Tuvisa y Txik Txak).
+        'max_feed_gap_seconds' => 90 * 60,
     ],
     // Silla de ruedas, para el planificador (build-packs): fleet y stops, all|some|unknown; gtfs, trust|ignore. El
     // GTFS (1 o 2) manda salvo con ignore, y esto nunca dice «no». Con unknown_stops_with_accessible_fleet = yes,
