@@ -21,7 +21,7 @@ class FeedTrust
                 return false;
             }
             foreach ($this->Stops->of((string)$sJourneyId) as $aStop) {
-                $iTime = $aLive['times'][(string)$aStop['stop_id']] ?? null;
+                $iTime = $aLive['times'][(int)$aStop['seq_order']] ?? null;
                 if ($iTime !== null && $iTime !== (int)$aStop['arrival_seconds']) {
                     return false;
                 }
@@ -36,12 +36,14 @@ class FeedTrust
         $iOff = 0;
         foreach ($aVehicles as $aVehicle) {
             $sJourneyId = (string)($aJourneyIds[$aVehicle['tripId']] ?? '');
-            $iTime = $aByJourney[$sJourneyId]['times'][(string)($aVehicle['stopId'] ?? '')] ?? null;
+            $iShift = $aByJourney[$sJourneyId]['shift'] ?? 0;
+            $iOrder = $this->Stops->orderOf($sJourneyId, (string)($aVehicle['stopId'] ?? ''), $this->iNowSeconds + $iShift);
+            $iTime = $aByJourney[$sJourneyId]['times'][$iOrder ?? -1] ?? null;
             if ($iTime === null) {
                 continue;
             }
             $iChecked++;
-            if (abs($iTime - ($aByJourney[$sJourneyId]['shift'] ?? 0) - $this->iNowSeconds) > self::VEHICLE_DISAGREEMENT_SECONDS) {
+            if (abs($iTime - $iShift - $this->iNowSeconds) > self::VEHICLE_DISAGREEMENT_SECONDS) {
                 $iOff++;
             }
         }
@@ -58,7 +60,7 @@ class FeedTrust
             return abs($aLive['delay']) >= self::ON_TIME_SECONDS;
         }
         foreach ($aStops as $aStop) {
-            $iTime = $aLive['times'][(string)$aStop['stop_id']] ?? null;
+            $iTime = $aLive['times'][(int)$aStop['seq_order']] ?? null;
             if ($iTime !== null && abs($iTime - (int)$aStop['arrival_seconds']) >= self::ON_TIME_SECONDS) {
                 return true;
             }

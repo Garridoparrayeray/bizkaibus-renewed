@@ -1,15 +1,11 @@
 // Una parada: sus salidas en directo (tarjeta o andenes), refresco periódico y horario guardado sin conexión.
 import { FEATURES, HAS_PLATFORMS, NETWORK, NETWORK_SLUG, appHref, el, networkQuery, openOnClick, savedSchedule, state, syncPageContent, whenVisible } from './core.js';
 import { favoriteKey, renameFavorite, renumbered, toggleFavorite, updateFavoriteButton } from './favorites.js';
-import { departureWhen, escapeHtml, formatDistance, liveBadgeText, onDemandTag, renderOnDemand, setDelaySub, statusLabel } from './ui.js';
-import { closeFromButton, closeLiveCard, closeTimetableSection, updateTitle } from './navigation.js';
+import { departureWhen, escapeHtml, formatDistance, liveBadgeText, NO_LIVE_GRACE_MS, onDemandTag, renderOnDemand, setDelaySub, statusLabel, withoutLive } from './ui.js';
+import { closeFromButton, closeLiveCard, closeTimetableSection, isOpenPath, updateTitle } from './navigation.js';
 import { loadTimetable, selectLine } from './timetable.js';
 import { DEPARTED_GRACE_MS, openVehicleModal } from './vehicle-modal.js';
 import { chosenDeparture, isChosenDeparture, markChosen } from './chosen-trip.js';
-
-// Cuánto sigue saliendo, pasada su hora, una salida sin directo: los buses sin directo llegan a menudo tarde.
-const NO_LIVE_GRACE_MS = 5 * 60 * 1000;
-const NO_LIVE_STATUSES = ['scheduled', 'estimated'];
 import { refreshStopAlerts } from './stop-alerts.js';
 
 const DEPARTURES_REFRESH_MS = 25000;
@@ -120,7 +116,7 @@ export async function selectStop(stopId) {
     if (state.currentLine && state.timetableStopId === null) {
         closeTimetableSection();
     }
-    if (!window.location.pathname.startsWith('/stops/' + stopId)) {
+    if (!isOpenPath('stops', stopId)) {
         // fromNetwork: abierta desde la red; su ✕ vuelve a esa entrada en vez de añadir otra.
         const fromNetwork = !/^\/(stops|lines)\//.test(window.location.pathname);
         history.pushState({ view: 'stop', id: stopId, fromApp: true, fromNetwork }, '', '/stops/' + stopId + networkQuery);
@@ -186,8 +182,6 @@ function freshDepartures(departures) {
             return { ...d, overdue, etaMinutes: Math.max(0, Math.round((d.etaAt * 1000 - now) / 60000)) };
         });
 }
-
-const withoutLive = (d) => NO_LIVE_STATUSES.includes(d.status) && !d.tomorrow;
 
 function pastGraceMs(departure) {
     if (withoutLive(departure)) return NO_LIVE_GRACE_MS;

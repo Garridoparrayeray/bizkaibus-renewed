@@ -135,8 +135,11 @@ class PushController
         Response::json(['status' => 'removed']);
     }
 
+    // Un id de parada o de viaje: el que publica cada operador, también con espacios, tildes, paréntesis o «|» («Av. San
+    // Antonio (Sentido metro)» en Etxebarri, «62|25920969_T1|7_40_00» en Txik Txak). Solo se quitan los que no puede haber
+    // en ninguno (de control, comillas dobles, «<», «>» y «\»): luego se busca en la base con parámetros.
     public static function validId(string $sId): bool
     {
-        return $sId !== '' && strlen($sId) <= self::MAX_ID_LENGTH && preg_match('/^[A-Za-z0-9:._~-]+$/', $sId) === 1;
+        return $sId !== '' && strlen($sId) <= self::MAX_ID_LENGTH && preg_match('/^[^\p{C}\p{Zl}\p{Zp}"<>\\\\]+$/u', $sId) === 1;
     }
 }

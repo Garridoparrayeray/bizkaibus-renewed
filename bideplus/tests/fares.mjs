@@ -30,7 +30,8 @@ const fares = await import('../js/route/fares.js');
 const FARES = {
     bilbobus: { kind: 'flat', gtfs: false, price: '1.70', lines: { G1: null, BT: null }, cards: ['Barik'] },
     irunbus: { kind: 'flat', gtfs: false, price: '1.65', lines: { GA: '2.10' }, cards: ['Mugi'] },
-    metro: { kind: 'zones', gtfs: true, cards: ['Barik'] },
+    metro: { kind: 'zones', gtfs: true, through_ticket: true, cards: ['Barik'] },
+    tuvisa: { kind: 'flat', gtfs: true, price: '1.40', lines: { 11: '1.40' }, cards: ['BAT'] },
     dbus: { kind: 'flat', gtfs: true, cards: ['Mugi', 'BAT', 'Barik'] },
     txiktxak: { kind: 'flat', gtfs: false, price: '1.40', transfer_minutes: 90, cards: ['Pass Liberté'] },
     renfe: { kind: 'none' },
@@ -40,7 +41,7 @@ fares.setFares({
     networks: {
         metro: {
             rules: [['MB', 'A', 'A', '2.00'], ['MB', 'A', 'B1', '2.20'], ['MB', 'B1', 'A', '2.20'], ['MB', 'A', 'C', '2.25'],
-                ['MB', 'C', 'C', '2.00'], ['MB', 'C', 'C', '2.10']],
+                ['MB', 'C', 'C', '2.00'], ['MB', 'C', 'C', '2.10'], ['MB', 'C', 'B1', '2.20']],
             zones: { A: ['7', '8'], B1: ['20'], C: ['30', '29'] },
         },
         dbus: { rules: [['5', '', '', '1.95'], ['101', '', '', '2.65']] },
@@ -103,6 +104,19 @@ iClock = 36000;
 const late = costOf([ride('txiktxak', '3', '3', 'a', 'b', 90), ride('txiktxak', '14', '14', 'b', 'c', 20)]);
 check('Txik Txak: pasada 1 h 30 desde la validación, otro billete', late.total === 280 && !late.legs[1].included);
 check('el texto del tramo incluido lo dice', fares.legText(txik.legs[1]) === 'Billete sencillo: incluido en el billete anterior');
+
+iClock = 36000;
+const through = costOf([ride('metro', 'MB', 'L2', '30', '7'), { ...walk, meters: 40 }, ride('metro', 'MB', 'L1', '7', '20')]);
+check('Metro con transbordo (Santurtzi-Algorta): un billete, el de la primera parada a la última (2,20 €), y no la suma (4,45 €)',
+    through.total === 220 && through.legs.length === 2 && through.legs[1].included === true && through.missing.length === 0, JSON.stringify(through.legs.map((item) => item.cents)));
+const throughUnknown = costOf([ride('metro', 'MB', 'L2', '20', '7'), ride('metro', 'MB', 'L1', '7', '30')]);
+check('si no se sabe el precio de punta a punta, «Sin datos» en los dos tramos', throughUnknown.known === 0
+    && throughUnknown.legs.every((item) => item.cents === null && !item.included), JSON.stringify(throughUnknown.legs));
+const apart = costOf([ride('metro', 'MB', 'L2', '20', '8'), { ...walk, meters: 900 }, ride('metro', 'MB', 'L1', '8', '7')]);
+check('saliendo a la calle (900 m a pie entre medias), dos billetes', apart.total === 420 && !apart.legs[1].included, String(apart.total));
+const busBetween = costOf([ride('metro', 'MB', 'L2', '20', '8'), ride('bilbobus', '9', '11', 'a', 'b'), ride('metro', 'MB', 'L1', '8', '7')]);
+check('con otra red entre medias, también dos', busBetween.total === 220 + 170 + 200, String(busBetween.total));
+check('Tuvisa: la línea que no está en las reglas del GTFS lleva el precio de lines', fares.legCents(FARES.tuvisa, null, ride('tuvisa', '11', '11', 'a', 'b')) === 140);
 
 check('la nota nombra las tarjetas de las redes del viaje, sin repetir', fares.noteText(full) === 'Con billete sencillo, sin tarjeta. Con tarjeta (Barik) sale más barato.', fares.noteText(full));
 check('sin tarjetas conocidas, la nota general', fares.noteText(none) === TEXTS['route.cost.note']);

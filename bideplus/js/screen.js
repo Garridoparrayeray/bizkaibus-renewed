@@ -1,11 +1,13 @@
 // Pantalla de una parada: las próximas salidas en grande, con reloj, que se refrescan solas. No tiene botones: al
 // tocarla se pone a pantalla completa, y mientras se ve no deja que la pantalla se apague.
-import { statusLabel } from './app/ui.js';
+import { NO_LIVE_GRACE_MS, statusLabel, withoutLive } from './app/ui.js';
 
 const REFRESH_MS = 25000;
 const TICK_MS = 10000;
 const CLOCK_MS = 1000;
 const MAX_ROWS = 10;
+// Más que filas: las que ya han pasado también vienen y no pueden dejar fuera a las siguientes.
+const DEPARTURES_LIMIT = 20;
 const PAST_MARGIN_MS = 60000;
 const HIDDEN_STATUSES = ['departed', 'likely_departed'];
 
@@ -42,8 +44,18 @@ function minutesLeft(item) {
     return item.etaMinutes;
 }
 
+// Pasada su hora, una salida sin directo sigue 5 min en gris, como en la ficha de la parada: puede venir con retraso.
+function isOverdue(item, now) {
+    return withoutLive(item) && Number.isFinite(item.etaAt) && item.etaAt * 1000 <= now - PAST_MARGIN_MS;
+}
+
+function graceMs(item) {
+    if (withoutLive(item)) return NO_LIVE_GRACE_MS;
+    return PAST_MARGIN_MS;
+}
+
 function timeText(item) {
-    if (item.status === 'cancelled') return item.scheduledTime;
+    if (item.status === 'cancelled' || item.overdue) return item.scheduledTime;
     if (item.tomorrow) return I18n.t('app.tomorrowAt', { time: item.scheduledTime });
     const minutes = minutesLeft(item);
     if (minutes <= 0) return I18n.t('screen.now');
@@ -55,6 +67,7 @@ function detailText(item) {
     const parts = [];
     const label = platformLabels.get(String(item.platformId));
     if (label) parts.push(I18n.t('screen.platform', { label }));
+    if (item.overdue) return [...parts, I18n.t('app.overdue')].join(' · ');
     const state = statusLabel(item.status, item.delayMinutes).text;
     if (state) parts.push(state);
     return parts.join(' · ');
@@ -68,6 +81,7 @@ function row(item) {
     const time = createNode('span', 'screen-time', timeText(item));
     if (item.status === 'live') time.classList.add('is-live');
     if (item.status === 'cancelled') li.classList.add('is-cancelled');
+    if (item.overdue) li.classList.add('is-overdue');
     li.append(createNode('span', 'screen-line', item.lineCode), destination, time);
     return li;
 }
@@ -76,7 +90,8 @@ function render() {
     const now = Date.now();
     const rows = departures
         .filter((item) => !HIDDEN_STATUSES.includes(item.status))
-        .filter((item) => !Number.isFinite(item.etaAt) || item.etaAt * 1000 > now - PAST_MARGIN_MS)
+        .filter((item) => !Number.isFinite(item.etaAt) || item.etaAt * 1000 > now - graceMs(item))
+        .map((item) => ({ ...item, overdue: isOverdue(item, now) }))
         .slice(0, MAX_ROWS);
     list.replaceChildren(...rows.map(row));
     empty.hidden = rows.length > 0;
@@ -93,7 +108,7 @@ function fitRows() {
 
 async function load() {
     try {
-        const data = await Api.stopDepartures(body.dataset.stopId, 12);
+        const data = await Api.stopDepartures(body.dataset.stopId, DEPARTURES_LIMIT);
         departures = data.departures || [];
         platformLabels = new Map((data.platforms || []).map((platform) => [String(platform.id), platform.label]));
         status.textContent = I18n.t('screen.updated', { time: hourMinute(new Date()) });

@@ -463,7 +463,7 @@ $Expect('el que ya va hacia Zabalburu ha pasado por Ametzola y no sale', !isset(
 $Expect('el cancelado sale como cancelado, a su hora', $aRenfeOut['J3']['status'] === 'cancelled' && $aRenfeOut['J3']['etaSeconds'] === T0 + 1200 + 120);
 $Expect('el que no está en el directo sigue con el horario', $aRenfeOut['J4']['status'] === 'scheduled');
 $Expect('isCancelled: el cancelado sí, los demás no', $MRenfe->isCancelled('J3') && !$MRenfe->isCancelled('J1') && !$MRenfe->isCancelled('J4'));
-$Expect('liveTrip: las paradas que le quedan, desde la siguiente, con el retraso', $MRenfe->liveTrip('B', [], 'J1') === [['A', T0 + 240], ['B', T0 + 120 + 240], ['C', T0 + 240 + 240]], json_encode($MRenfe->liveTrip('B', [], 'J1')));
+$Expect('liveTrip: las paradas que le quedan, desde la siguiente, con el retraso', $MRenfe->liveTrip('B', [], 'J1') === [['A', T0 + 240, 0], ['B', T0 + 120 + 240, 1], ['C', T0 + 240 + 240, 2]], json_encode($MRenfe->liveTrip('B', [], 'J1')));
 $Expect('liveTrip: un cancelado o sin directo no tiene horas en directo', $MRenfe->liveTrip('B', [], 'J3') === null && $MRenfe->liveTrip('B', [], 'J4') === null);
 $aWaiting = [['tripId' => '6005L1C1', 'stops' => [['B', 0]], 'delay' => 120]];
 $aRowAtOrigin = ['stop_seq' => 0, 'arrival_seconds' => T0, 'etaSeconds' => T0] + $RenfeRow('J1', 0);
@@ -484,6 +484,34 @@ $iSequenceMidnight = time() - (T0 - 300);
 $MBySequence = new TripDelayMatcher([['tripId' => 'KBUS4', 'stops' => [], 'bySequence' => [[1, $iSequenceMidnight + T0 + 1920 + 300], [2, $iSequenceMidnight + T0 + 2040 + 300]]]], new ServiceJourney($PdoRenfe), $iSequenceMidnight);
 $aBySequenceOut = $MBySequence->enrich('B', [$RenfeRow('J4', 3)]);
 $Expect('un viaje que solo da el orden de sus paradas sale en directo en la suya, con su retraso (5 min)', $aBySequenceOut[0]['status'] === 'live' && $aBySequenceOut[0]['delaySeconds'] === 300 && $aBySequenceOut[0]['etaSeconds'] === T0 + 1920 + 300, json_encode($aBySequenceOut));
+// Un viaje circular (KBus1 empieza y acaba en la misma parada): cada hora va a su paso, no a la parada.
+$iLoop = T0 + 7200;
+$PdoRenfe->exec("INSERT INTO trip_aliases VALUES ('KBUS5', 'J5')");
+$PdoRenfe->exec("INSERT INTO service_journeys VALUES ('J5', 'P1')");
+foreach (['A', 'B', 'C', 'A'] as $iSeq => $sStop) {
+    $iAt = $iLoop + [0, 180, 1800, 3540][$iSeq];
+    $PdoRenfe->exec("INSERT INTO passing_times VALUES ('J5', " . ($iSeq + 1) . ", '$sStop', $iAt, $iAt)");
+}
+$LoopRow = fn(int $iSeq, int $iAt) => ['stop_seq' => $iSeq, 'arrival_seconds' => $iAt, 'etaSeconds' => $iAt] + $RenfeRow('J5', 0);
+$LoopAt = fn(int $iNow, array $aFeed) => new TripDelayMatcher([['tripId' => 'KBUS5', 'stops' => []] + $aFeed], new ServiceJourney($PdoRenfe), time() - $iNow);
+$LoopFeed = fn(int $iNow, array $aTimes) => ['bySequence' => array_map(fn(array $aStop) => [$aStop[0], time() - $iNow + $aStop[1]], $aTimes)];
+$iNow = $iLoop - 900;
+$aLoopFirst = $LoopAt($iNow, $LoopFeed($iNow, [[1, $iLoop - 600], [2, $iLoop + 300], [4, $iLoop + 3660]]))->enrich('A', [$LoopRow(1, $iLoop)]);
+$Expect('viaje circular: en la primera parada, su hora de salida; ni la de la última ni la de llegar a esperar',
+    $aLoopFirst[0]['status'] === 'live' && $aLoopFirst[0]['etaSeconds'] === $iLoop && $aLoopFirst[0]['delaySeconds'] === 0, json_encode($aLoopFirst));
+$iNow = $iLoop + 600;
+$MLoop = $LoopAt($iNow, $LoopFeed($iNow, [[3, $iLoop + 2100], [4, $iLoop + 3840]]));
+$aLoopLast = $MLoop->enrich('A', [$LoopRow(1, $iLoop), $LoopRow(4, $iLoop + 3540)]);
+$Expect('viaje circular ya en marcha: no vuelve a salir en la primera parada y en la última lleva sus 5 min', count($aLoopLast) === 1
+    && $aLoopLast[0]['stop_seq'] === 4 && $aLoopLast[0]['delaySeconds'] === 300, json_encode($aLoopLast));
+$Expect('su ficha: las paradas que le quedan, por su orden', array_column($MLoop->liveTrip('A', [], 'J5') ?? [], 2) === [3, 4], json_encode($MLoop->liveTrip('A', [], 'J5')));
+$iNow = $iLoop + 3400;
+$aLoopDelay = $LoopAt($iNow, ['delay' => 120, 'nextStopId' => 'A'])->enrich('A', [$LoopRow(1, $iLoop), $LoopRow(4, $iLoop + 3540)]);
+$Expect('viaje circular con solo retraso (Tuvisa): si va a la parada donde empieza y acaba, acabando, es la última', count($aLoopDelay) === 1
+    && $aLoopDelay[0]['stop_seq'] === 4 && $aLoopDelay[0]['delaySeconds'] === 120, json_encode($aLoopDelay));
+$aKbusReal = GtfsRealtimeClient::parseTripUpdates((string)file_get_contents(__DIR__ . '/fixtures/kbus-trip-updates-20261226.pb'))['trips'];
+$Expect('feed real de Kbus (26-12-2026): 10 viajes, solo con el orden de sus paradas', count($aKbusReal) === 10
+    && array_filter($aKbusReal, fn(array $aTrip) => !empty($aTrip['stops']) || empty($aTrip['bySequence'])) === []);
 $iPaperMidnight = time() - (T0 - 300);
 $MOnPaperTimes = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['A', $iPaperMidnight + T0], ['B', $iPaperMidnight + T0 + 120]]]], new ServiceJourney($PdoRenfe), $iPaperMidnight);
 $Expect('Euskotren: uno que aún no ha salido con sus horas de papel, también con el horario', $MOnPaperTimes->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled');
@@ -732,7 +760,8 @@ if (is_file($sAlavaDb)) {
     $MReal = new TripDelayMatcher($aRealTrips, new ServiceJourney($PdoReal), $iRealMidnight, $aRealVehicles);
     $aRealLive = [];
     foreach ((new ReflectionProperty($MReal, 'aByJourney'))->getValue($MReal) as $sJourney => $aLive) {
-        $aRealLive[(string)$sJourney] = [(int)round($aLive['delay'] / 60), (string)$aLive['nextStopId']];
+        $aRealStops = array_column((new ServiceJourney($PdoReal))->stopsForJourney((string)$sJourney), 'stop_id', 'seq_order');
+        $aRealLive[(string)$sJourney] = [(int)round($aLive['delay'] / 60), (string)($aRealStops[$aLive['nextOrder']] ?? '')];
     }
     ksort($aRealLive);
     // Lo que da master con el mismo feed: viaje => [retraso en min, parada a la que va].
@@ -806,7 +835,7 @@ $Expect('sin viaje: el de su línea y su rumbo de hora más cercana (J2, 4 min t
 $aPosBack = $MPos->enrich('B2', [$PosRow('J3', 1)]);
 $Expect('con un viaje desconocido, la parada del feed da el sentido: la vuelta, a mitad de C a B (12 min)',
     $IsLive($aPosBack, 740), json_encode($aPosBack));
-$aPosTrip = $MPos->liveTrip('B', [], 'J2');
+$aPosTrip = array_map(fn(array $aStop) => [$aStop[0], $aStop[1]], $MPos->liveTrip('B', [], 'J2') ?? []);
 $Expect('la ficha del viaje sale con esas horas, desde la parada a la que va',
     ($aPosTrip[0] ?? null) === ['B', $iPosMidnight + T0 + 2400 + 240], json_encode($aPosTrip));
 // Con su viaje pero sin su día (el feed de posiciones no lo trae), un GPS que da 1 h tarde pasa del tope: sin dato.
@@ -847,6 +876,14 @@ $AlertsFeed = fn(int $iGenerated) => json_encode(['header' => ['timestamp' => (s
 ]]]]);
 $Expect('avisos de Renfe recientes: salen', count(RenfeAlertsClient::parse($AlertsFeed(time() - 600), ['A' => 'Abando'], 2 * 86400)) === 1);
 $Expect('avisos de Renfe de hace días (el fichero dejó de actualizarse): no salen', RenfeAlertsClient::parse($AlertsFeed(time() - 26 * 86400), ['A' => 'Abando'], 2 * 86400) === []);
+$bThrows = false;
+try {
+    RenfeAlertsClient::parse('<html><body>503 Service Unavailable</body></html>', ['A' => 'Abando'], 2 * 86400);
+} catch (RuntimeException) {
+    $bThrows = true;
+}
+$Expect('avisos de Renfe: una página de error lanza (sigue la última copia buena) y un feed sin avisos es «ninguno»', $bThrows
+    && RenfeAlertsClient::parse(json_encode(['header' => ['timestamp' => (string)time()], 'entity' => []]), ['A' => 'Abando'], 2 * 86400) === []);
 
 /* ------------------------------------------------------------------ */
 $Section('Posiciones GPS de Renfe y Metro');
@@ -917,14 +954,18 @@ $MatcherShell = (new ReflectionClass(\Services\TripDelayMatcher::class))->newIns
 $iShellMidnight = (new DateTime('today', new DateTimeZone('Europe/Madrid')))->getTimestamp();
 (new ReflectionProperty(\Services\TripDelayMatcher::class, 'iMidnight'))->setValue($MatcherShell, $iShellMidnight);
 $iShellNow = time() - $iShellMidnight;
-$aEnRoute = [['A', time() - 900], ['B', time() - 60], ['C', time() + 240], ['D', time() + 600]];
-$aLiveEnRoute = ['times' => ['A' => $iShellNow - 900, 'C' => $iShellNow + 240], 'shift' => 0];
-$aLiveEnded = ['times' => ['A' => $iShellNow - 1800, 'B' => $iShellNow - 900], 'shift' => 0];
+$aEnRoute = [[1, time() - 900], [2, time() - 60], [3, time() + 240], [4, time() + 600]];
+$aLiveEnRoute = ['times' => [1 => $iShellNow - 900, 3 => $iShellNow + 240], 'shift' => 0];
+$aLiveEnded = ['times' => [1 => $iShellNow - 1800, 2 => $iShellNow - 900], 'shift' => 0];
 \Core\Config::set('txiktxak');
-$Expect('keeps_passed_stops: la siguiente parada es la primera con hora por venir', $NextFeedStop->invoke(null, $aEnRoute) === 'C');
+$Expect('keeps_passed_stops: la siguiente parada es la primera con hora por venir', $NextFeedStop->invoke(null, $aEnRoute) === 3);
 $Expect('keeps_passed_stops: un viaje con todas sus horas pasadas ha terminado', $Finished->invoke($MatcherShell, $aLiveEnded) && !$Finished->invoke($MatcherShell, $aLiveEnRoute));
+$iEndedNow = T0 + 400;
+$aEndedTrip = [['tripId' => '6005L1C1', 'stops' => [['A', time() - $iEndedNow + T0], ['B', time() - $iEndedNow + T0 + 130], ['C', time() - $iEndedNow + T0 + 250]]]];
+$aEndedRow = (new TripDelayMatcher($aEndedTrip, new ServiceJourney($PdoRenfe), time() - $iEndedNow))->enrich('C', [$RenfeRow('J1', 0)]);
+$Expect('keeps_passed_stops: el de un viaje terminado no vuelve a salir como «debería haber pasado»', $aEndedRow === [], json_encode($aEndedRow));
 \Core\Config::set('metro');
-$Expect('sin keeps_passed_stops la siguiente parada es la primera del feed y ningún viaje se descarta', $NextFeedStop->invoke(null, $aEnRoute) === 'A' && !$Finished->invoke($MatcherShell, $aLiveEnded));
+$Expect('sin keeps_passed_stops la siguiente parada es la primera del feed y ningún viaje se descarta', $NextFeedStop->invoke(null, $aEnRoute) === 1 && !$Finished->invoke($MatcherShell, $aLiveEnded));
 \Core\Config::set('bus');
 
 
@@ -1582,6 +1623,29 @@ $Expect('feed vacío todo el rato (Bilbobus, Lurraldebus a ratos): no hay muestr
 $Expect('un día normal (4 de 54 sin pasar, lo medido en Metro) no sale como reducido', !\Services\ReducedService::confirmed($Samples([54, 4], 20), 1000000 + 1200, $aLiveRules));
 $Expect('de madrugada, con muy pocos viajes que tocaban, no se juzga', !\Services\ReducedService::confirmed($Samples([5, 5], 20), 1000000 + 1200, $aLiveRules));
 $iEarly = (new DateTimeImmutable('2026-11-15 02:30', new DateTimeZone(\Services\Calendar::TIME_ZONE)))->getTimestamp();
+$aYearEnd = [
+    'huelga del 28 de diciembre de 2026 al 3 de enero de 2027' => ['2026-12-26', 7, '2026-12-28', '2027-01-03'],
+    'huelga del 28 de diciembre al 3 de enero de 2027' => ['2026-12-26', 7, '2026-12-28', '2027-01-03'],
+    'huelga del 28 de diciembre de 2026 al 3 de enero' => ['2026-12-26', 7, '2026-12-28', '2027-01-03'],
+    'huelga el 28 de diciembre de 2026 y el 4 de enero de 2027' => ['2026-12-26', 2, '2026-12-28', '2027-01-04'],
+    'greba 2026ko abenduaren 28tik urtarrilaren 3ra' => ['2026-12-26', 7, '2026-12-28', '2027-01-03'],
+    'greve du 28 decembre 2026 au 3 janvier 2027' => ['2026-12-26', 7, '2026-12-28', '2027-01-03'],
+    'huelga desde el 17 de noviembre hasta el 19 de noviembre' => ['2026-11-10', 3, '2026-11-17', '2026-11-19'],
+    'huelga desde las 00:00 horas del 17 de noviembre hasta las 24:00 horas del 19 de noviembre' => ['2026-11-10', 3, '2026-11-17', '2026-11-19'],
+    'huelga indefinida desde el 1 de diciembre de 2026' => ['2026-11-28', 29, '2026-12-01', '2026-12-29'],
+    'paros de las 6 a las 9 horas del 17 de noviembre' => ['2026-11-10', 1, '2026-11-17', '2026-11-17'],
+];
+$aYearEndSeen = [];
+foreach ($aYearEnd as $sText => [$sToday]) {
+    $aDays = \Services\ReducedService::datesIn($sText, $aReducedRules, new DateTimeImmutable($sToday))['days'];
+    $aYearEndSeen[$sText] = [$sToday, count($aDays), $aDays[0] ?? null, end($aDays)];
+}
+$Expect('fechas de los avisos: las que cruzan el año (con año, sin él y a medias) y «desde… hasta…», también con horas', $aYearEndSeen === $aYearEnd, json_encode(array_diff_assoc(array_map('json_encode', $aYearEndSeen), array_map('json_encode', $aYearEnd))));
+$ReadStrike = fn(string $sText) => \Services\ReducedService::read($sText, $aReducedRules, new DateTimeImmutable('2026-12-26'))['days'] ?? null;
+$Expect('«no circularán con normalidad» es servicio reducido; «no habrá huelga: servicio normal», no', $ReadStrike('por huelga, los trenes no circularan con normalidad el 28 de diciembre') === ['2026-12-28']
+    && $ReadStrike('por huelga el servicio no se prestara con normalidad el 28 de diciembre') === ['2026-12-28']
+    && $ReadStrike('no habra huelga: servicio normal el 28 de diciembre') === null
+    && $ReadStrike('huelga finalizada, el servicio se recupera el 28 de diciembre con normalidad') === null);
 $Expect('a las 02:30 el día de servicio aún es el de ayer', \Services\ReducedService::serviceDay($iEarly, $aReducedRules)->format('Y-m-d') === '2026-11-14' && \Services\ReducedService::serviceDay($iNowStrike, $aReducedRules)->format('Y-m-d') === '2026-11-14');
 
 $Section('Latido del cron externo (/api/live/record) y última vez que vino lleno cada feed');
