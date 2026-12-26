@@ -13,7 +13,7 @@ final class VehicleDelays
     // Un vehículo sin viaje se casa con uno de su línea que haya salido hace poco o vaya a salir en estos minutos.
     private const EARLY_START_SECONDS = 10 * 60;
 
-    // id del viaje => ['delay', 'times' => [], 'nextStopId', 'canceled', 'shift'], como las de TripDelayMatcher.
+    // id del viaje => ['delay', 'times' => [], 'nextOrder', 'canceled', 'shift'], como las de TripDelayMatcher.
     private array $aEntries = [];
     // Viajes cuyo GPS da más de MAX_DELAY_SECONDS: el vehículo lleva el número de otro viaje.
     private array $aRejected = [];
@@ -78,8 +78,9 @@ final class VehicleDelays
     private function add(string $sJourneyId, array $aVehicle): void
     {
         $sStopId = (string)($aVehicle['stopId'] ?? '');
-        $iOrder = $this->Stops->orderOf($sJourneyId, $sStopId);
         $aStops = $this->Stops->of($sJourneyId);
+        $iStartShift = ServiceDay::shiftFromNow((int)($aStops[0]['arrival_seconds'] ?? 0), $this->iNowSeconds);
+        $iOrder = $this->Stops->orderOf($sJourneyId, $sStopId, $this->iNowSeconds + $iStartShift);
         if ($sStopId === '' || $iOrder === null) {
             if ($this->bOnlyPositions) {
                 $this->addByPosition($sJourneyId, $aVehicle);
@@ -96,19 +97,19 @@ final class VehicleDelays
         // El GPS lo pone pasada la parada del feed (la que acaba de dejar atrás): va a la siguiente. Si no, se
         // sumaría lo que lleva desde la hora de la que ya pasó, como si aún no hubiera llegado a ella.
         if ($iScheduled > $iArrival) {
-            $sStopId = $this->Stops->after($sJourneyId, $iOrder) ?? $sStopId;
+            $iOrder = $this->Stops->after($sJourneyId, $iOrder) ?? $iOrder;
         }
-        $this->keep($sJourneyId, $sStopId, $iScheduled, $iShift);
+        $this->keep($sJourneyId, $iOrder, $iScheduled, $iShift);
     }
 
-    private function keep(string $sJourneyId, string $sNextStopId, int $iScheduled, int $iShift): void
+    private function keep(string $sJourneyId, int $iNextOrder, int $iScheduled, int $iShift): void
     {
         $iDelay = max(0, $this->iNowSeconds + $iShift - $iScheduled);
         if ($iDelay > self::MAX_DELAY_SECONDS) {
             $this->aRejected[$sJourneyId] = true;
             return;
         }
-        $this->aEntries[$sJourneyId] = ['delay' => $iDelay, 'times' => [], 'nextStopId' => $sNextStopId,
+        $this->aEntries[$sJourneyId] = ['delay' => $iDelay, 'times' => [], 'nextOrder' => $iNextOrder,
             'canceled' => false, 'shift' => $iShift];
     }
 
@@ -125,7 +126,7 @@ final class VehicleDelays
         }
         $aStop = array_values($this->Stops->of($sJourneyId))[$aLocated['index']];
         $iShift = ServiceDay::shiftFromNow((int)$aStop['arrival_seconds'], $this->iNowSeconds);
-        $this->keep($sJourneyId, (string)$aStop['stop_id'], $aLocated['seconds'], $iShift);
+        $this->keep($sJourneyId, (int)$aStop['seq_order'], $aLocated['seconds'], $iShift);
     }
 
     // Dónde va el vehículo en su viaje (RoutePosition::locate), o null sin GPS, sin el modo por posición o lejos de él.

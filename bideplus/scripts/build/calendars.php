@@ -92,9 +92,13 @@ class Calendars
         return $aEmpty;
     }
 
-    // Los festivos de los que el GTFS no dice nada van con el servicio de domingo (lo que circula los dos días sigue).
-    // Con $bAddedSunday (Álavabus), si ese día solo añade el domingo y no quita nada, se quitan los de ese día sin
-    // excepción. Devuelve cuántos festivos se han puesto.
+    /*
+     * Los festivos de los que el GTFS no dice nada van con el servicio de domingo (lo que circula los dos días sigue).
+     * Tampoco dice nada de los de un año del que no trae ninguna fecha suelta, aunque su periodo llegue hasta ahí: el
+     * del funicular de Artxanda va hasta mayo de 2027 y solo lista los festivos de 2025 y 2026.
+     * Con $bAddedSunday (Álavabus), si ese día solo añade el domingo y no quita nada, se quitan los de ese día sin
+     * excepción. Devuelve cuántos festivos se han puesto.
+     */
     public static function applyHolidays(
         PDO $Pdo,
         array $aHolidays,
@@ -113,9 +117,11 @@ class Calendars
             WHERE e.date = ? AND e.available = 1 AND sc.weekday_mask = ? LIMIT 1');
         // Si el GTFS quita algo ese día (el 25-12 de Álavabus), ya dice cómo es: se deja como lo publica.
         $RemovesAny = $Pdo->prepare('SELECT 1 FROM service_calendar_exceptions WHERE date = ? AND available = 0 LIMIT 1');
+        $aYears = $Pdo->query('SELECT DISTINCT substr(date, 1, 4) FROM service_calendar_exceptions')->fetchAll(PDO::FETCH_COLUMN);
         foreach ($aHolidays as $sDate) {
             $iWeekday = 1 << ((int)(new DateTime($sDate))->format('N') - 1);
-            if ($bPublishesDates && ($sPublishedEnd === '' || $sDate <= $sPublishedEnd)) {
+            $bSpeaksOfYear = $bPublishesDates && \in_array(substr($sDate, 0, 4), $aYears, true);
+            if ($bSpeaksOfYear && ($sPublishedEnd === '' || $sDate <= $sPublishedEnd)) {
                 $AddsSunday->execute([$sDate, self::SUNDAY_ONLY_MASK]);
                 $RemovesAny->execute([$sDate]);
                 $bRemoves = $RemovesAny->fetchColumn() !== false;

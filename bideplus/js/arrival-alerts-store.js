@@ -1,14 +1,15 @@
 // Los «Avísame cuando llegue» de este móvil. Uno de una vez se quita al avisar o, si nunca avisa, al pasar su hora.
 const STORAGE_KEY = 'bide-arrival-alerts';
+// Sin la hora a la que se espera el bus, lo que puede tardar en avisar.
 const KEEP_MS = 3 * 3600 * 1000;
 const AFTER_ARRIVAL_MS = 30 * 60 * 1000;
 const FIRED_KEY = 'arrivalFired';
 
 function stillActive(alert) {
     if (alert.repeat === true) return true;
-    if (Date.now() - alert.created >= KEEP_MS) return false;
-    if (typeof alert.expectedAt === 'number' && Date.now() > alert.expectedAt + AFTER_ARRIVAL_MS) return false;
-    return true;
+    // Con ella, hasta que pase: puesto con más de 3 horas, el servidor avisa igual y aquí hay que poder quitarlo.
+    if (typeof alert.expectedAt === 'number') return Date.now() <= alert.expectedAt + AFTER_ARRIVAL_MS;
+    return Date.now() - alert.created < KEEP_MS;
 }
 
 export function readArrivalAlerts() {

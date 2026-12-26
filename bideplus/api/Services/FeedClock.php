@@ -10,13 +10,14 @@ use Core\Config;
 // verdad de más de media hora es raro y, si lo hay, lo contradice el GPS.
 final class FeedClock
 {
-    // Lo que hay que quitar a las horas de este viaje: 0 o lo que Madrid se aparta de UTC.
-    public static function shift(array $aFeedStops, array $aStops, int $iMidnight, int $iZoneSeconds): int
+    // Lo que hay que quitar a las horas de este viaje: 0 o lo que Madrid se aparta de UTC. $aFeedStops, [orden de la
+    // parada, hora]; $aArrivals, la llegada del horario por ese orden.
+    public static function shift(array $aFeedStops, array $aArrivals, int $iMidnight, int $iZoneSeconds): int
     {
         if (empty(Config::current()['gtfs_rt']['local_clock'])) {
             return 0;
         }
-        $iGap = self::firstGap($aFeedStops, $aStops, $iMidnight);
+        $iGap = self::firstGap($aFeedStops, $aArrivals, $iMidnight);
         if ($iGap !== null && abs($iGap - $iZoneSeconds) < abs($iGap)) {
             return $iZoneSeconds;
         }
@@ -24,15 +25,11 @@ final class FeedClock
     }
 
     // Lo que se aparta del horario la primera parada del feed que está en el recorrido del viaje.
-    private static function firstGap(array $aFeedStops, array $aStops, int $iMidnight): int|null
+    private static function firstGap(array $aFeedStops, array $aArrivals, int $iMidnight): int|null
     {
-        $aArrivals = [];
-        foreach ($aStops as $aStop) {
-            $aArrivals[(string)$aStop['stop_id']] = (int)$aStop['arrival_seconds'];
-        }
-        foreach ($aFeedStops as [$sStopId, $iTime]) {
-            if (isset($aArrivals[(string)$sStopId])) {
-                return (int)$iTime - $iMidnight - $aArrivals[(string)$sStopId];
+        foreach ($aFeedStops as [$iOrder, $iTime]) {
+            if (isset($aArrivals[$iOrder])) {
+                return (int)$iTime - $iMidnight - (int)$aArrivals[$iOrder];
             }
         }
         return null;

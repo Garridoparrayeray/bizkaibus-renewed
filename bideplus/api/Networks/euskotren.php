@@ -160,6 +160,8 @@ return [
     'fares' => [
         'kind' => 'zones',
         'gtfs' => true,
+        // Un transbordo dentro de la red va con el mismo billete, de la primera parada a la última.
+        'through_ticket' => true,
         'prices' => ['1.95', '2.00', '2.20', '2.25', '2.90', '3.40', '4.50', '5.40', '7.20', '7.90'],
         'cards' => ['Barik', 'BAT', 'Mugi'],
         'source' => 'https://euskotren.euskadi.eus/tren-tarifas/webetren00-contren/es/',

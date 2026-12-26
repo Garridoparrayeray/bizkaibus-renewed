@@ -338,6 +338,14 @@ check('salida elegida: cancelada, en grande la siguiente de su línea y en la li
 trips = chosenTrips({ status: 'scheduled', etaMinutes: -2, etaAt: Math.round(pageNow() / 1000) - 120, scheduledTime: madridHm(pageNow() - 120000) });
 chosenCard = await openChosen(trips, `&linea=3136&salida=${salidaOf(trips[1])}`, "document.getElementById('live-delay').textContent !== ''");
 check('salida elegida: sin directo y pasada su hora, sigue en grande en gris con «Debería haber pasado»', chosenCard.line === 'A3136 · Santurtzi' && chosenCard.label === 'Tu viaje' && chosenCard.delay === (await ev("I18n.t('app.overdue')")) && (await ev("document.getElementById('live-minutes').classList.contains('is-unconfirmed')")), JSON.stringify(chosenCard));
+// El id de Euskotren llega codificado en la dirección («ES%3AEuskotren…»): es la misma parada y no se añade otra entrada.
+const EUSKO_STOP = { id: 'ES:Euskotren:StopPlace:2607:', name: 'Lezama' };
+const euskoTrips = [departure('E3', 'Kukullaga', 'E3-1-1', 4, { lineId: 'ES:Euskotren:Line:8:' }), departure('E3', 'Kukullaga', 'E3-2-2', 24, { lineId: 'ES:Euskotren:Line:8:' })];
+rules = [{ match: /\/api\/stops\/ES(%3A|:)Euskotren[^/]*\/departures/, body: departures(EUSKO_STOP, euskoTrips) }];
+await go(`/stops/${encodeURIComponent(EUSKO_STOP.id)}?red=euskotren&linea=${encodeURIComponent('ES:Euskotren:Line:8:')}&salida=${salidaOf(euskoTrips[1])}`);
+await waitTrue("document.querySelector('.chosen-trip') !== null");
+const euskoUrl = await ev("({ search: location.search, chosen: document.querySelectorAll('.chosen-trip').length })");
+check('salida elegida en Euskotren (id con «:» codificado): la dirección se queda como estaba, con la línea y la salida', euskoUrl.search.includes('salida=') && euskoUrl.chosen > 0, JSON.stringify(euskoUrl));
 trips = chosenTrips();
 chosenCard = await openChosen(trips, `&linea=9999&salida=${salidaOf(trips[1])}`);
 check('salida elegida: una línea sin salidas en la parada, como siempre', chosenCard.line === 'A3247 · Gurutzeta' && chosenCard.label === '', JSON.stringify(chosenCard));
@@ -357,6 +365,31 @@ await go(`/stops/7?red=metro&lang=en&linea=L1&salida=${salidaOf(metroTrip('Basau
 await waitTrue("document.querySelectorAll('#platform-columns .platform-column').length === 2");
 const metroGone = await ev("[...document.querySelectorAll('#platform-columns .platform-column')].map((c) => ({ label: c.querySelector('.chosen-trip')?.textContent || '', next: c.querySelector('.platform-column-next strong').textContent }))");
 check('salida elegida en andenes: si ya pasó y la línea va en los dos sentidos, como siempre', Array.isArray(metroGone) && metroGone.every((c) => c.label === '') && metroGone[0].next === '2' && metroGone[1].next === '4', JSON.stringify(metroGone));
+
+// De Bidezabal (24) a Etxebarri (2): el id de una es el principio del de la otra, y la dirección tiene que cambiar.
+const metroStop = (id, name) => ({ stop: { id, name }, platforms: [], directionLabels: { toward_reference: 'Etxebarri · Basauri', away_from_reference: 'Plentzia' }, departures: metroTrips });
+rules = [{ match: /\/api\/stops\/24\/departures/, body: metroStop(24, 'Bidezabal') }, { match: /\/api\/stops\/2\/departures/, body: metroStop(2, 'Etxebarri') }];
+await go('/stops/24?red=metro');
+await waitTrue("document.querySelectorAll('#platform-columns .platform-column').length === 2");
+await ev(`(() => { const input = document.getElementById('search-input'); input.value = 'Etxebarri'; input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+const ETXEBARRI = "[...document.querySelectorAll('#search-results a')].find((node) => node.textContent.trim().startsWith('Etxebarri'))";
+await waitTrue(`Boolean(${ETXEBARRI})`);
+await ev(`${ETXEBARRI}.click(); true`);
+await waitTrue("document.getElementById('platform-panel-stop').textContent === 'Etxebarri'");
+const prefixPath = await ev('location.pathname');
+check('de una parada a otra cuyo id es el principio del suyo (24 y 2), la dirección cambia', prefixPath === '/stops/2', prefixPath);
+
+// ===== La pantalla de TV sigue la misma regla que la ficha =====
+// Sin directo, 5 min en gris con su hora; en directo, fuera al pasar; y pide de más para que las pasadas no ocupen sitio.
+rules = [{ match: /\/api\/stops\/356\/departures\?limit=20/, body: () => departures(STOP_A, [
+    departure('A1', 'Sin directo', '1-1-1', -4, { status: 'scheduled' }), departure('A2', 'En directo', '2-2-2', -2),
+    departure('A3', 'Viene', '3-3-3', 3), departure('A4', 'Hace mucho', '4-4-4', -8, { status: 'scheduled' }),
+]) }];
+await go('/pantalla/356?red=bus');
+await waitTrue("document.querySelectorAll('.screen-row').length > 0");
+const screenRows = await ev("[...document.querySelectorAll('.screen-row')].map((r) => ({ line: r.querySelector('.screen-line').textContent, overdue: r.classList.contains('is-overdue'), time: r.querySelector('.screen-time').textContent }))");
+check('pantalla de TV: la que no lleva directo sigue 5 min en gris con su hora y la que pasó en directo se va', Array.isArray(screenRows)
+    && screenRows.map((r) => r.line).join() === 'A1,A3' && screenRows[0].overdue && /^\d\d:\d\d$/.test(screenRows[0].time) && !screenRows[1].overdue, JSON.stringify(screenRows));
 
 // ===== Lo que oye un lector de pantalla, en inglés =====
 rules = [{ match: /\/api\/stops\/356\/departures/, body: () => departures(STOP_A, [departure('A3136', 'Bilbao', '3136-669-1', 20, { delayMinutes: 3 })]) }];

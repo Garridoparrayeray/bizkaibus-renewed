@@ -22,6 +22,8 @@ class ReducedService
     // Sin nada que decir (o si no se ha podido calcular). lines: null es toda la red; si no, los ids de sus líneas (dos
     // pueden tener el mismo código: la C1 de Bilbao y la de Donostia), y lineCodes, sus códigos para el aviso.
     private const NONE = ['today' => false, 'days' => [], 'sources' => [], 'alert' => null, 'cause' => null, 'lines' => null, 'lineCodes' => null];
+    // Lo que queda en el texto en lugar de una hora («las 24:00 horas»), para leer sus fechas.
+    private const TIME_TOKEN = 'hhmm';
     private const CAUSE_STRIKE = 'strike';
     private const CAUSE_REDUCED = 'reduced';
     private const CAUSE_LIVE = 'live';
@@ -269,11 +271,11 @@ class ReducedService
         $sCause = null;
         foreach (preg_split('/[;!?\n]+|\.(?!\d)/u', $sText) as $sSentence) {
             $sFound = self::cause($sSentence, $aRules);
-            $bSentenceOff = self::mentions($sSentence, $aRules['exclude_sentence'], $aRules['negations']);
+            $bSentenceOff = self::mentions($sSentence, $aRules['exclude_sentence'], $aRules);
             foreach (preg_split('/,\s*(?=\p{L})/u', $sSentence) as $sClause) {
                 $aParsed = self::datesIn($sClause, $aRules, $Today);
                 $bDated = $bDated || $aParsed['shaped'];
-                if ($bSentenceOff || self::mentions($sClause, $aRules['exclude'], $aRules['negations'])) {
+                if ($bSentenceOff || self::mentions($sClause, $aRules['exclude'], $aRules)) {
                     array_push($aCancelled, ...$aParsed['days']);
                     continue;
                 }
@@ -303,13 +305,14 @@ class ReducedService
         return null;
     }
 
-    // Si el texto dice alguna de las palabras sin una negación justo antes.
-    private static function mentions(string $sText, array $aWords, array $aNegations): bool
+    // Si el texto dice alguna de las palabras sin una negación justo antes (o algo más atrás, con un negation_links).
+    private static function mentions(string $sText, array $aWords, array $aRules): bool
     {
-        $sNegations = implode('|', array_map(fn(string $sWord) => preg_quote($sWord, '/'), $aNegations));
+        $AnyOf = fn(array $aAny) => implode('|', array_map(fn(string $sWord) => preg_quote($sWord, '/'), $aAny));
+        $sNegated = '/\b(' . $AnyOf($aRules['negations']) . ')\s+((\S+\s+)?|(\S+\s+){1,3}(' . $AnyOf($aRules['negation_links']) . ')\s+)$/u';
         foreach (array_merge(...array_values($aWords)) as $sWord) {
             $iAt = mb_strpos($sText, $sWord);
-            if ($iAt !== false && !preg_match('/\b(' . $sNegations . ')\s+(\S+\s+)?$/u', mb_substr($sText, 0, $iAt))) {
+            if ($iAt !== false && !preg_match($sNegated, mb_substr($sText, 0, $iAt))) {
                 return true;
             }
         }
@@ -319,12 +322,16 @@ class ReducedService
     /*
      * Las fechas de un texto ya normalizado y si trae algo con forma de fecha (aunque sea de otro año o ya pasada).
      * Lee «17 de noviembre», «17, 18 y 19 de noviembre», «del 30 al 2 de enero», «azaroaren 17, 18 eta 19an»,
-     * «abenduaren 30etik urtarrilaren 2ra», «17-11-2026», «17.11.2026» y, tras «el», «du»…, «17/11».
+     * «abenduaren 30etik urtarrilaren 2ra», «17-11-2026», «17.11.2026» y, tras «el», «du»…, «17/11». En castellano y en
+     * francés el año va detrás de su fecha («del 28 de diciembre de 2026 al 3 de enero de 2027»); en euskera, delante
+     * («2026ko abenduaren 28tik»). Las horas («desde las 00:00 horas del 17») no son fechas.
      */
     public static function datesIn(string $sText, array $aRules, \DateTimeImmutable $Today): array
     {
+        $sText = preg_replace('/\b(a\s+)?las?\s+\d{1,2}([:.]\d{2}(\s*(horas?|h)\b)?|\s*(horas?|h)\b)/u', ' ' . self::TIME_TOKEN . ' ', $sText);
         preg_match_all('#\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|\d{1,2}/\d{1,2}|\d+\p{L}*|\p{L}+|[,\-]#u', $sText, $aMatches);
-        $aState = ['days' => [], 'shaped' => false, 'pending' => [], 'join' => '', 'last' => null, 'month' => null, 'year' => '', 'word' => '', 'open' => false];
+        $aState = ['days' => [], 'shaped' => false, 'pending' => [], 'join' => '', 'last' => null, 'month' => null, 'year' => '', 'word' => '', 'open' => false,
+            'openAt' => null, 'redo' => null];
         foreach ($aMatches[0] as $sToken) {
             self::readToken($sToken, $aRules, $Today, $aState);
         }
@@ -345,6 +352,9 @@ class ReducedService
             self::readNumber((int)$aM[1], \strlen($aM[1]), $aM[2], $aRules, $Today, $aState);
             return;
         }
+        if (!\in_array($sToken, $aRules['month_links'], true)) {
+            $aState['redo'] = null;
+        }
         $aMonth = self::monthOf($sToken, $aRules);
         if ($aMonth !== null) {
             self::readMonth($aMonth, $aRules, $Today, $aState);
@@ -355,8 +365,15 @@ class ReducedService
             $aState['word'] = $sToken;
             return;
         }
+        // «a partir de las 6:00 del 17»: lo que se abre es la hora, no el día. «hasta las 24:00 del 19» sigue siendo un rango.
+        $bTime = $sToken === self::TIME_TOKEN;
+        if (($bTime || \in_array($sToken, $aRules['day_articles'], true)) && self::isRange($aState['join'], $aRules)) {
+            $aState['open'] = $aState['open'] && !$bTime;
+            $aState['word'] = $sToken;
+            return;
+        }
         if (!\in_array($sToken, $aRules['month_links'], true)) {
-            $aState['open'] = empty($aState['pending']) && ($aState['open'] || self::opens($aState['word'] . ' ' . $sToken, $aRules));
+            $aState['open'] = !$bTime && empty($aState['pending']) && ($aState['open'] || self::opens($aState['word'] . ' ' . $sToken, $aRules));
             $aState['pending'] = [];
             $aState['month'] = null;
             $aState['join'] = '';
@@ -367,10 +384,20 @@ class ReducedService
     // Un número: un año («2026», «2026ko»), un día que sigue a un mes en euskera o uno que espera a su mes.
     private static function readNumber(int $iNumber, int $iDigits, string $sSuffix, array $aRules, \DateTimeImmutable $Today, array &$aState): void
     {
+        if ($iDigits === 4 && $aState['redo'] !== null) {
+            // El año de las fechas que se acaban de leer: se leen otra vez con él.
+            [$aBefore, $aMonth] = $aState['redo'];
+            $aState = ['year' => (string)$iNumber] + $aBefore;
+            self::readMonth($aMonth, $aRules, $Today, $aState);
+            $aState['redo'] = null;
+            $aState['year'] = '';
+            return;
+        }
         if ($iDigits === 4) {
             $aState['year'] = (string)$iNumber;
             return;
         }
+        $aState['redo'] = null;
         if ($iDigits > 2) {
             $aState['pending'] = [];
             return;
@@ -389,6 +416,7 @@ class ReducedService
     private static function readMonth(array $aMonth, array $aRules, \DateTimeImmutable $Today, array &$aState): void
     {
         [$iMonth, $bAfter] = $aMonth;
+        $aBefore = $aState;
         $aState['shaped'] = true;
         $aPending = $aState['pending'];
         $aState['pending'] = [];
@@ -408,10 +436,13 @@ class ReducedService
         if (!empty($aPending)) {
             $aState['join'] = '';
         }
+        if (!empty($aPending) && !$bAfter) {
+            $aState['redo'] = [$aBefore, $aMonth];
+        }
     }
 
     // Apunta una fecha: con un rango delante («al», «-» o un día con «tik»), todos los días desde la anterior; tras
-    // «a partir», «desde»…, hasta donde se mira.
+    // «a partir», «desde»…, hasta donde se mira, si luego no viene un «hasta» que lo cierre.
     private static function addDate(int $iDay, int $iMonth, string $sYear, string $sSuffix, array $aRules, \DateTimeImmutable $Today, array &$aState): void
     {
         $aState['shaped'] = true;
@@ -422,9 +453,19 @@ class ReducedService
         $From = $Date;
         if ($aState['last'] !== null && self::isRange($aState['join'], $aRules)) {
             $From = $aState['last']->modify('+1 day');
+            // «2026ko abenduaren 28tik urtarrilaren 3ra»: el final de un rango no va antes que su principio.
+            if ($Date < $aState['last']) {
+                $Date = $Date->modify('+1 year');
+            }
+            if ($aState['openAt'] !== null) {
+                $aState['days'] = \array_slice($aState['days'], 0, $aState['openAt']);
+                $From = $aState['last'];
+            }
         }
+        $aState['openAt'] = null;
         $To = $Date;
         if ($aState['open']) {
+            $aState['openAt'] = \count($aState['days']);
             $To = $Today->modify('+' . $aRules['horizon_days'] . ' days');
             $aState['open'] = false;
         }
