@@ -34,8 +34,12 @@ const LIVE_API = /\/(departures|live|vehicles|alerts|nearby|notice|app\/version)
 const DATED_API = /\/(reduced|lines\/[^/]+\/timetable)(\/|\?|$)/;
 // El mapa base (PMTiles) se lee a trozos (peticiones Range): directo de la red, sin pasar por la caché.
 const BASEMAP = /[.]pmtiles$/;
+// Info y el aviso legal, que las páginas de línea, parada y red piden al abrirlos (js/deferred.js): se guardan con la app
+// para abrirlos sin conexión y, con wifi lento, no hacer esperar.
+const DEFERRED_VIEWS = '/api/app/info';
 const SHELL_FILES = [
     '/',
+    DEFERRED_VIEWS,
     '/css/style-networks.css',
     '/css/style-miamor.css',
     '/css/style-app.css',
@@ -183,6 +187,10 @@ self.addEventListener('fetch', (event) => {
     }
     if (PLANNER_DATA.test(url.pathname)) {
         event.respondWith(plannerData(event, url));
+        return;
+    }
+    if (url.pathname === DEFERRED_VIEWS) {
+        event.respondWith(networkFirst(event.request, SLOW_NETWORK_MS));
         return;
     }
     if (url.pathname.startsWith('/api/')) {

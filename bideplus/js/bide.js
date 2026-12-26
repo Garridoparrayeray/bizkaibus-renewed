@@ -12,6 +12,7 @@
     const VIEWS = ['favoritos', 'avisos', 'ajustes', 'info', ...Object.keys(VIEW_PARENTS).filter((view) => document.querySelector(`[data-bide-view="${view}"]`))];
     // El aviso legal también tiene dirección (/#privacidad), como las vistas: la usa el pie de Plusa.
     const LEGAL_LINK = 'privacidad';
+    const DEFERRED_TARGETS = ['info', LEGAL_LINK];
     const INSTALL_DISMISS_KEY = 'bide_install_dismissed';
     const INSTALL_DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
     // Con Avisos abierto, las incidencias se renuevan solas (el CDN guarda cada consulta un minuto).
@@ -20,6 +21,7 @@
     const isMenu = !window.__bbNetwork;
     const labelCache = new Map();
     let currentView = null;
+    let openTurn = 0;
 
     function translate(key, fallback) {
         const text = I18n.t(key);
@@ -79,11 +81,31 @@
         });
     }
 
+    // En las páginas de línea, parada y red, Info y el aviso legal se piden la primera vez que se abren (js/deferred.js).
+    function isPending(target) {
+        return DEFERRED_TARGETS.includes(target) && typeof BideDeferred !== 'undefined' && !BideDeferred.isReady();
+    }
+
+    // Los pide y luego los abre, si mientras tanto no se ha abierto otra cosa. Sin conexión ya sale su aviso (js/api.js);
+    // si lo que falla es el servidor, se va a la portada, que los lleva.
+    function openWhenLoaded(target, open) {
+        openTurn += 1;
+        const turn = openTurn;
+        BideDeferred.load().then(() => {
+            if (turn === openTurn) open();
+        }, (error) => {
+            if (error.status) window.location.href = '/#' + target;
+        });
+    }
+
     function showView(view, addToHistory) {
+        if (isPending(view)) {
+            openWhenLoaded(view, () => showView(view, addToHistory));
+            return;
+        }
+        openTurn += 1;
         const wasOpen = !!currentView;
         const fromParent = !!view && VIEW_PARENTS[view] === currentView;
-        // Info puede llegar aparte (js/deferred.js): entra en la página antes de mostrarla.
-        if (view === 'info' && typeof BideDeferred !== 'undefined') BideDeferred.ensure();
         document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
         document.querySelectorAll('[data-bide-view]').forEach((section) => {
             section.hidden = section.getAttribute('data-bide-view') !== view;
@@ -416,9 +438,11 @@
         dialog.close();
     }
 
-    // En las páginas de línea, parada y red, el aviso legal llega aparte (js/deferred.js): entra antes de abrirse.
     function openLegal() {
-        if (typeof BideDeferred !== 'undefined') BideDeferred.ensure();
+        if (isPending(LEGAL_LINK)) {
+            openWhenLoaded(LEGAL_LINK, openLegal);
+            return;
+        }
         document.getElementById('legal-panel').showModal();
     }
 
