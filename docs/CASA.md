@@ -32,7 +32,7 @@ Vercel es la reserva caliente: tiene la misma versión y volver a él es cambiar
 | Despliegue | automático, `bideplus-deploy.timer` cada 5 minutos |
 | Vigía | `bideplus-vigia.timer` cada 2 minutos, con `VIGIA_FUTBOL=ip` en `.env` (lo normal sin valor es `franja`) |
 | Vigía externo | el Worker `bideplus-vigia-externo` de Cloudflare, cada minuto: si casa no responde desde fuera, `www` a Vercel (`infra/cloudflare/vigia-externo`) |
-| Red del portátil | `red-vigilante.timer` cada minuto: si deja de llegar al router, reconecta la red (`infra/serverplusa/host/red-vigilante.sh`) |
+| Red del portátil | `red-vigilante.timer` cada minuto: si deja de llegar al router o a internet, reconecta la red (`infra/serverplusa/host/red-vigilante.sh`; instalarlo y mirarlo, al final de la sección 12) |
 | GTFS bajados en casa | `bideplus-gtfs-casa.timer` a las 00:50 y 12:50: baja los GTFS que solo se sirven a España (el de Navarra) y, si cambian, los sube a la release «gtfs-casa» (`bin/gtfs-casa.sh`) |
 | Vigilancia del directo | `bideplus-vigilancia.timer` cada hora de 07:23 a 23:23: pide a GitHub `live-health.yml` (`bin/vigilancia.sh`), porque los `schedule` de GitHub se saltan |
 | Almacén (Redis) | en casa desde la tarde del 6-12-2026 (fase 2: `redis` + `srh`). Upstash queda como reserva para Vercel, con `bideplus-reserva.timer` cada 10 minutos (sección 20) |
@@ -628,6 +628,7 @@ vuelve a contar desde cero); borra `fuera` y los contadores; con la fase 2, deja
 | `fallos` | fallos seguidos de casa con `www` en casa |
 | `aciertos` | aciertos seguidos de casa con `www` fuera por el vigía |
 | `sumar` | fase 2: pasadas que quedan de `almacen copiar` tras volver |
+| `marca`, `olvidada` | la marca del vigía externo en el registro DNS y la que se le dijo que olvidara: esa no la trae de vuelta |
 | `hayahora.json` | el último dato bueno de hayahora.futbol (`hayahora.json.nuevo` es la descarga en curso) |
 
 `olvidar` y `estado` son órdenes, no ficheros.
@@ -791,8 +792,8 @@ docker compose run --rm almacen contar
 
 | Orden | Sentido | Qué hace |
 |---|---|---|
-| `copiar` | Upstash → casa | todas las claves; suma sin pisar: cadenas solo si casa no la tiene, conjuntos sumados, de los hashes los campos que faltan; caducidad puesta si no tenía o alargada si la de Upstash es mayor. Se puede repetir |
-| `reserva` | casa → Upstash | solo las claves que Vercel necesita (`bide:vapid`, `bide:update:subs`, `bide:update:sub:*`, `bide:update:done`, `bide:incident:subs`, `bide:incident:sub:*`, `bide:notice:done`), y de ellas solo lo cambiado desde la última vez; borra en Upstash lo que ya no está en casa. Sin cambios, 0 comandos, salvo un latido al día (`reserva:latido`, caduca a los 3 días; la última vez que se mandó algo va en `/srv/data/bideplus-reserva/reserva.latido`) para que Upstash no archive la base gratis por falta de uso |
+| `copiar` | Upstash → casa | todas las claves; suma sin pisar: cadenas solo si casa no la tiene (de lo ya avisado, `bide:incident:state:*`, se junta lo de los dos lados), conjuntos sumados, de los hashes los campos que faltan; caducidad puesta si no tenía o alargada si la de Upstash es mayor. El recuento de personas (`bide:visitas:*`) no se copia: es binario y llegaba roto. Se puede repetir |
+| `reserva` | casa → Upstash | solo las claves que Vercel necesita (`bide:vapid`, `bide:update:subs`, `bide:update:sub:*`, `bide:update:done`, `bide:incident:subs`, `bide:incident:sub:*`, `bide:incident:state:*`, `bide:notice:done`, `bide:arrival:*`), y de ellas solo lo cambiado desde la última vez; borra en Upstash lo que ya no está en casa, salvo si a casa le falta `bide:vapid` o más de la mitad de las suscripciones (Redis vacío o a medias): entonces no toca nada y falla. Sin cambios, 0 comandos, salvo un latido al día (`reserva:latido`, caduca a los 3 días; la última vez que se mandó algo va en `/srv/data/bideplus-reserva/reserva.latido`) para que Upstash no archive la base gratis por falta de uso |
 | `contar` | los dos | cuántas claves hay de cada grupo (`bide:vapid`, `bide:update:`, `bide:incident:`, `bide:notice:`, `bide:arrival:`, `bide:push:rate:`, `cron:`, `live:`, `rt:`, otras) en casa y en Upstash |
 
 - Variables (las pone el compose): `CASA_URL`, `CASA_TOKEN`, `UPSTASH_URL` y `UPSTASH_TOKEN`. Sin alguna, «faltan …» y
@@ -827,7 +828,7 @@ temporizadores «cada N minutos» cuentan desde el último arranque del servicio
 Ver, parar, arrancar y activar (con el vigía como ejemplo; vale para todas):
 
 ```bash
-systemctl list-timers 'bideplus-*'
+systemctl list-timers 'bideplus-*' red-vigilante.timer
 ```
 
 ```bash
@@ -881,6 +882,32 @@ interfaz, no consta en el repo; se ve con esta orden (si no sale ninguna, no est
 ```bash
 systemctl list-units 'cake@*'
 ```
+
+### El vigilante de la red del portátil
+
+No va en Docker ni con los de BidePlus: es del sistema, y sirve también a Plusa. Para instalarlo o actualizarlo:
+
+```bash
+cd /srv/infra/bideplus-src && sudo install -m 755 infra/serverplusa/host/red-vigilante.sh /usr/local/sbin/red-vigilante.sh && sudo cp infra/serverplusa/host/red-vigilante.service infra/serverplusa/host/red-vigilante.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now red-vigilante.timer
+```
+
+Qué ve ahora y qué ha hecho:
+
+```bash
+sudo /usr/local/sbin/red-vigilante.sh estado
+```
+
+```bash
+journalctl -u red-vigilante -n 40 --no-pager
+```
+
+| Lo que pasa | Lo que hace |
+|---|---|
+| no llega ni al router | a los 3 minutos reconecta la tarjeta; desde los 10, la apaga y la enciende cada 5; a los 30 reinicia el portátil, como mucho una vez cada 6 horas, y si no toca reiniciar sigue apagándola y encendiéndola |
+| llega al router pero no a internet (o no resuelve nombres) | a los 10 minutos reconecta la tarjeta, y luego cada 30 |
+| se ha perdido la ruta por defecto | va a la última tarjeta con la que hubo internet; si no la sabe, al Wi-Fi |
+
+Los tiempos se cambian con variables (`RED_FALLOS`, `RED_SIN_INTERNET`, `RED_REINICIAR=no`…, arriba del guion).
 
 ## 13. nginx: qué sirve y cómo
 
@@ -973,7 +1000,7 @@ docker compose exec web nginx -c /etc/nginx/bideplus/nginx.conf -s reload
 |---|---|
 | `php/php.ini` | `date.timezone = UTC` (la app pone Madrid), `memory_limit = 256M`, `max_execution_time = 300`, sin `expose_php` ni errores en pantalla, errores a la salida del contenedor, `post_max_size = 2M`, `upload_max_filesize = 1M` |
 | `php/php.ini` (OPcache) | activada, 192 MB, 16 MB de cadenas, 20000 ficheros, `validate_timestamps = 0` (cada versión es una carpeta que no cambia; `deploy.sh` recarga PHP-FPM y la caché empieza de cero), `realpath_cache` 4096K y 600 s |
-| `php/fpm.conf` | `pm = dynamic`, 32 procesos como mucho (unos 60 MB cada uno), 6 al arrancar, 4–12 libres, cada proceso se renueva tras 2000 peticiones, tope de 300 s por petición (el de Vercel; el cron puede tardar), `clear_env = no`, salida de los procesos al registro, `ping.path = /ping` |
+| `php/fpm.conf` | `pm = dynamic`, 32 procesos como mucho (unos 60 MB cada uno), 6 al arrancar, 4–12 libres, cada proceso se renueva tras 2000 peticiones, tope de 300 s por petición (el de Vercel; el cron puede tardar), al recargar espera hasta 30 s a que acaben las peticiones en curso (`process_control_timeout`), `clear_env = no`, salida de los procesos al registro, `ping.path = /ping` |
 
 Más procesos que núcleos porque las peticiones esperan sobre todo a los feeds de fuera. Para recargar PHP-FPM sin
 cortar peticiones (lo mismo que hace `deploy.sh`):
@@ -1160,7 +1187,7 @@ cd /srv/infra/bideplus && docker compose ps
 ```
 
 ```bash
-systemctl list-timers 'bideplus-*'
+systemctl list-timers 'bideplus-*' red-vigilante.timer
 ```
 
 ```bash
@@ -1212,7 +1239,7 @@ estar en Vercel por el vigía: es lo esperado.
 Solo con `www` en casa; con `www` en Vercel, usa `https://casa.bideplus.eus`. Tiene que acabar en `RESULTADO: bien`.
 
 ```bash
-systemctl list-timers 'bideplus-*'
+systemctl list-timers 'bideplus-*' red-vigilante.timer
 ```
 
 Cuatro temporizadores (despliegue, copia, vigía y la reserva de la fase 2; cinco con el recalibrado), con su última

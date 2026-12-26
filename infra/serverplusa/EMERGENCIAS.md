@@ -5,7 +5,7 @@ reserva: tiene la misma versión y se vuelve a él cambiando un registro DNS. Ca
 Vercel si casa no responde por Cloudflare o si hay bloqueos del fútbol, y la trae de vuelta cuando pasan. Lo que ese
 vigía no puede arreglar es que se caiga el propio portátil o la conexión de casa, porque cae con ellos. Para eso hay
 dos más: el **vigilante de la red** del portátil (`red-vigilante.timer`), que reconecta la red si deja de llegar al
-router (lo del 18-12-2026: el router se reinició de madrugada y el Wi-Fi no volvió solo), y el **vigía externo**, un
+router o a internet (lo del 18-12-2026: el router se reinició de madrugada y el Wi-Fi no volvió solo), y el **vigía externo**, un
 Worker de Cloudflare que cada minuto prueba casa desde fuera y, si no responde en todo un minuto, pasa `www` a Vercel
 (`infra/cloudflare/vigia-externo`). El vigía de casa la trae de vuelta cuando casa vuelve. La parte A, a mano desde
 el móvil, queda para cuando falle también eso.

@@ -19,8 +19,9 @@ guardó en Upstash y devuelve `www` a casa.
 4. **Sus datos.** En el Worker, **Settings › Variables and Secrets**:
    - **Add › Type: Secret**, nombre `CF_DNS_TOKEN`, valor: el token del paso 1.
    - **Add › Type: Text**, nombre `CF_ZONE_ID`, valor: el Zone ID del paso 2.
-   - Opcional: **Add › Type: Text**, nombre `AVISO_URL`, valor: una URL de healthchecks.io para que te llegue un correo
-     cuando pase `www` a Vercel.
+   - Opcional: **Add › Type: Text**, nombre `AVISO_URL`, valor: una URL de healthchecks.io (periodo 5 minutos, gracia 5) para
+     que te llegue un correo cuando pase `www` a Vercel. Mientras casa responde, el Worker le manda un ping cada minuto:
+     así avisa en cada caída, y también si el propio Worker deja de funcionar.
 5. **Cada minuto.** **Settings › Trigger Events › Add › Cron Triggers** › `* * * * *` › Add.
 6. **Comprobarlo.** En **Observability › Logs** no debe salir nada mientras casa va bien: solo escribe cuando casa no
    responde o algo le falta.
