@@ -236,6 +236,7 @@ Cada archivo empieza con un comentario que dice para qué sirve. Aquí, una lín
 | `Router` | rutas con `{param}`, `404` y `405` en JSON |
 | `Request` | ruta sin `/api` (o `?path=`), consulta, cuerpo JSON y cabeceras |
 | `Response` | `json()`: escribe la respuesta, aplica `DisplayName` y la cabecera de caché |
+| `ShellHash` | la huella de la versión en `X-Bide-Shell`, en las páginas y en `/api/app/info` |
 | `Config` | la red de la petición (`?red=`, por defecto `default_network`) |
 | `Networks` | registro de redes: lee `api/Networks/*.php` y añade `network`, `db_path`, `schedule_source_published` y `live`; ayudas `defaultSlug`, `urlSuffix`, `hasLive`, `hasFeedLive`, `isNew`, `listedStops`, `appList`, `brandList`, `splashLogoPath`, `defaultFavorites` |
 | `Database` | abre la base SQLite de la red, solo lectura (sección 7) |
@@ -683,7 +684,7 @@ El motor está en el repositorio privado `bideplus-engine`. Aquí solo los punto
 | `app/` | la app de una red: `main.js` (arranque), `core.js`, `search.js`, `stop.js`, `timetable.js`, `vehicle-modal.js`, `favorites.js`, `alerts.js`, `stop-alerts.js`, `reduced.js`, `schedule-modal.js`, `schedule-periods.js`, `line-map.js`, `navigation.js`, `side-menu.js`, `share.js`, `ui.js`, `arrival-alerts.js` |
 | `route/` | el planificador del inicio: `main.js`, `card.js`, `options.js`, `trip.js`, `trip-map.js`, `basemap.js` (el fondo de los mapas: también el de `/mapa` y el de cada línea), `filters.js`, `live.js`, `share.js`, `common.js`, `fares.js` (el billete sencillo de cada tramo y el total) |
 | `menu.js`, `menu-view.js`, `menu-favorites.js` | el inicio |
-| `bide.js`, `bide-mode.js`, `bide-info.js`, `deferred.js`, `settings.js` | vistas comunes, Info, Ajustes; Info y el aviso legal, que las páginas de línea, parada y red piden al abrirlos |
+| `bide.js`, `bide-mode.js`, `bide-info.js`, `deferred.js`, `settings.js` | vistas comunes, Info, Ajustes; Info y el aviso legal, que las páginas de línea, parada y red llevan vacíos y piden al abrirlos |
 | `estado.js`, `network-map.js`, `screen.js` | `/estado`, `/mapa`, `/pantalla` |
 | `push.js`, `incident-alerts.js`, `app-update.js`, `notice.js`, `notification-open.js`, `alerts-store.js`, `arrival-alerts-store.js` | notificaciones y avisos |
 | `offline.js` | horarios sin conexión |

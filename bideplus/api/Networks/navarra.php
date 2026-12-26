@@ -78,7 +78,7 @@ return [
         'country' => 'ES',
         'operator' => 'Navarra bus',
         'title' => 'Navarra bus+ · Horarios del autobús de Navarra',
-        'description' => 'Consulta los horarios del autobús de Navarra por parada y línea.',
+        'description' => 'Horarios de los autobuses interurbanos de Navarra por línea y parada, con las próximas salidas, el recorrido de cada línea y cómo llegar.',
     ],
     'attribution' => 'Datos: Gobierno de Navarra (GTFS)',
 

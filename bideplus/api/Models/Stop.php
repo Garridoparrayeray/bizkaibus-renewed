@@ -146,19 +146,37 @@ class Stop
     public function terminusOnly(string $sStopId): bool
     {
         [$sIn, $aIds] = $this->stopAndPlatforms($sStopId);
+        $Stmt = $this->Pdo->prepare('SELECT EXISTS (SELECT 1 FROM passing_times pt WHERE pt.stop_id IN (' . $sIn . '))');
+        $Stmt->execute($aIds);
+        return (bool)$Stmt->fetchColumn() && !$this->departsFrom($sIn, $aIds, '');
+    }
+
+    // ¿Pasan viajes que siguen, pero en ninguno se puede subir (pickup_type 1 del GTFS)? Las paradas de Lurraldebus en
+    // Donostia donde la línea que llega de fuera solo deja bajar (Zurriola, Kursaal).
+    public function dropOffOnly(string $sStopId): bool
+    {
+        $sBoarding = (new ServiceJourney($this->Pdo))->boardingCondition();
+        if ($sBoarding === '') {
+            return false;
+        }
+        [$sIn, $aIds] = $this->stopAndPlatforms($sStopId);
+        return $this->departsFrom($sIn, $aIds, '') && !$this->departsFrom($sIn, $aIds, $sBoarding);
+    }
+
+    // ¿Sale de esas paradas algún viaje (con otra parada después) que cumpla la condición?
+    private function departsFrom(string $sIn, array $aIds, string $sCondition): bool
+    {
         $Stmt = $this->Pdo->prepare('
-            SELECT EXISTS (SELECT 1 FROM passing_times pt WHERE pt.stop_id IN (' . $sIn . ')) AS served,
-                   EXISTS (
-                       SELECT 1 FROM passing_times pt
-                       JOIN service_journeys sj ON sj.id = pt.service_journey_id
-                       WHERE pt.stop_id IN (' . $sIn . ') AND sj.calendar_id != \'PRUEBA\'
-                         AND EXISTS (SELECT 1 FROM passing_times later
-                                     WHERE later.service_journey_id = pt.service_journey_id AND later.seq_order > pt.seq_order)
-                   ) AS departs
+            SELECT EXISTS (
+                SELECT 1 FROM passing_times pt
+                JOIN service_journeys sj ON sj.id = pt.service_journey_id
+                WHERE pt.stop_id IN (' . $sIn . ') AND sj.calendar_id != \'PRUEBA\'
+                  AND EXISTS (SELECT 1 FROM passing_times later
+                              WHERE later.service_journey_id = pt.service_journey_id AND later.seq_order > pt.seq_order)' . $sCondition . '
+            )
         ');
-        $Stmt->execute([...$aIds, ...$aIds]);
-        $aRow = $Stmt->fetch();
-        return !empty($aRow['served']) && empty($aRow['departs']);
+        $Stmt->execute($aIds);
+        return (bool)$Stmt->fetchColumn();
     }
 
     // La parada más cercana a $aStop (a $iRadiusMeters como mucho) de la que sale alguna de $aLines, con las que salen
@@ -170,6 +188,7 @@ class Stop
             return null;
         }
         $sLines = implode(',', array_fill(0, \count($aLineIds), '?'));
+        $sBoarding = (new ServiceJourney($this->Pdo))->boardingCondition();
         foreach ($this->nearest((float)$aStop['lat'], (float)$aStop['lon'], PHP_INT_MAX, $iRadiusMeters) as $aNear) {
             if ((string)$aNear['id'] === (string)$aStop['id']) {
                 continue;
@@ -181,7 +200,7 @@ class Stop
                 JOIN lines l ON l.id = sj.line_id
                 WHERE pt.stop_id IN (' . $sIn . ') AND sj.line_id IN (' . $sLines . ') AND sj.calendar_id != \'PRUEBA\'
                   AND EXISTS (SELECT 1 FROM passing_times later
-                              WHERE later.service_journey_id = pt.service_journey_id AND later.seq_order > pt.seq_order)
+                              WHERE later.service_journey_id = pt.service_journey_id AND later.seq_order > pt.seq_order)' . $sBoarding . '
                 ORDER BY l.code
             ');
             $Stmt->execute([...$aIds, ...$aLineIds]);

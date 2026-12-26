@@ -142,12 +142,13 @@ class PlatformMatcher
     }
 
     // Las salidas del horario de la parada: las de hoy y, de madrugada, las de ayer que pasan de las 24:00 (en horas
-    // de hoy).
+    // de hoy). También los pasos donde solo se baja, que no son salidas de la parada: su tren está en el feed y, sin
+    // ellos, saldría como un refuerzo o se quedaría con la salida de otro.
     private function pool(string $sStopId): array
     {
         $iLookback = $this->aSettings['max_delay_seconds'];
-        $aToday = $this->JourneyModel->upcomingAtStop($sStopId, self::POOL_LIMIT, self::POOL_WINDOW_SECONDS, 0, $iLookback);
-        $aYesterday = $this->JourneyModel->upcomingAtStop($sStopId, self::POOL_LIMIT, self::POOL_WINDOW_SECONDS, -1, $iLookback);
+        $aToday = $this->JourneyModel->upcomingAtStop($sStopId, self::POOL_LIMIT, self::POOL_WINDOW_SECONDS, 0, $iLookback, true);
+        $aYesterday = $this->JourneyModel->upcomingAtStop($sStopId, self::POOL_LIMIT, self::POOL_WINDOW_SECONDS, -1, $iLookback, true);
         return array_merge($aYesterday, $aToday);
     }
 

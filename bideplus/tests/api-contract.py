@@ -43,9 +43,10 @@ ON_DEMAND = {'pickup': str, 'bookingType': opt(int), 'lastDay': opt(int), 'lastT
 
 SCHEMAS = {
     'search': {'stops': [{'id': ID, 'name': str, 'area': str, 'lat': NUM, 'lon': NUM}], 'lines': [LINE]},
-    # terminusOnly: en la parada solo terminan viajes; departureStop, la más cercana de la que salen sus líneas (o null).
+    # terminusOnly: en la parada solo terminan viajes; dropOffOnly: siguen, pero no se puede subir; departureStop, en los
+    # dos casos, la más cercana donde se cogen sus líneas (o null).
     # oldId: el id con que se pidió, si es uno viejo de una parada que el operador ha renumerado (si no, null).
-    'stop': {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM, 'lines': [LINE], 'terminusOnly': bool,
+    'stop': {'id': ID, 'name': str, 'lat': NUM, 'lon': NUM, 'lines': [LINE], 'terminusOnly': bool, 'dropOffOnly': bool,
              'departureStop': opt({'id': ID, 'name': str, 'distanceM': NUM, 'lineCodes': [str]}), 'oldId': opt(ID)},
     'departures': {
         'stop': {'id': ID, 'name': str, 'oldId': opt(ID)},

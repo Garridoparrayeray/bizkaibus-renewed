@@ -134,12 +134,29 @@ await go('/?red=bus');
 check('navegador · app: el menú ☰ lleva a todas las apps', (await ev("document.querySelector('#side-menu .bide-menu-apps').getAttribute('href')")) === '/');
 check('navegador · app: se mantienen ☰ y pie', (await ev(shown('#menu-open'))) && (await ev(shown('#app-footer'))));
 check('navegador · app: el pie enlaza a todas las apps y al código', (await ev("document.querySelectorAll('#app-footer .bide-apps-links a').length === BideNetworks.slugs.length")) && (await ev("!!document.querySelector('#app-footer a[href*=\"bizkaibus-renewed\"]')")));
-check('navegador · app: Info y el aviso legal no van en la página hasta que se abren', await ev("!document.querySelector('[data-bide-view=info]') && !document.getElementById('legal-panel')"));
-await ev("document.getElementById('legal-open').click(); true");
-check('navegador · app: el aviso legal sigue abriéndose desde el pie', await waitTrue("!!document.getElementById('legal-panel') && document.getElementById('legal-panel').open"));
-check('navegador · app: Info se pide una sola vez y entra una sola vez', await ev("document.querySelectorAll('[data-bide-view=info]').length === 1 && document.querySelectorAll('#legal-panel').length === 1 && performance.getEntriesByType('resource').filter((r) => r.name.includes('/api/app/info')).length === 1"));
-await ev("document.getElementById('legal-panel').close(); true");
+check('navegador · app: Info y el aviso legal van vacíos hasta que se abren', await ev("!document.querySelector('.bide-faq') && !document.querySelector('#legal-panel [data-i18n=\"legal.intro\"]')"));
+check('navegador · app: el aviso legal se abre al momento desde el pie, con «Cargando…»', await ev("(() => { document.getElementById('legal-open').click(); const panel = document.getElementById('legal-panel'); return panel.open && panel.textContent.includes('Cargando…') && !!panel.querySelector('h3').textContent; })()"));
+check('navegador · app: y llega su texto', await waitTrue("document.querySelector('#legal-panel [data-i18n=\"legal.intro\"]').textContent.length > 100 && !document.querySelector('[data-deferred-status]')"));
+check('navegador · app: Info se pide una sola vez y entra una sola vez', await ev("document.querySelectorAll('.bide-faq').length === 1 && document.querySelectorAll('[data-bide-view=info] h2').length === 1 && document.querySelectorAll('#legal-panel h3').length === 1 && document.querySelectorAll('#legal-close').length === 1 && performance.getEntriesByType('resource').filter((r) => r.name.includes('/api/app/info')).length === 1"));
+await ev("document.getElementById('legal-close').click(); true");
+check('navegador · app: el aviso legal se cierra con su ✕', await ev("!document.getElementById('legal-panel').open"));
+check('navegador · app: un texto que esta versión no conoce se queda como llega, no con su clave', await ev("(() => { const node = document.createElement('p'); node.innerHTML = '<span data-i18n=\"clave.que.no.existe\">Texto nuevo</span>'; I18n.applyTranslations(node); return node.textContent === 'Texto nuevo'; })()"));
 check('navegador · app: sin desbordar a lo ancho', await ev(noOverflow));
+// Un bloqueador que corta /api/app/info: lo dice y enlaza la portada, que los lleva; al volver a abrirlo, se vuelve a pedir.
+await go('/?red=bus');
+await ev("window.__forNetwork = Api.forNetwork; Api.forNetwork = () => ({ appInfo: () => Promise.reject(new TypeError('bloqueado')) }); document.querySelector('[data-bide-tab=info]').click(); true");
+check('Info sin poder cargar: lo dice y enlaza la portada', await waitTrue("(() => { const status = document.querySelector('[data-bide-view=info] [data-deferred-status]'); return !!status && status.textContent.includes('No se ha podido cargar') && status.querySelector('a').getAttribute('href') === '/#info'; })()"));
+await ev("Api.forNetwork = window.__forNetwork; document.getElementById('legal-open').click(); true");
+check('Info sin poder cargar: la siguiente vez se vuelve a pedir', await waitTrue("!!document.querySelector('.bide-faq') && !document.querySelector('[data-deferred-status]')"));
+await ev("document.getElementById('legal-panel').close(); true");
+// El formulario de sugerencias: mientras espera lo dice; si no llega, el correo con un enlace. Sin marcar la casilla no
+// se mandan los datos técnicos.
+await ev("(() => { window.__fetch = window.fetch; window.fetch = (url, options) => { if (!String(url).includes('plusa.es')) return window.__fetch(url, options); window.__sent = JSON.parse(options.body); return new Promise((resolve, reject) => { window.__fail = reject; }); }; const text = document.querySelector('[data-feedback-text]'); text.value = 'Prueba'; document.querySelector('[data-feedback-send]').click(); return true; })()");
+check('sugerencias: mientras se envía, lo dice', await ev("document.querySelector('[data-feedback-status]').textContent === 'Enviando…' && document.querySelector('[data-feedback-send]').disabled"));
+check('sugerencias: la casilla de datos técnicos viene sin marcar y no se mandan', await ev("!document.querySelector('[data-feedback-tech]').checked && Object.keys(window.__sent.context).length === 0"));
+await ev("window.__fail(new TypeError('caído')); true");
+check('sugerencias: si no llega, ofrece el correo con el mensaje', await waitTrue("(() => { const link = document.querySelector('[data-feedback-status] a'); return !!link && link.href.startsWith('mailto:') && decodeURIComponent(link.href).includes('Prueba') && !document.querySelector('[data-feedback-send]').disabled; })()"));
+await go('/?red=bus');
 await send('Emulation.setUserAgentOverride', { userAgent: '' });
 
 // ===== App instalada =====
@@ -354,7 +371,7 @@ await ev("document.querySelector('.bide-tabbar [data-bide-tab=avisos]').click();
 await back();
 check('atrás · desde Avisos vuelve a la app sin pasar por Favoritos', await waitTrue("!document.documentElement.classList.contains('bide-view-open') && location.hash === ''"));
 await ev("document.querySelector('.bide-tabbar [data-bide-tab=info]').click(); true");
-await waitTrue(shown('[data-bide-view=info]'));
+await waitTrue("!!document.querySelector('[data-bide-view=info] [data-bide-legal]')");
 await ev("document.querySelector('[data-bide-view=info] [data-bide-legal]').click(); true");
 check('atrás · se abre el aviso legal sobre Info', await waitTrue("document.getElementById('legal-panel').open"));
 await back();
