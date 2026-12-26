@@ -784,10 +784,15 @@ for (const [size, setSize] of [['móvil', phone], ['ordenador', desktop]]) {
         await ev("localStorage.removeItem('bide-notice-closed'); true");
         await go(url);
         check(`aviso en la página · ${size} ${url}: un solo cartel, con su texto`, await waitTrue(`${shown('.bide-notice')} && document.querySelectorAll('.bide-notice').length === 1 && document.querySelector('.bide-notice-text').textContent.includes('reducciones de servicio')`));
+        check(`aviso en la página · ${size} ${url}: se queda el que trae la página, sin pintarlo otra vez`, await ev("!!document.querySelector('.bide-notice.bide-notice-wide, .bide-notice.bide-notice-narrow')"));
         check(`aviso en la página · ${size} ${url}: no empuja la página al cargar`, await ev(NOT_PUSHED), String(await ev('window.__pushed')));
     }
 }
 const rawPage = await (await fetch(`${BASE}/?lang=eu`)).text();
+await desktop();
+await go('/');
+await phone();
+check('aviso en la página · al pasar de ordenador a móvil, se coloca debajo de la cabecera', await waitTrue("document.querySelectorAll('.bide-notice').length === 1 && document.querySelector('.bide-notice').previousElementSibling === document.querySelector('main > header')"));
 check('aviso en la página · viene en el HTML, en el idioma de la página', (rawPage.match(/zerbitzu murrizketak espero dira greba dela eta/g) || []).length === 3 && rawPage.includes('>Oharra</strong>'));
 await phone();
 await go('/');
