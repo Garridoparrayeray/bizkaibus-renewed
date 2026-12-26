@@ -600,6 +600,11 @@ máximo por vuelta y reintentos. `js/push.js` hace la suscripción en el navegad
   Lo publica el flujo «Aviso a los usuarios» (`.github/workflows/aviso.yml`, ver [FLUJOS.md](FLUJOS.md)). Pasada su
   hora de fin ya no sale. El servidor acepta textos en `es` (obligatorio), `eu`, `en` y `fr`; si falta el del idioma
   de la app, `js/notice.js` y la notificación enseñan el castellano.
+- El inicio y la app de cada red ya traen el cartel puesto (`bideNotice()` en `Views/bide-components.php`), para que no
+  empuje la página al llegar: dos copias, la del móvil y la de ordenador, y el CSS enseña una. `js/bide-mode.js` las
+  oculta antes de pintar si el aviso se cerró en ese móvil o ha caducado, y `js/notice.js` pone la suya en su lugar y
+  pregunta a `/api/notice` por si ha cambiado. Las páginas se guardan una hora en la CDN: justo después de publicar o
+  quitar un aviso, las que ya estaban guardadas lo ponen o lo quitan al cargar.
 - `Services\Changelog`: las novedades, de la más nueva a la más vieja (`[fecha ISO, fecha, número, título, texto]`).
   La primera entrada es la versión (hoy la 66, del 24/11/2026). La sirve `/api/app/version`.
 

@@ -1,5 +1,6 @@
 // El aviso general (huelga, obras, cortes): un cartel arriba que publica el dueño desde GitHub y caduca a la hora que
-// dice. Se pide al abrir la app y al volver a ella; cada persona lo cierra una vez y no vuelve hasta que cambie.
+// dice. La página ya lo trae puesto (bideNotice), para que no la empuje al llegar; como puede llevar una hora en la
+// caché, se pide también al abrir la app y al volver a ella. Cada persona lo cierra una vez y no vuelve hasta que cambie.
 // Además se queda siempre en Avisos (la pestaña de Bide+ y las incidencias de cada app) hasta que caduca, se cierre o no
 // el cartel: active() lo da a esas listas.
 const BideNotice = (() => {
@@ -8,9 +9,16 @@ const BideNotice = (() => {
     const TICK_MS = 60 * 1000;
     // El mismo ancho de ordenador que usa style-bide.css: allí la página es una rejilla y el cartel va encima de ella.
     const DESKTOP = window.matchMedia('(min-width: 1024px)');
-    let current = null;
+    let current = fromPage();
     let lastCheck = 0;
     let firstLoad = null;
+
+    // El que trae la página, o null.
+    function fromPage() {
+        const json = document.documentElement.dataset.notice;
+        if (!json) return null;
+        return JSON.parse(json);
+    }
 
     function closedId() {
         try {
@@ -104,13 +112,17 @@ const BideNotice = (() => {
 
     async function load() {
         lastCheck = Date.now();
+        let latest = null;
         try {
             const response = await fetch('/api/notice');
             if (!response.ok) return;
-            current = (await response.json()).notice || null;
+            latest = (await response.json()).notice || null;
         } catch (e) {
             return;
         }
+        // El mismo que ya está: no se toca. Cada aviso publicado lleva su identificador.
+        if (latest !== null && current !== null && latest.id === current.id) return;
+        current = latest;
         render();
     }
 
@@ -123,6 +135,7 @@ const BideNotice = (() => {
         if (current !== null && !isShown(current)) render();
     }
 
+    if (current !== null) render();
     firstLoad = load();
     setInterval(tick, TICK_MS);
     document.addEventListener('visibilitychange', tick);
