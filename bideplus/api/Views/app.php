@@ -10,7 +10,7 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="<?= $sLang ?>" data-server-lang="<?= $sLang ?>"<?= $sSplashAttr ?> data-titles="<?= htmlspecialchars(json_encode($aTitles, JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT)) ?>" data-new-days="<?= \Core\NewBadge::days() ?>">
+<html lang="<?= $sLang ?>" data-server-lang="<?= $sLang ?>"<?= $sSplashAttr ?> data-titles="<?= htmlspecialchars(json_encode($aTitles, JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT)) ?>" data-new-days="<?= \Core\NewBadge::days() ?>"<?= bideNoticeAttribute($aNotice) ?>>
 <head>
     <meta charset="UTF-8">
     <base href="/">
@@ -75,6 +75,8 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
 <body class="page-app">
     <?= bideAppSplash($aNetwork, $sNetworkSlug) ?>
 
+    <?= bideNotice($aNotice, 'bide-notice-wide') ?>
+
     <main class="app-container">
 
         <div id="net-banner" class="net-banner" role="status" hidden>
@@ -135,6 +137,7 @@ if ($aContent['type'] === 'stop' || $aContent['type'] === 'line') {
                 </button>
             </span>
         </header>
+        <?= bideNotice($aNotice, 'bide-notice-narrow') ?>
 
         <div class="layout">
             <aside class="sidebar">

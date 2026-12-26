@@ -19,10 +19,6 @@ class AppController
 
     public function notice(Request $Req, array $aParams): void
     {
-        $aNotice = Notice::published(time());
-        if ($aNotice !== null) {
-            unset($aNotice['notify']);
-        }
-        Response::json(['notice' => $aNotice]);
+        Response::json(['notice' => Notice::forApp(time())]);
     }
 }
