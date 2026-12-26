@@ -578,6 +578,27 @@ $Expect('al día siguiente se arrastran; el 1592 vuelve a existir y deja de ser 
     && $aCarriedAgain['aliases'] === 2, json_encode($aCarriedAgain));
 $Expect('sin base de ayer, solo las sembradas', Build\StopAliases::save($StopsDb($sRenumberDir . '/nueva.sqlite', ['1517' => ['A', 0, 0]]), null,
     ['VIEJA' => '1517'])['aliases'] === 1);
+// Las encontradas se apuntan en un fichero: al día siguiente valen aunque falte la base de ayer, y una cuyo destino
+// falte un día (una parada sin viajes esa noche) vuelve cuando vuelve la parada.
+$sLearnedDir = $sRenumberDir . '/apuntadas';
+Build\StopAliases::remember('irunbus', $aRenumbered['known'], $sLearnedDir);
+$aLearned = Build\StopAliases::seeds('irunbus', $sLearnedDir);
+$aWithoutYesterday = Build\StopAliases::save($StopsDb($sRenumberDir . '/sin-ayer.sqlite', [
+    '12004' => ['Fermín Calbetón-Guilló', 0, 0], 'CERCA2' => ['Geltoki Kalea 7', 2005, 0],
+]), null, [], $aLearned);
+$Expect('sin la base de ayer, las apuntadas siguen llevando a la parada de ahora; las que hoy no tienen destino no salen, pero siguen apuntadas',
+    ($aLearned['1592'] ?? null) === '12004' && $aWithoutYesterday['aliases'] === 3 && $aWithoutYesterday['known'] == $aLearned
+    && isset($aLearned['ACERA1']), json_encode([$aWithoutYesterday, $aLearned]));
+$Expect('las sembradas no se apuntan otra vez', !isset($aLearned['SEMBRADA']));
+$iLearnedTime = filemtime($sLearnedDir . '/irunbus.json');
+touch($sLearnedDir . '/irunbus.json', $iLearnedTime - 100);
+clearstatcache();
+Build\StopAliases::remember('irunbus', array_reverse($aLearned, true), $sLearnedDir);
+clearstatcache();
+$Expect('si no cambia ninguna, el fichero no se toca', filemtime($sLearnedDir . '/irunbus.json') === $iLearnedTime - 100);
+unlink($sLearnedDir . '/irunbus.json');
+rmdir($sLearnedDir);
+
 $aSeedFiles = glob(__DIR__ . '/../scripts/stop-aliases/*.json');
 $bSeedsOk = !empty($aSeedFiles);
 foreach ($aSeedFiles as $sSeedFile) {
@@ -1106,6 +1127,26 @@ $aBuiltDemand = $Built($aDemandGtfs);
 $aBuiltPlain = $Built($aBuildGtfs);
 $Expect('construcción entera con paradas a demanda: sus pasos y su regla en la base', $aBuiltDemand[0] === 0 && $aBuiltDemand[1] >= 3 && $aBuiltDemand[2] === 1, json_encode($aBuiltDemand));
 $Expect('construcción entera de un GTFS sin pickup_type: las tablas, vacías', $aBuiltPlain === [0, 0, 0, 1], json_encode($aBuiltPlain));
+// Un GTFS con erratas en lo de subir no deja a la red sin su base nueva: un paso repetido (dos filas con el mismo
+// stop_sequence), booking_rules.txt vacío o un mensaje que no está en UTF-8.
+$aRepeated = $aDemandGtfs;
+$aRepeated['stop_times.txt'] .= "BAJADA,10:20:00,10:20:00,C,3,1,\n";
+$aBuiltRepeated = $Built($aRepeated);
+$Expect('construcción con un paso repetido donde solo se baja: acaba, y el paso cuenta una vez', $aBuiltRepeated[0] === 0 && $aBuiltRepeated[1] === $aBuiltDemand[1], json_encode([$aBuiltRepeated, $aBuiltDemand]));
+$aBuiltNoRules = $Built(['booking_rules.txt' => ''] + $aDemandGtfs);
+$Expect('construcción con booking_rules.txt vacío: como si no estuviera', $aBuiltNoRules[0] === 0 && $aBuiltNoRules[1] === $aBuiltDemand[1] && $aBuiltNoRules[2] === 0, json_encode($aBuiltNoRules));
+$aLatin = ['booking_rules.txt' => mb_convert_encoding(str_replace('Parada a demanda', 'Línea a demanda', $aDemandGtfs['booking_rules.txt']), 'Windows-1252', 'UTF-8')] + $aDemandGtfs;
+$aBuiltLatin = $Built($aLatin);
+$Expect('construcción con un mensaje que no está en UTF-8: acaba, con su regla', $aBuiltLatin === $aBuiltDemand, json_encode($aBuiltLatin));
+$sLatinZip = tempnam(sys_get_temp_dir(), 'latin') . '.zip';
+$LatinZip = new ZipArchive();
+$LatinZip->open($sLatinZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+$LatinZip->addFromString('booking_rules.txt', $aLatin['booking_rules.txt']);
+$LatinZip->close();
+$LatinZip->open($sLatinZip);
+$Expect('y el mensaje se lee con sus tildes', Gtfs::loadBookingRules($LatinZip)['R-1']['message'] === 'Línea a demanda');
+$LatinZip->close();
+unlink($sLatinZip);
 
 // Descargas: un 500 de un momento se reintenta, y una página de error servida con 200 no pasa por GTFS (se va a la de
 // respaldo). Con un servidor local que falla las dos primeras veces.

@@ -107,10 +107,14 @@ class Gtfs
         return [$aRoutes, $aStops, $aTrips];
     }
 
-    // La cabecera de un CSV, sin espacios ni la marca BOM que algunos ficheros llevan al principio.
+    // La cabecera de un CSV, sin espacios ni la marca BOM que algunos ficheros llevan al principio; [] si está vacío.
     public static function readCsvHeader($Stream): array
     {
-        $aHeader = array_map('trim', fgetcsv($Stream, 0, ',', '"', ''));
+        $aHeader = fgetcsv($Stream, 0, ',', '"', '');
+        if ($aHeader === false || $aHeader === [null]) {
+            return [];
+        }
+        $aHeader = array_map('trim', $aHeader);
         $aHeader[0] = preg_replace('/^\xEF\xBB\xBF/', '', $aHeader[0]);
         return $aHeader;
     }
@@ -125,6 +129,14 @@ class Gtfs
             return;
         }
         $aHeader = self::readCsvHeader($Stream);
+        if ($aHeader === []) {
+            fclose($Stream);
+            if ($bRequired) {
+                throw new RuntimeException("$sName está vacío");
+            }
+            fwrite(STDERR, "AVISO: $sName está vacío: como si no estuviera\n");
+            return;
+        }
         $iDropped = 0;
         $iRows = 0;
         while (($aRow = fgetcsv($Stream, 0, ',', '"', '')) !== false) {
@@ -492,13 +504,18 @@ class Gtfs
         return (int)$sValue;
     }
 
-    // El primero de los textos que no está vacío, o null.
+    // El primero de los textos que no está vacío, o null. Si no viene en UTF-8, como manda el GTFS, se lee como el de
+    // Windows: «Línea» y no unos signos raros en la app.
     private static function firstText(array $aValues): string|null
     {
         foreach ($aValues as $sValue) {
-            if (trim($sValue) !== '') {
-                return trim($sValue);
+            if (trim($sValue) === '') {
+                continue;
             }
+            if (!mb_check_encoding($sValue, 'UTF-8')) {
+                $sValue = mb_convert_encoding($sValue, 'UTF-8', 'Windows-1252');
+            }
+            return trim($sValue);
         }
         return null;
     }

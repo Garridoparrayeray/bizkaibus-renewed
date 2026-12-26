@@ -239,8 +239,12 @@ function main(array $aArgv): void
     if (!empty($aGtfs['line_aliases'])) {
         echo '  ' . Schema::addLineAliases($Pdo, $aGtfs['line_aliases']) . " line ids changed by the operator, from the network sheet\n";
     }
-    // Paradas renumeradas: frente a la de ayer, más las de ayer y las sembradas (scripts/stop-aliases/<red>.json).
-    $aStopChanges = StopAliases::save($Pdo, $Previous, StopAliases::seeds($sNetwork));
+    // Paradas renumeradas: frente a la de ayer, más las de ayer, las apuntadas y las sembradas (scripts/stop-aliases/). Con
+    // un GTFS a mano (--source) no se apunta nada: puede ser uno viejo.
+    $aStopChanges = StopAliases::save($Pdo, $Previous, StopAliases::seeds($sNetwork), StopAliases::seeds($sNetwork, StopAliases::LEARNED_DIR));
+    if (!isset($aOptions['source'])) {
+        StopAliases::remember($sNetwork, $aStopChanges['known']);
+    }
     printf("  %d stop ids changed by the operator today, %d stops gone without a match, %d old stop ids in all\n",
         $aStopChanges['renumbered'], count($aStopChanges['lost']), $aStopChanges['aliases']);
 

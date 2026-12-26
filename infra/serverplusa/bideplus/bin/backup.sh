@@ -3,7 +3,8 @@
 # configuración de rclone (los accesos a R2 y a Drive) y, en la fase 2, los datos de Redis. La app no hace falta: cada
 # versión está en R2 y en GitHub. Cifrada con age para la misma clave pública que Plusa y subida con rclone al mismo
 # sitio; guarda 30 días. Aparte, el historial de los trabajos (capturas y acumulados, datos públicos de transporte)
-# se sube sin cifrar y sin borrar nunca nada, solo lo nuevo (BACKUP_HISTORIAL=no para no subirlo). La lanza
+# se sube sin cifrar, solo lo nuevo y sin borrar nada, salvo las copias viejas de los acumulados (BACKUP_HISTORIAL=no
+# para no subirlo). La lanza
 # bideplus-backup.timer cada noche; si falla, llega un correo (OnFailure en bideplus-backup.service) y, con
 # BACKUP_PING_URL (healthchecks.io), se sabe también si deja de correr.
 #
@@ -13,6 +14,8 @@ set -euo pipefail
 INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 REDIS_DATOS=/srv/data/bideplus-redis
 DIAS=30
+# Cuántos días se guarda cada copia de los acumulados: varias, por si la de una noche sale vacía o a medias.
+DIAS_ACUMULADOS=7
 # En Drive, cada fichero en una sola petición: si Google rechaza por cupo un trozo de los de más de 8 MB, esa subida
 # ya no se recupera aunque rclone insista.
 export RCLONE_DRIVE_UPLOAD_CUTOFF=1G
@@ -71,7 +74,8 @@ echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -pri
 
 # El historial de los trabajos, si lo hay: solo lo nuevo o cambiado (cada hora es un fichero nuevo), sin borrar nada
 # en el remoto. Lo de trabajo/ y estado/ se rehace solo. Los acumulados sin comprimir (.jsonl) cambian cada hora y
-# pasan de 1 GB: para no subirlos enteros cada noche van juntos en acumulados.tar.xz, que ocupa la décima parte.
+# pasan de 1 GB: para no subirlos enteros cada noche van juntos en acumulados-AAAAMMDD.tar.xz, que ocupa la décima
+# parte. Es lo único del historial que se borra, a los DIAS_ACUMULADOS días y solo si la de hoy ha subido.
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then
@@ -84,7 +88,8 @@ if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(l
   rclone copy --retries 3 --exclude 'trabajo/**' --exclude 'estado/**' --exclude '*.parcial' \
     --exclude 'acumulados/**.jsonl' "$HISTORIAL" "$REMOTO/historial"
   if [ -f "$TMP/acumulados.tar.xz" ]; then
-    rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados.tar.xz"
+    rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados-$(date +%Y%m%d).tar.xz"
+    rclone delete --min-age "${DIAS_ACUMULADOS}d" --include '/acumulados*.tar.xz' "$REMOTO/historial"
   fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi
