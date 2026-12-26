@@ -5,4 +5,7 @@ After=network.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/red-vigilante.sh
+# Lo que arranca ifup (wpa_supplicant, dhclient) tiene que seguir vivo al acabar el guion: por defecto systemd mata todo
+# lo que queda de la unidad y la reconexión se deshacía sola.
+KillMode=process
 TimeoutStartSec=3min

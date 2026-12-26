@@ -10,10 +10,19 @@
 //   contar    cuántas claves de cada clase hay a cada lado.
 
 // Lo que necesita Vercel para seguir mandando avisos: la clave VAPID, los suscritos y las novedades ya avisadas
-// (sin estas, avisaría otra vez de la última). Los nombres son los de api/Services (Push, UpdateAlerts,
-// IncidentAlerts, NoticeAlerts). Lo demás (avisos de llegada, estado de incidencias, límites) dura minutos u horas.
+// (sin estas, avisaría otra vez de la última), las incidencias que ya se han avisado a cada uno (igual) y los «Avísame
+// cuando llegue» (los de todos los días duran 60 días). Los nombres son los de api/Services (Push, UpdateAlerts,
+// IncidentAlerts, NoticeAlerts, ArrivalAlerts). Lo demás (límites, marcas de vuelta) dura minutos.
 const RESERVA = ['bide:vapid', 'bide:update:subs', 'bide:update:sub:*', 'bide:update:done', 'bide:incident:subs',
-    'bide:incident:sub:*', 'bide:notice:done'];
+    'bide:incident:sub:*', 'bide:incident:state:*', 'bide:notice:done', 'bide:arrival:*'];
+// Las que no se copian de Upstash a casa: el recuento de personas va en HyperLogLog, que es binario y por la API llega
+// roto (dejaba el día a cero). Lo contado mientras sirve Vercel no se suma.
+const SIN_COPIAR = ['bide:visitas:'];
+// Lo ya avisado de cada suscriptor: al volver a casa se junta lo de los dos lados, o se repetiría.
+const ESTADO_INCIDENCIAS = 'bide:incident:state:';
+// Lo que tiene que haber siempre en casa si lo había: sin ello, su Redis está vacío o a medias.
+const SUSCRITOS = ['bide:update:sub:', 'bide:incident:sub:'];
+const MINIMO_SUSCRITOS = 10;
 const GRUPOS = ['bide:vapid', 'bide:update:', 'bide:incident:', 'bide:notice:', 'bide:arrival:', 'bide:push:rate:', 'cron:', 'live:', 'rt:'];
 const ESTADO = '/estado/reserva.json';
 // Cuándo se mandó algo a Upstash por última vez (ms) y la clave del latido, que caduca sola a los 3 días.
@@ -157,14 +166,57 @@ function anadirMiembros(string $sClave, array $aMiembros): array
     return $aComandos;
 }
 
+function empiezaPor(string $sClave, array $aPrefijos): bool
+{
+    foreach ($aPrefijos as $sPrefijo) {
+        if (str_starts_with($sClave, $sPrefijo)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Lo ya avisado a un suscriptor según un lado y el otro, junto: de lo que está en los dos, lo más nuevo.
+function juntarEstado(string $sCasa, string $sUpstash): string
+{
+    $aCasa = json_decode($sCasa, true);
+    $aUpstash = json_decode($sUpstash, true);
+    if (!is_array($aCasa) || !is_array($aUpstash)) {
+        return $sCasa;
+    }
+    foreach ($aUpstash as $sParte => $aCosas) {
+        if (!is_array($aCosas) || !is_array($aCasa[$sParte] ?? [])) {
+            continue;
+        }
+        if (array_is_list($aCosas)) {
+            $aCasa[$sParte] = array_values(array_unique(array_merge($aCasa[$sParte] ?? [], $aCosas), SORT_REGULAR));
+            continue;
+        }
+        foreach ($aCosas as $sClave => $Valor) {
+            $aCasa[$sParte][$sClave] = max($aCasa[$sParte][$sClave] ?? $Valor, $Valor);
+        }
+    }
+    return json_encode($aCasa, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+}
+
 // Upstash → casa sin pisar: las cadenas solo si casa no la tiene (NX); los conjuntos se suman; de los hashes, los campos
 // que casa no tiene (HSETNX: lo que casa ya apuntó es más nuevo). La caducidad se pone si la clave no tenía (NX) o se
 // alarga si la de Upstash es mayor (GT).
 function copiar(array $aDe, array $aA): void
 {
-    $aDatos = leer($aDe, claves($aDe, '*'), true);
+    $aClaves = array_values(array_filter(claves($aDe, '*'), fn($sClave) => !empiezaPor((string)$sClave, SIN_COPIAR)));
+    $aDatos = leer($aDe, $aClaves, true);
+    $aEstados = array_values(array_filter(array_keys($aDatos), fn($sClave) => str_starts_with((string)$sClave, ESTADO_INCIDENCIAS)));
+    $aEnCasa = leer($aA, $aEstados);
     $aComandos = [];
     foreach ($aDatos as $sClave => $aDato) {
+        if (isset($aEnCasa[$sClave]) && $aDato['tipo'] === 'string') {
+            $sJunto = juntarEstado((string)$aEnCasa[$sClave]['valor'], (string)$aDato['valor']);
+            if ($sJunto !== $aEnCasa[$sClave]['valor']) {
+                $aComandos[] = ['SET', $sClave, $sJunto, 'KEEPTTL'];
+            }
+            continue;
+        }
         if ($aDato['tipo'] === 'string') {
             $aSet = ['SET', $sClave, (string)$aDato['valor'], 'NX'];
             if ($aDato['ttl'] > 0) {
@@ -190,7 +242,21 @@ function copiar(array $aDe, array $aA): void
 }
 
 // Casa → Upstash, solo lo cambiado desde la última vez (ESTADO). Una caducidad renovada cuenta como cambio una vez
-// al día. Lo que ya no está en casa se borra en Upstash.
+// al día. Lo que ya no está en casa se borra en Upstash, salvo si a casa le falta lo que siempre está (su Redis ha
+// arrancado vacío o con una copia vieja): entonces no se toca nada y falla, para que se vea.
+function comprobarCasa(array $aAntes, array $aAhora): void
+{
+    if (isset($aAntes['bide:vapid']) && !isset($aAhora['bide:vapid'])) {
+        fallo('casa ya no tiene la clave de los avisos (bide:vapid): su Redis está vacío o a medias. No se borra nada en Upstash');
+    }
+    $Suscritos = fn(array $aTodas) => count(array_filter(array_keys($aTodas), fn($sClave) => empiezaPor((string)$sClave, SUSCRITOS)));
+    $iAntes = $Suscritos($aAntes);
+    $iAhora = $Suscritos($aAhora);
+    if ($iAntes >= MINIMO_SUSCRITOS && $iAhora * 2 < $iAntes) {
+        fallo("en casa quedan {$iAhora} suscripciones de {$iAntes}: no se borra nada en Upstash (si es así de verdad, borra " . ESTADO . ')');
+    }
+}
+
 function reserva(array $aCasa, array $aUpstash): void
 {
     $aClaves = [];
@@ -199,6 +265,7 @@ function reserva(array $aCasa, array $aUpstash): void
     }
     $aDatos = leer($aCasa, array_values(array_unique($aClaves)));
     $aAntes = json_decode((string)@file_get_contents(ESTADO), true) ?: [];
+    comprobarCasa($aAntes, $aDatos);
     $iAhora = (int)(microtime(true) * 1000);
     $aAhora = [];
     $aComandos = [];
