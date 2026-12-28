@@ -36,7 +36,7 @@ return [
             'tile' => 'Ordutegiak eta zuzenekoa',
             'switcher' => 'Bizkaibusen ordutegiak eta zuzenekoa',
             'subtitle' => 'Bizkaibusen ordutegiak eta zuzenekoa',
-            'liveEmpty' => 'Bilatu parada bat hurrengo autobusa ikusteko.',
+            'liveEmpty' => 'Bilatu geltoki bat hurrengo autobusa ikusteko.',
             'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Bizkaibusekin eta Bizkaiko Foru Aldundiarekin loturarik gabea. Iritsierak autobus bakoitzaren GPS kokapenarekin kalkulatzen dira.',
             'dataPublished' => 'Autobus bakoitzaren GPS kokapena, minuturo.',
             'dataMethod' => 'Algoritmo propioa: autobus bakoitza non doan eta autobusek tarte bakoitzean benetan behar dutena.',

@@ -4,8 +4,8 @@ import { checklist } from './checks.mjs';
 
 // Casos límite de la app de una red: una respuesta que llega tarde al cambiar de parada, la hora de Madrid con el
 // móvil en otra zona o pasada la medianoche (ficha del viaje, viaje de mañana, filtro del horario y /pantalla), lo que
-// oye un lector de pantalla (minutos, favorito, cerrar y filas del horario), los andenes y «Cerca de mí» en euskera,
-// inglés y francés, los nombres del mapa de la red como texto, cancelar un aviso de llegada sin conexión, la parada
+// oye un lector de pantalla (minutos, favorito, cerrar y filas del horario), los andenes, «Cerca de mí» y el buscador en
+// euskera, inglés y francés, los nombres del mapa de la red como texto, cancelar un aviso de llegada sin conexión, la parada
 // abierta desde «Empezar» del planificador (la salida elegida en grande) y el service worker con el servidor fallando
 // (copias viejas del servicio reducido y del horario, «Vaciar caché y actualizar» y la instalación con un 503). Lo del
 // service worker va por un proxy propio (PROXY_PORT) delante de BASE_URL, que hace fallar unas rutas o corta la
@@ -433,6 +433,15 @@ for (const lang of ['eu', 'en', 'fr']) {
     await waitTrue("!!document.querySelector('#search-results .pill')");
     const nearby = await ev("({ text: document.querySelector('#search-results .pill').textContent, none: I18n.t('app.noUpcomingDepartures') })");
     check(`${lang}: «Cerca de mí» sin próxima salida, sin castellano`, !nearby.text.includes('Sin salidas próximas') && nearby.text.includes(nearby.none), nearby.text);
+    rules = [{ match: /\/api\/search/, body: { stops: [
+        { id: 3388, name: 'San Juan', area: 'Amorebieta', hint: 'hacia Gernika', towards: 'Gernika' },
+        { id: 3372, name: 'Aireportua', area: 'Loiu', hint: 'final de línea', towards: null },
+    ], lines: [] } }];
+    await go(`/?red=bus&lang=${lang}`);
+    await ev("(() => { const input = document.getElementById('search-input'); input.value = 'san juan'; input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+    await waitTrue("document.querySelectorAll('#search-results .pill-hint').length === 2");
+    const hints = await ev("[...document.querySelectorAll('#search-results .pill-hint')].map((n) => n.textContent)");
+    check(`${lang}: el buscador dice hacia dónde va cada parada, sin castellano`, hints.length === 2 && hints[0].includes('Gernika') && !hints.some((hint) => /hacia|final de línea|^app\.|^seo\./.test(hint)), hints.join(' | '));
 }
 
 // ===== Los nombres del mapa de la red entran como texto en los tooltips de Leaflet =====
