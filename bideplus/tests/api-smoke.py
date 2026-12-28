@@ -68,9 +68,13 @@ def has_departures(lid, suffix):
     day = datetime.date.today()
     for _ in range(SCHEDULE_DAYS):
         tt = get(with_net(f'/api/lines/{lid}/timetable?date={day.isoformat()}&hourFrom=00:00&hourTo=30:00', suffix)) or {}
+        published_until = tt.get('publishedUntil') or '9999'
+        # Caducado: las salidas que da son las de un día normal, no las publicadas para ese día.
+        if day.isoformat() > published_until:
+            return False
         if tt.get('entries'):
             return True
-        if day.isoformat() >= (tt.get('publishedUntil') or '9999'):
+        if day.isoformat() == published_until:
             return False
         day += datetime.timedelta(days=1)
     return False
