@@ -98,6 +98,7 @@ deshacer. Solo hay un aviso a la vez: el nuevo quita el anterior.
 | 28 de diciembre, 23:59 | se quita solo el aviso de Navarra bus | nada |
 | 29-31 de diciembre | Etxebarri no trae servicio esos días: el error está en el fichero del operador | escribir al Consorcio si no lo corrige |
 | 30 de diciembre | el horario de Lejoan, Errenteria, Oiartzun, Hernani, Zarautz, Eibar, Arrasate, Etxebarri y Bermeo acaba el 31; el de Erandio y Kbus, el 2 de enero | mirar `publishedUntil` en `https://www.bideplus.eus/api/status?red=<red>`. Si no pasa a 2027, escribir al operador |
+| 1 de enero | Navarra: 32 de sus 38 líneas (320 a 336, 350 a 356 y 370 a 377) se quedan sin viajes, porque sus calendarios acaban el 31 de diciembre. La app las enseña vacías, sin avisar | escribir al Gobierno de Navarra. Cuando publique otro fichero, casa lo baja sola (`bideplus-gtfs-casa.timer`) |
 | 31 de diciembre por la tarde | Álavabus: el 1 de enero solo circulan la 17 y la 20 | confirmarlo en su web y poner el aviso (sección 4) hasta el 1 de enero a las 23:59. El 26 de diciembre Bide+ aún enseñaba ese día las demás líneas, porque así viene en el fichero del operador: si sigue igual, el aviso tiene que decir que no circulan |
 | enero | precios de 2027 | repasar los de cada red en la web del operador y cambiarlos (sección 3) |
 | antes del 1 de octubre de 2027 | caduca `bideplus/.well-known/security.txt` | cambiar la fecha de `Expires` |
