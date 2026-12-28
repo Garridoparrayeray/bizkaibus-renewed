@@ -50,7 +50,7 @@ return [
             'tile' => 'Donostiako autobusak',
             'switcher' => 'Dbusen ordutegiak eta denbora errealean Donostian',
             'subtitle' => 'Dbusen ordutegiak eta denbora errealean',
-            'liveEmpty' => 'Bilatu parada bat hurrengo autobusa ikusteko.',
+            'liveEmpty' => 'Bilatu geltoki bat hurrengo autobusa ikusteko.',
             'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Dbusekin eta Donostiako Udalarekin loturarik gabea. Zuzeneko denborak operadorearen aurreikuspena dira.',
             'dataPublished' => 'Autobus bakoitzaren aurreikusitako ordua eta GPS kokapena.',
             'dataMethod' => 'Operadorearen aurreikuspena.',
