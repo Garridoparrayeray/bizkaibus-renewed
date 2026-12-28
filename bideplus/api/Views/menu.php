@@ -254,7 +254,6 @@ if ($aLocalPacks !== []): ?>
 
 <?= bideViews() ?>
 <?= bideMenuSheet() ?>
-<?= bideDonateSheet() ?>
 
 <?= bideInstallBanner() ?>
 
@@ -269,6 +268,8 @@ if ($aLocalPacks !== []): ?>
     </footer>
     <?= bidePlusaFooter('web') ?>
 <?= bideTabbar() ?>
+<?php // Fuera de <main>: dentro se ocultaría con Ajustes, Info… abiertos (.bide-view-open). ?>
+<?= bideDonateSheet() ?>
 <?php require __DIR__ . '/legal.php'; ?>
     <script src="/js/menu.js" defer></script>
     <script src="/js/sw-register.js" defer></script>
