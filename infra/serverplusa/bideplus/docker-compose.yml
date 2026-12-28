@@ -29,6 +29,7 @@ services:
       - /srv/apps/bideplus:/srv/apps/bideplus:ro
       - ./nginx:/etc/nginx/bideplus:ro
     cpus: 2
+    cpu_shares: 4096
     mem_limit: 256m
     security_opt: [no-new-privileges:true]
     healthcheck:
@@ -55,9 +56,11 @@ services:
       - /srv/apps/bideplus:/srv/apps/bideplus:ro
     tmpfs:
       - /tmp:size=1g,mode=1777
+    # cpu_shares (4096; Docker da 1024 a los demás): si el servidor va justo, las demás apps y sus pruebas esperan.
     # 7 de los 8 hilos. Con 4, al llegar al tope el procesador baja a unos 800 MHz (Docker lo para a ratos y él cree que
     # sobra) y la app se atasca: medido el 28-12-2026, de 35 a 60 peticiones por segundo sin caché.
     cpus: 7
+    cpu_shares: 4096
     mem_limit: 3g
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
@@ -79,6 +82,7 @@ services:
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:?falta TUNNEL_TOKEN en .env}
     cpus: 1
+    cpu_shares: 4096
     mem_limit: 256m
     security_opt: [no-new-privileges:true]
     <<: *logs
@@ -94,6 +98,7 @@ services:
       - /srv/data/bideplus-redis:/data
       - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
     cpus: 1
+    cpu_shares: 4096
     mem_limit: 512m
     security_opt: [no-new-privileges:true]
     healthcheck:
