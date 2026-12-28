@@ -332,13 +332,35 @@ function bideAuthorLinks(): string
     return $sHtml . '<a href="' . htmlspecialchars($aSite['source_url']) . '" target="_blank" rel="noopener noreferrer" data-i18n="info.source">Código en GitHub</a>';
 }
 
-// Donaciones: solo un enlace a Ko-fi. Su botón incrustado cargaría scripts de fuera, que la CSP bloquea.
+// Donaciones: el enlace abre la ventana con Stripe y Ko-fi (sin JavaScript va a Ko-fi). Son solo enlaces: los botones
+// incrustados cargarían scripts de fuera, que la CSP bloquea.
 function bideDonateLink(string $sUrl, string $sClass, string $sInner): string
 {
     if ($sUrl === '') {
         return '';
     }
-    return '<a class="' . $sClass . '" href="' . htmlspecialchars($sUrl) . '" target="_blank" rel="noopener noreferrer">' . $sInner . '</a>';
+    return '<a class="' . $sClass . '" href="' . htmlspecialchars($sUrl) . '" target="_blank" rel="noopener noreferrer" data-bide-support>' . $sInner . '</a>';
+}
+
+// Las dos formas de apoyar: tarjeta (Stripe) y Ko-fi.
+function bideDonateOptions(): string
+{
+    $aSite = bideSite();
+    $sBlank = '" target="_blank" rel="noopener noreferrer">';
+    return '<div class="bide-donate-options">'
+        . '<a class="bide-button bide-donate-button" href="' . htmlspecialchars($aSite['donate_card_url']) . $sBlank . BIDE_ICONS['cafe'] . '<span data-i18n="bide.donate.coffee">Invítame a un café</span></a>'
+        . '<a class="bide-button is-secondary bide-donate-button" href="' . htmlspecialchars($aSite['donate_url']) . $sBlank . '<span data-i18n="bide.donate.kofi">Prefiero Ko-fi</span></a>'
+        . '<p class="bide-note" data-i18n="bide.donate.hint">Tú eliges cuánto. Con tarjeta, sin registrarte.</p></div>';
+}
+
+// La ventana de «Apoya Bide+», que abren el pie, el menú y la columna lateral.
+function bideDonateSheet(): string
+{
+    return '<dialog id="bide-support" class="bide-support" aria-labelledby="bide-support-title">'
+        . '<button type="button" class="bide-support-close" data-bide-support-close data-i18n-attr="aria-label:bide.support.close" aria-label="Cerrar">' . BIDE_ICONS['close'] . '</button>'
+        . '<h3 id="bide-support-title" data-i18n="bide.donate.title">Apoya Bide+</h3>'
+        . '<p data-i18n="bide.donate.text">Bide+ es gratis y sin anuncios. Si te ayuda, puedes echarme una mano para mantener el servidor.</p>'
+        . bideDonateOptions() . '</dialog>';
 }
 
 // Pie del menú y de las apps: Ajustes e Info (en el navegador del móvil no hay barra de pestañas), el autor, el aviso
@@ -350,7 +372,7 @@ function bideFooterAuthor(string $sLegalButton): string
         . '<button type="button" class="bide-footer-legal" data-bide-tab="ajustes" data-i18n="bide.tab.settings">Ajustes</button>'
         . '<button type="button" class="bide-footer-legal" data-bide-tab="info" data-i18n="bide.tab.info">Info</button>'
         . bideAuthorLinks() . $sLegalButton . '</p>'
-        . bideDonateLink(bideSite()['donate_url'] ?? '', 'bide-footer-donate', BIDE_ICONS['cafe'] . '<span data-i18n="bide.donate.button">Invitar a un café en Ko-fi</span>')
+        . bideDonateLink(bideSite()['donate_url'] ?? '', 'bide-footer-donate', BIDE_ICONS['cafe'] . '<span data-i18n="bide.donate.title">Apoya Bide+</span>')
         . '<p class="bide-footer-copyright">© 2026 ' . htmlspecialchars(bideSite()['legal_name']) . ' · <span data-i18n="bide.footer.rights">Todos los derechos reservados</span></p></div>';
 }
 
@@ -445,8 +467,8 @@ function bideSettings(string $sBack): string
     $sHtml .= '<p class="bide-feedback-status" data-settings-cache-status role="status"></p>';
     $sHtml .= '<p class="bide-settings-version"><span data-i18n="bide.settings.version">Versión</span> <span data-settings-version>' . htmlspecialchars(bideVersion()) . '</span></p>';
     $sHtml .= '<h4 data-i18n="bide.donate.title">Apoya Bide+</h4>';
-    $sHtml .= '<p data-i18n="bide.donate.text">Bide+ es gratis y sin anuncios. Si te ayuda, puedes invitarme a un café para mantener el servidor.</p>';
-    $sHtml .= bideDonateLink(bideSite()['donate_url'] ?? '', 'bide-button bide-donate-button', BIDE_ICONS['cafe'] . '<span data-i18n="bide.donate.button">Invitar a un café en Ko-fi</span>');
+    $sHtml .= '<p data-i18n="bide.donate.text">Bide+ es gratis y sin anuncios. Si te ayuda, puedes echarme una mano para mantener el servidor.</p>';
+    $sHtml .= bideDonateOptions();
     $sHtml .= '</section>';
 
     $sHtml .= '<section class="bide-card bide-settings-data"><h3 data-i18n="bide.settings.data">Tus datos</h3>';
