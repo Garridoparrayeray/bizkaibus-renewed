@@ -1737,6 +1737,14 @@ $Expect('caché: sin copia anterior sale [] y se cuenta', $aEmpty === [] && \Cor
 $Expect('caché: una respuesta hecha con una fuente caída se guarda en el CDN solo lo que el directo', str_contains(\Core\Response::cacheControl(200), 's-maxage=' . \Core\CacheSeconds::LIVE . ','));
 \Core\Cache::$iEmptyFailures = 0;
 $Expect('caché: sin fallos, la respuesta lleva su caché pública', str_contains(\Core\Response::cacheControl(200), 's-maxage=3600'));
+
+// Mucha gente en el servidor de casa: con qué carga se pide el directo más despacio, y que sin BIDE_BUSY_LOAD (Vercel,
+// local) o mal escrita no cambia nada.
+$aBusyLevels = array_map(fn($dLoad) => \Core\Busy::level('4 10', $dLoad), [0.3, 3.99, 4.0, 9.99, 10.0, 40.0]);
+$Expect('mucha gente: normal, mucha y lleno según la carga', $aBusyLevels === [0, 0, 1, 1, 2, 2]);
+$Expect('mucha gente: sin límites o mal escritos, nunca', [\Core\Busy::level('', 99.0), \Core\Busy::level('4', 99.0), \Core\Busy::level('a b', 99.0)] === [0, 0, 0]);
+\Core\Response::$iCacheSeconds = \Core\CacheSeconds::LIVE;
+$Expect('mucha gente: sin límites, el directo lleva la caché de siempre', \Core\Response::cacheControl(200) === 'public, max-age=0, s-maxage=10, stale-while-revalidate=20');
 \Core\Response::$iCacheSeconds = 0;
 
 // Con mucha gente, al caducar solo una petición pide la fuente: mientras otra tiene el cerrojo, sale la copia anterior
