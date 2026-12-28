@@ -545,8 +545,8 @@ const BideOffline = (() => {
         return 3;
     }
 
-    // «hacia Gernika, Lekeitio» con los destinos de los recorridos que salen de la parada; si no sale ninguno, es final.
-    function hint(data, stopId) {
+    // «Gernika, Lekeitio»: los destinos de los recorridos que salen de la parada; si no sale ninguno, es final (null).
+    function towards(data, stopId) {
         const headsigns = [];
         for (const [patternIndex] of data.byStop.get(stopId) || []) {
             const pattern = data.patterns[patternIndex];
@@ -555,8 +555,15 @@ const BideOffline = (() => {
             if (headsign && !headsigns.includes(headsign)) headsigns.push(headsign);
             if (headsigns.length === SEARCH_HINTS) break;
         }
-        if (headsigns.length === 0) return 'final de línea';
-        return 'hacia ' + headsigns.join(', ');
+        if (headsigns.length === 0) return null;
+        return headsigns.join(', ');
+    }
+
+    // Lo mismo que da /api/search: los destinos y la frase en castellano.
+    function directionHint(data, stopId) {
+        const headsigns = towards(data, stopId);
+        if (headsigns === null) return { hint: 'final de línea', towards: null };
+        return { hint: 'hacia ' + headsigns, towards: headsigns };
     }
 
     // El buscador con el horario guardado, como /api/search: cada palabra en el nombre o en el pueblo de la parada, y en
@@ -584,9 +591,9 @@ const BideOffline = (() => {
             .map((line) => ({ id: outputId(line[0]), code: line[1], name: line[2] }));
         return {
             stops: stops.slice(0, SEARCH_STOPS).map((stop) => {
-                let stopHint = null;
-                if (withHints) stopHint = hint(data, String(stop.id));
-                return { id: stop.id, name: stop.name, area: stop.area, hint: stopHint };
+                let direction = { hint: null, towards: null };
+                if (withHints) direction = directionHint(data, String(stop.id));
+                return { id: stop.id, name: stop.name, area: stop.area, ...direction };
             }),
             lines,
             offline: true,
