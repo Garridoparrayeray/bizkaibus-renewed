@@ -1,5 +1,5 @@
 // Ficha de un viaje: paradas, posición del vehículo, retraso e incidencias.
-import { FEATURES, NETWORK_SLUG, appHref, el, hereNow, onReturn, openOnClick, savedSchedule, state, whenVisible } from './core.js';
+import { FEATURES, NETWORK_SLUG, appHref, el, hereNow, onReturn, openOnClick, savedSchedule, startLiveRefresh, state, stopLiveRefresh } from './core.js';
 import { selectStop } from './stop.js';
 import { statusLabel } from './ui.js';
 import { showArrivalAlerts } from './arrival-alerts.js';
@@ -128,7 +128,7 @@ export function renderModalHeader(data) {
 }
 
 function stopModalFollow() {
-    if (modalState.refreshTimer) clearInterval(modalState.refreshTimer);
+    stopLiveRefresh(modalState.refreshTimer);
     if (modalState.tickTimer) clearInterval(modalState.tickTimer);
     modalState.refreshTimer = null;
     modalState.tickTimer = null;
@@ -219,7 +219,7 @@ export async function openVehicleModal(tripKey, { tomorrow = false, nextDay = fa
     showCurrentStop();
     // Su horario no cambia: no hace falta irlo refrescando.
     if (onlySchedule) return;
-    modalState.refreshTimer = setInterval(whenVisible(refreshVehicleModal), MODAL_REFRESH_MS);
+    modalState.refreshTimer = startLiveRefresh(refreshVehicleModal, MODAL_REFRESH_MS);
     modalState.tickTimer = setInterval(tickVehicleModal, MODAL_TICK_MS);
 }
 
