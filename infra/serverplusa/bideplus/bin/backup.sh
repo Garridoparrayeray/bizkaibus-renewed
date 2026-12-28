@@ -15,10 +15,12 @@ INFRA="$(cd "$(dirname "$0")/.." && pwd)"
 REDIS_DATOS=/srv/data/bideplus-redis
 DIAS=30
 # Cuántos días se guarda cada copia de los acumulados: varias, por si la de una noche sale vacía o a medias.
-DIAS_ACUMULADOS=7
+DIAS_ACUMULADOS=3
 # En Drive, cada fichero en una sola petición: si Google rechaza por cupo un trozo de los de más de 8 MB, esa subida
 # ya no se recupera aunque rclone insista.
 export RCLONE_DRIVE_UPLOAD_CUTOFF=1G
+# Lo que se borra en Drive se borra de verdad: en la papelera sigue ocupando otros 30 días.
+export RCLONE_DRIVE_USE_TRASH=false
 
 env_valor() { { sed -n "s/^$1=//p" "$INFRA/.env" 2>/dev/null || true; } | tail -n 1 | tr -d '"'"'"; }
 compose() { docker compose --project-directory "$INFRA" -f "$INFRA/docker-compose.yml" "$@"; }
@@ -75,7 +77,7 @@ echo "[backup] subida $NOMBRE a $REMOTO: $(find "$TMP/bideplus" -mindepth 1 -pri
 # El historial de los trabajos, si lo hay: solo lo nuevo o cambiado (cada hora es un fichero nuevo), sin borrar nada
 # en el remoto. Lo de trabajo/ y estado/ se rehace solo. Los acumulados sin comprimir (.jsonl) cambian cada hora y
 # pasan de 1 GB: para no subirlos enteros cada noche van juntos en acumulados-AAAAMMDD.tar.xz, que ocupa la décima
-# parte. Es lo único del historial que se borra, a los DIAS_ACUMULADOS días y solo si la de hoy ha subido.
+# parte. Es lo único del historial que se borra: los paquetes a los DIAS_ACUMULADOS días, y solo si el de hoy ha subido.
 HISTORIAL=$(env_valor TRABAJOS_HISTORIAL)
 HISTORIAL=${HISTORIAL:-/srv/data/bideplus-historial}
 if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(ls -A "$HISTORIAL")" ]; then
@@ -90,6 +92,8 @@ if [ "$(env_valor BACKUP_HISTORIAL)" != no ] && [ -d "$HISTORIAL" ] && [ -n "$(l
   if [ -f "$TMP/acumulados.tar.xz" ]; then
     rclone copyto --retries 3 "$TMP/acumulados.tar.xz" "$REMOTO/historial/acumulados-$(date +%Y%m%d).tar.xz"
     rclone delete --min-age "${DIAS_ACUMULADOS}d" --include '/acumulados*.tar.xz' "$REMOTO/historial"
+    # Los sueltos sin comprimir que subía la copia hasta el 22-12-2026 (más de 1 GB): van dentro del paquete.
+    rclone delete --include '/acumulados/**.jsonl' "$REMOTO/historial"
   fi
   echo "[backup] historial al día en $REMOTO/historial ($(du -sh "$HISTORIAL" | cut -f1) en casa)"
 fi
