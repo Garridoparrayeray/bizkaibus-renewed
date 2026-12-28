@@ -688,7 +688,7 @@ Límites que aparecen en el repo:
   trabajos de 5 h y media), los `schedule` llegan con retraso (hasta 7 horas) o se saltan, y los registros caducan a
   los 90 días (`eta-historial.yml`).
 - **Cloudflare**: plan gratis; los límites del plan gratis y de R2 no constan en el repo.
-- **Casa**: PHP limitado a 4 núcleos y 3 GB, nginx a 2 núcleos y 256 MB; la captura a 4 GB y el recalibrado a 8 GB
+- **Casa**: PHP limitado a 7 núcleos y 3 GB, nginx a 2 núcleos y 256 MB; la captura a 4 GB y el recalibrado a 8 GB
   (los compose).
 
 ## 13. Estadísticas de uso
