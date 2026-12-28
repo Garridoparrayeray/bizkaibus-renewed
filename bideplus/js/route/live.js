@@ -1,8 +1,8 @@
 // El directo del planificador del inicio: pide a /api/planner/live el retraso de los vehículos de las opciones que se
 // ven y del viaje elegido y los refuerzos (trenes sin horario) que pasan por sus paradas, se lo pasa al núcleo
-// (operación live) y avisa para repetir la búsqueda. Se refresca cada
-// 30 s con la pestaña a la vista y se para en segundo plano. Si falla, todo sigue con el horario. Aparte, sin esperar,
-// pide a /api/reduced, red a red, si las redes de lo que se ve tienen servicio reducido (huelga, servicios mínimos).
+// (operación live) y avisa para repetir la búsqueda. Se refresca cada 30 s (más despacio si el servidor lo pide) con la
+// pestaña a la vista y se para en segundo plano. Si falla, todo sigue con el horario. Aparte, sin esperar, pide a
+// /api/reduced, red a red, si las redes de lo que se ve tienen servicio reducido (huelga, servicios mínimos).
 import * as engine from '/planificador/pantallas/engine.js';
 import { nowHere } from '/planificador/pantallas/query.js';
 import { ridesIn } from './common.js';
@@ -10,8 +10,9 @@ import { ridesIn } from './common.js';
 const LIVE_URL = '/api/planner/live';
 const REFRESH_MS = 30000;
 const TIMEOUT_MS = 8000;
+const refreshMs = () => Api.refreshMs(REFRESH_MS);
 // Un dato que no se renueva en dos vueltas deja de valer: el vehículo vuelve a su horario.
-const STALE_MS = 2 * REFRESH_MS;
+const staleMs = () => 2 * refreshMs();
 // Los tramos que caben en una petición (los que acepta la API) y hasta cuándo se pregunta: más allá no hay directo.
 const MAX_LEGS = 40;
 const SECONDS_PER_DAY = 86400;
@@ -32,7 +33,7 @@ const keyOf = (sNetwork, sTrip, iDay) => sNetwork + PART_SEPARATOR + sTrip + PAR
 // Lo que dice el directo del vehículo de un tramo ({ delay, cancelled }), o null si va con su horario.
 export const liveEntry = (leg, iDay) => {
     const entry = live.entries.get(keyOf(leg.network, leg.trip, iDay + leg.day_shift));
-    if (!entry || Date.now() - entry.at > STALE_MS) {
+    if (!entry || Date.now() - entry.at > staleMs()) {
         return null;
     }
     return entry.update;
@@ -106,7 +107,7 @@ export const refreshReduced = () => {
 };
 
 // Si hay tramos por los que aún no se ha preguntado (o hace mucho): pasa al repetir la búsqueda con el directo.
-export const unaskedLegs = () => wantedLegs().some((leg) => !live.asked.has(leg.key) || Date.now() - live.asked.get(leg.key) > REFRESH_MS);
+export const unaskedLegs = () => wantedLegs().some((leg) => !live.asked.has(leg.key) || Date.now() - live.asked.get(leg.key) > refreshMs());
 
 const legsParam = (aLegs) => aLegs.map((leg) => [leg.network, leg.stop, leg.line, leg.depart, leg.trip].map(encodeURIComponent).join(PART_SEPARATOR))
     .join(LEG_SEPARATOR);
@@ -116,6 +117,7 @@ const download = async (aLegs) => {
     const iTimer = setTimeout(() => abort.abort(), TIMEOUT_MS);
     try {
         const response = await fetch(LIVE_URL + '?legs=' + encodeURIComponent(legsParam(aLegs)), { signal: abort.signal });
+        Api.noteSlowdown(response);
         if (!response.ok) {
             return null;
         }
@@ -163,11 +165,11 @@ const remember = (aLegs, answer) => {
 const apply = async () => {
     const iNow = Date.now();
     live.entries.forEach((entry, sKey) => {
-        if (iNow - entry.at > STALE_MS) {
+        if (iNow - entry.at > staleMs()) {
             live.entries.delete(sKey);
         }
     });
-    if (iNow - live.extras.at > STALE_MS) {
+    if (iNow - live.extras.at > staleMs()) {
         live.extras = { at: 0, list: [] };
     }
     const aUpdates = Array.from(live.entries.values()).map((entry) => entry.update);
@@ -224,7 +226,7 @@ const tick = async () => {
 export const scheduleLive = () => {
     clearTimeout(live.timer);
     if (!document.hidden) {
-        live.timer = setTimeout(tick, REFRESH_MS);
+        live.timer = setTimeout(tick, refreshMs());
     }
 };
 
@@ -237,10 +239,10 @@ export const initLive = (sources, changed, reducedChanged) => {
         if (document.hidden || live.last === 0) {
             return;
         }
-        if (Date.now() - live.last >= REFRESH_MS) {
+        if (Date.now() - live.last >= refreshMs()) {
             tick();
             return;
         }
-        live.timer = setTimeout(tick, REFRESH_MS - (Date.now() - live.last));
+        live.timer = setTimeout(tick, refreshMs() - (Date.now() - live.last));
     });
 };

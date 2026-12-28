@@ -55,7 +55,9 @@ services:
       - /srv/apps/bideplus:/srv/apps/bideplus:ro
     tmpfs:
       - /tmp:size=1g,mode=1777
-    cpus: 4
+    # 7 de los 8 hilos. Con 4, al llegar al tope el procesador baja a unos 800 MHz (Docker lo para a ratos y él cree que
+    # sobra) y la app se atasca: medido el 28-12-2026, de 35 a 60 peticiones por segundo sin caché.
+    cpus: 7
     mem_limit: 3g
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]

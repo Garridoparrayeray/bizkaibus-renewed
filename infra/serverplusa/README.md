@@ -27,7 +27,7 @@ GitHub Actions (cada noche): reconstruye bases y planificador ──> despliega 
   código que producción). Si un día `vercel.json` trae algo que no sabe traducir, falla en las pruebas del PR
   (`tests/static-checks.py`), no de noche.
 - **Aparte de Plusa.** Su propio compose, su propia red de Docker, su propio túnel (`serverplusa-bideplus`) y límites
-  de CPU y memoria (PHP: 4 núcleos y 3 GB; nginx: 2 y 256 MB). Plusa no se toca.
+  de CPU y memoria (PHP: 7 núcleos y 3 GB; nginx: 2 y 256 MB). Plusa no se toca.
 - **La IP del visitante** la pone Cloudflare (`CF-Connecting-IP`); nginx se la pasa a la app en `X-Real-IP` y
   `X-Forwarded-For` y pisa lo que mande el visitante: nadie puede saltarse los límites de altas de los avisos
   (probado).
