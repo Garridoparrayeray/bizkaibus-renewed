@@ -49,7 +49,7 @@ return [
             'tile' => 'Bilboko autobusak',
             'switcher' => 'Bilbobusen ordutegiak Bilbon',
             'subtitle' => 'Bilbobusen ordutegiak',
-            'liveEmpty' => 'Bilatu parada bat hurrengo autobusa ikusteko.',
+            'liveEmpty' => 'Bilatu geltoki bat hurrengo autobusa ikusteko.',
             'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Bilbobusekin eta Bilboko Udalarekin loturarik gabea. Iritsierak autobus bakoitzaren GPS kokapenarekin kalkulatzen dira; autobusaren daturik gabe, ordutegi ofiziala.',
             'dataPublished' => 'Autobus bakoitzaren GPS kokapena, sarritan etenda.',
             'dataMethod' => 'Bizkaibusen algoritmo bera.',
