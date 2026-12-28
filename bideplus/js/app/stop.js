@@ -1,5 +1,5 @@
 // Una parada: sus salidas en directo (tarjeta o andenes), refresco periódico y horario guardado sin conexión.
-import { FEATURES, HAS_PLATFORMS, NETWORK, NETWORK_SLUG, appHref, el, networkQuery, openOnClick, savedSchedule, state, syncPageContent, whenVisible } from './core.js';
+import { FEATURES, HAS_PLATFORMS, NETWORK, NETWORK_SLUG, appHref, el, networkQuery, openOnClick, savedSchedule, startLiveRefresh, state, stopLiveRefresh, syncPageContent } from './core.js';
 import { favoriteKey, renameFavorite, renumbered, toggleFavorite, updateFavoriteButton } from './favorites.js';
 import { departureWhen, escapeHtml, formatDistance, liveBadgeText, NO_LIVE_GRACE_MS, onDemandTag, renderOnDemand, setDelaySub, statusLabel, withoutLive } from './ui.js';
 import { closeFromButton, closeLiveCard, closeTimetableSection, isOpenPath, updateTitle } from './navigation.js';
@@ -150,12 +150,12 @@ function followRenumbered(stop) {
 
 function startDeparturesRefresh() {
     stopDeparturesRefresh();
-    state.departuresRefreshTimer = setInterval(whenVisible(loadDepartures), DEPARTURES_REFRESH_MS);
+    state.departuresRefreshTimer = startLiveRefresh(loadDepartures, DEPARTURES_REFRESH_MS);
     state.departuresTickTimer = setInterval(tickDepartures, DEPARTURES_TICK_MS);
 }
 
 export function stopDeparturesRefresh() {
-    if (state.departuresRefreshTimer) clearInterval(state.departuresRefreshTimer);
+    stopLiveRefresh(state.departuresRefreshTimer);
     state.departuresRefreshTimer = null;
     if (state.departuresTickTimer) clearInterval(state.departuresTickTimer);
     state.departuresTickTimer = null;

@@ -22,6 +22,18 @@ const Api = (() => {
         }
     }
 
+    // Con mucha gente, el servidor dice en cada respuesta en directo cuántas veces más despacio pedirlo (Core\Busy).
+    let slowdown = 1;
+
+    function noteSlowdown(response) {
+        const factor = Number(response.headers.get('X-Bide-Refresh'));
+        if (factor >= 1) slowdown = factor;
+    }
+
+    function refreshMs(ms) {
+        return ms * slowdown;
+    }
+
     async function request(path, options, network) {
         let target = network;
         if (!target) target = window.__bbNetwork;
@@ -34,6 +46,7 @@ const Api = (() => {
             window.dispatchEvent(new CustomEvent('bb:api', { detail: { ok: await serverReachable() } }));
             throw networkError;
         }
+        noteSlowdown(response);
         // La copia que el service worker guarda de lo que depende del día (sw.js, DATED_API), servida porque el servidor
         // no contesta: se marca como lo guardado sin conexión del resto de la app (offline), no como si fuera de ahora.
         const saved = response.headers.get('X-Bide-Offline') === '1';
@@ -95,5 +108,5 @@ const Api = (() => {
         };
     }
 
-    return { ...methods(null), forNetwork: methods };
+    return { ...methods(null), forNetwork: methods, noteSlowdown, refreshMs };
 })();
