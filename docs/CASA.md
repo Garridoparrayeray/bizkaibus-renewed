@@ -718,8 +718,9 @@ los trabajos. La app no se copia: cada versión está en R2 y en GitHub. Lo lanz
    (posiciones de los vehículos, avisos y horarios de los operadores, y lo calculado con ellos). Escribe cuánto ocupa
    en casa. Mira el espacio de Drive de vez en cuando: crece con cada hora capturada.
    Los acumulados sin comprimir (`acumulados/**.jsonl`) cambian cada hora y pasan de 1 GB: para no subirlos
-   enteros cada noche, van juntos en `historial/acumulados-AAAAMMDD.tar.xz`; quedan los de los últimos 7 días, por si
-   el de una noche sale vacío o a medias. El resto, unos 350 ficheros al
+   enteros cada noche, van juntos en `historial/acumulados-AAAAMMDD.tar.xz`; quedan los de los últimos 3 días, por si
+   el de una noche sale vacío o a medias. Lo que se borra en Drive no pasa por la papelera, porque allí seguiría
+   ocupando 30 días. El resto, unos 350 ficheros al
    día, tarda unos 25 minutos: el remoto va con el cliente de Google que comparten todos los usuarios de rclone y, al
    pasarse de cupo, Google responde 403 y rclone espera y reintenta. Por eso los ficheros grandes van en una sola
    petición (`RCLONE_DRIVE_UPLOAD_CUTOFF`): subidos a trozos, tras un 403 la subida se quedaba atascada.
