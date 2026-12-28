@@ -1,5 +1,5 @@
 // Periodos del horario oficial (js/app/schedule-periods.js). Uso: node tests/schedule-periods.mjs
-import { schedulePeriods, seasonLabel } from '../js/app/schedule-periods.js';
+import { emptyReason, schedulePeriods, seasonLabel } from '../js/app/schedule-periods.js';
 
 const block = (season, from, to, outbound) => ({
     'DENBORALDIA-TEMPORADA': season,
@@ -66,6 +66,12 @@ check('nombre de los días: una clave de traducción', seasonLabel('i18n:app.day
 check('nombre de los días: seguidos, «Lunes a jueves»', seasonLabel('i18n-days:1,2,3,4') === 'Lunes a jueves', seasonLabel('i18n-days:1,2,3,4'));
 check('nombre de los días: sueltos, uno detrás de otro', seasonLabel('i18n-days:1,3,5') === 'Lunes, miércoles, viernes', seasonLabel('i18n-days:1,3,5'));
 check('nombre de los días: el texto del operador, tal cual', seasonLabel('Negua') === 'Negua');
+
+// Sin periodos: por qué.
+globalThis.I18n = { t: (key, vars = {}) => [key, vars.date].filter(Boolean).join(' ') };
+check('vacío: el horario publicado acabó ayer', emptyReason('2026-12-31', day(2027, 1, 1)) === 'app.officialScheduleExpired 31/12/2026', emptyReason('2026-12-31', day(2027, 1, 1)));
+check('vacío: el último día publicado aún no ha caducado', emptyReason('2026-12-31', day(2026, 12, 31)) === 'app.officialScheduleNoService 31/12/2026', emptyReason('2026-12-31', day(2026, 12, 31)));
+check('vacío: el del operador no trae fecha', emptyReason(undefined, day(2027, 1, 1)) === 'app.noOfficialScheduleText');
 
 console.log(results.join('\n'));
 const bad = results.filter((line) => line.startsWith('MAL')).length;
