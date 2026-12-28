@@ -200,9 +200,27 @@ export function onReturn(refresh) {
     window.addEventListener('online', refresh);
 }
 
-// Lo que se refresca solo no pide nada con la app en segundo plano: al volver, onReturn lo pide en el momento.
-export function whenVisible(refresh) {
-    return () => {
-        if (document.visibilityState === 'visible') refresh();
+// El directo, cada `ms` (o más despacio, si el servidor lo pide). En segundo plano no pide nada: al volver, onReturn lo
+// pide en el momento. La siguiente petición espera a la anterior, como mucho otro tanto: con el servidor lento, cada
+// móvil tiene una en marcha y no una pila.
+export function startLiveRefresh(refresh, ms) {
+    const timer = { id: 0, running: true };
+    const next = () => {
+        timer.id = setTimeout(async () => {
+            const limit = new Promise((resolve) => setTimeout(resolve, Api.refreshMs(ms)));
+            try {
+                if (document.visibilityState === 'visible') await Promise.race([refresh(), limit]);
+            } finally {
+                if (timer.running) next();
+            }
+        }, Api.refreshMs(ms));
     };
+    next();
+    return timer;
+}
+
+export function stopLiveRefresh(timer) {
+    if (!timer) return;
+    timer.running = false;
+    clearTimeout(timer.id);
 }
