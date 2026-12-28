@@ -59,6 +59,23 @@ def enc(value):
     return urllib.parse.quote(str(value), safe=':')
 
 
+# Si la línea tiene alguna salida desde hoy hasta el último día publicado (como mucho seis semanas, lo que mira
+# GtfsScheduleText): una nocturna de fin de semana, con el horario publicado hasta un jueves, no tiene ninguna.
+SCHEDULE_DAYS = 42
+
+
+def has_departures(lid, suffix):
+    day = datetime.date.today()
+    for _ in range(SCHEDULE_DAYS):
+        tt = get(with_net(f'/api/lines/{lid}/timetable?date={day.isoformat()}&hourFrom=00:00&hourTo=30:00', suffix)) or {}
+        if tt.get('entries'):
+            return True
+        if day.isoformat() >= (tt.get('publishedUntil') or '9999'):
+            return False
+        day += datetime.timedelta(days=1)
+    return False
+
+
 today = datetime.date.today().isoformat()
 schedule_checked = set()
 for name, cfg in NETS.items():
@@ -95,9 +112,10 @@ for name, cfg in NETS.items():
                 schedule_checked.add(name)
                 text = get(with_net(f'/api/lines/{lid}/schedule-text', s)) or {}
                 blocks = text.get('schedule')
-                if text.get('source') == 'gtfs' and (not blocks or any(
-                        not block.get('PERIODO_DESDE') or not re.search(r'\d\d:\d\d', block.get('HORARIO_IDA_CAS', '') + block.get('HORARIO_VUELTA_CAS', ''))
-                        for block in blocks)):
+                bad = any(
+                    not block.get('PERIODO_DESDE') or not re.search(r'\d\d:\d\d', block.get('HORARIO_IDA_CAS', '') + block.get('HORARIO_VUELTA_CAS', ''))
+                    for block in blocks or [])
+                if text.get('source') == 'gtfs' and (bad or (not blocks and has_departures(lid, s))):
                     fails.append(f'{name}: horario oficial del GTFS vacío o sin horas ({lid}) {str(blocks)[:120]}')
     get(with_net('/api/lines', s))
     get(with_net('/api/alerts', s))
