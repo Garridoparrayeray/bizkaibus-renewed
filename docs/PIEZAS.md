@@ -198,7 +198,7 @@ mucho `LIVE` (10 s) aunque la ruta tenga más (`Cache::$iEmptyFailures`).
 | GET | `/lines` | `LinesController::index` | líneas de la red | 3600 |
 | GET | `/lines/{id}` | `LinesController::show` | la línea | 3600 |
 | GET | `/lines/{id}/timetable` (`date`, `hourFrom`, `hourTo`, `stopId`) | `TimetableController::show` | horario | 60 |
-| GET | `/lines/{id}/schedule-text` | `LinesController::scheduleText` | horario oficial por periodos (`source`: `operator` o `gtfs`) | 3600 |
+| GET | `/lines/{id}/schedule-text` | `LinesController::scheduleText` | horario oficial por periodos (`source`: `operator` o `gtfs`; con `gtfs`, `until` es el último día que se mira, anterior a hoy si el horario publicado ha caducado) | 3600 |
 | GET | `/lines/{id}/route` | `LinesController::route` | recorrido para el mapa | 3600 |
 | GET | `/alerts` (`line`, `stop`) | `AlertsController::index` | incidencias y `reducedService` | 60 |
 | GET | `/reduced` | `AlertsController::reduced` | servicio reducido (sección 10) | 60 |
