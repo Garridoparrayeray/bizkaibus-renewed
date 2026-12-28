@@ -371,12 +371,12 @@ if not cache_ok:
     failures.append('caché de estáticos (vercel.json)')
 
 # «Apoya Bide+»: sin dirección de Ko-fi no sale; con ella, un enlace escapado que se abre aparte.
-donate_php = "<?php require '%sapi/autoload.php'; require '%sapi/Views/bide-components.php'; echo json_encode([bideDonateLink('', 'x', 'y'), bideDonateLink('https://ko-fi.com/bide\"+', 'bide-footer-donate', '<span data-i18n=\"bide.donate.button\">Ko-fi</span>')]);" % (ROOT, ROOT)
+donate_php = "<?php require '%sapi/autoload.php'; require '%sapi/Views/bide-components.php'; echo json_encode([bideDonateLink('', 'x', 'y'), bideDonateLink('https://ko-fi.com/bide\"+', 'bide-footer-donate', '<span data-i18n=\"bide.donate.title\">Ko-fi</span>')]);" % (ROOT, ROOT)
 donate_run = subprocess.run([PHP], input=donate_php, capture_output=True, text=True)
 donate_ok = False
 if donate_run.returncode == 0:
     donate_empty, donate_card = json.loads(donate_run.stdout)
-    donate_ok = donate_empty == '' and 'href="https://ko-fi.com/bide&quot;+"' in donate_card and 'target="_blank" rel="noopener noreferrer"' in donate_card and 'data-i18n="bide.donate.button"' in donate_card
+    donate_ok = donate_empty == '' and 'href="https://ko-fi.com/bide&quot;+"' in donate_card and 'target="_blank" rel="noopener noreferrer"' in donate_card and 'data-i18n="bide.donate.title"' in donate_card and 'data-bide-support' in donate_card
 print('enlace «Apoya Bide+» (Ko-fi):', donate_ok)
 if not donate_ok:
     failures.append('enlace de donaciones')

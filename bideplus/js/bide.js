@@ -420,6 +420,19 @@
         dialog.close();
     }
 
+    // «Apoya Bide+»: la ventana con Stripe y Ko-fi. Desde el menú ☰ se cierra antes, para no apilar dos diálogos.
+    function openSupport(e, dialog) {
+        const sheet = document.getElementById('bide-support');
+        if (!sheet) return;
+        e.preventDefault();
+        if (dialog) {
+            afterBack(() => sheet.showModal());
+            dialog.close();
+        } else {
+            sheet.showModal();
+        }
+    }
+
     function openLegal() {
         fillDeferred();
         document.getElementById('legal-panel').showModal();
@@ -453,6 +466,8 @@
         else if (tab) selectTab(tab.getAttribute('data-bide-tab'));
         else if (e.target.closest('[data-bide-close]')) closeView();
         else if (e.target.closest('[data-bide-legal]')) openLegal();
+        else if (e.target.closest('[data-bide-support]')) openSupport(e, dialog);
+        else if (e.target.closest('[data-bide-support-close]') || e.target.id === 'bide-support') dialog.close();
         else if (e.target.closest('[data-bide-menu-open]')) document.getElementById('bide-menu-sheet').showModal();
         else if (e.target.closest('[data-bide-menu-close]') || e.target.id === 'bide-menu-sheet') dialog.close();
     });
