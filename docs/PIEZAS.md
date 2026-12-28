@@ -181,6 +181,23 @@ lo usa su CDN. En casa, nginx (`infra/serverplusa/bideplus/nginx/nginx.conf`) pa
 `Cloudflare-CDN-Cache-Control`, que usa Cloudflare, y al navegador le deja `public, max-age=0`. Los estáticos sin
 regla propia llevan `public, max-age=0, must-revalidate` (`STATIC_CACHE_CONTROL` en `build-nginx-conf.php`).
 
+### Mucha gente a la vez (solo en casa)
+
+Las salidas son casi todo el trabajo del servidor. `Core\Busy` mira la carga del último minuto y, con los límites de
+`BIDE_BUSY_LOAD` (`infra/serverplusa/bideplus/nginx/php.conf`, «4 10»), cambia las rutas `LIVE`:
+
+| Carga | `X-Bide-Refresh` | La app pide las salidas | `s-maxage` | `stale-while-revalidate` |
+|---|---|---|---|---|
+| menos de 4 | 1 | cada 25 s | 10 | 20 |
+| de 4 a 10 | 2 | cada 50 s | 20 | 20 |
+| 10 o más | 2 | cada 50 s, y recibe al momento la última copia | 20 | 100 |
+
+- `js/api.js` guarda el número de `X-Bide-Refresh` y `Api.refreshMs()` multiplica por él los refrescos de las salidas,
+  la ficha del viaje y el planificador. La siguiente petición espera a la anterior (`startLiveRefresh`, `js/app/core.js`).
+- La última copia la da nginx (`fastcgi_cache directo`, en `/dev/shm`): Cloudflare no sirve la caducada mientras pide
+  la nueva, comprobado el 28-12-2026. Solo guarda respuestas con `X-Bide-Refresh: 2`.
+- Sin `BIDE_BUSY_LOAD` (Vercel, local) no cambia nada. Para quitarlo en casa: déjalo vacío y recarga nginx.
+
 ## 4. La API, ruta a ruta
 
 Todas cuelgan de `/api` y aceptan `?red=<slug>` (sin él, `bus`). Los segundos de caché salen de

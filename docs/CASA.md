@@ -39,7 +39,7 @@ Vercel es la reserva caliente: tiene la misma versión y volver a él es cambiar
 | Trabajos (`docker-compose.trabajos.yml`) | apagados hasta encenderlos con un token de GitHub (sección 21) |
 | Copias | cada día a las 03:45, cifradas con age y subidas con rclone a Google Drive, 30 días |
 | DNS del servidor | `/etc/resolv.conf` lo gestiona Tailscale (MagicDNS); `bideplus.eus` se resuelve con un nameserver de Cloudflare (split DNS en Tailscale › DNS); `resolvectl` no está instalado |
-| Consumo | `app` en reposo: ~0,01 % de CPU y ~37 MiB, con límite de 4 CPU y 3 GiB |
+| Consumo | `app` en reposo: ~0,01 % de CPU y ~37 MiB, con límite de 7 CPU y 3 GiB |
 
 ### El camino de una visita
 
@@ -82,7 +82,7 @@ Las versiones se llaman `AAAAMMDD-HHMMSS-<7 primeras cifras del commit>`, con fe
 | Servicio | Imagen | Para qué | Reinicio | Puertos | Volúmenes | Límites | Salud |
 |---|---|---|---|---|---|---|---|
 | `web` | `nginx:1.30-alpine` | ficheros de la app y rutas de `vercel.json` | `unless-stopped` | `127.0.0.1:8090→80` | `/srv/apps/bideplus` (ro), `./nginx` → `/etc/nginx/bideplus` (ro) | 2 CPU, 256 MB | `wget` a `/nginx-salud` |
-| `app` | `bideplus-php:8.3` (construida de `php/`) | PHP-FPM con la app | `unless-stopped` | ninguno (9000 solo en la red de Docker) | `/srv/apps/bideplus` (ro), `/tmp` en memoria (1 GB) | 4 CPU, 3 GB | `cgi-fcgi` a `/ping` → `pong` |
+| `app` | `bideplus-php:8.3` (construida de `php/`) | PHP-FPM con la app | `unless-stopped` | ninguno (9000 solo en la red de Docker) | `/srv/apps/bideplus` (ro), `/tmp` en memoria (1 GB) | 7 CPU, 3 GB | `cgi-fcgi` a `/ping` → `pong` |
 | `tunnel` | `cloudflare/cloudflared:2026.12.0` | el túnel de BidePlus | `unless-stopped` | ninguno (sale hacia Cloudflare) | — | 1 CPU, 256 MB | sin comprobación |
 | `redis` (perfil `redis`) | `redis:7.4-alpine` | fase 2: almacén en casa | `unless-stopped` | ninguno | `/srv/data/bideplus-redis` → `/data`, `./redis/redis.conf` (ro) | 1 CPU, 512 MB | `redis-cli ping` |
 | `srh` (perfil `redis`) | `hiett/serverless-redis-http:0.0.10` | fase 2: traduce la API de Upstash a Redis | `unless-stopped` | `127.0.0.1:8091→80` | — | 1 CPU, 256 MB | sin comprobación |
@@ -1264,7 +1264,7 @@ df -h / /srv /var
 docker stats --no-stream
 ```
 
-Mira `app` frente a sus 4 CPU (400 %) y 3 GiB. En reposo, ~0,01 % y ~37 MiB.
+Mira `app` frente a sus 7 CPU (700 %) y 3 GiB. En reposo, ~0,01 % y ~37 MiB.
 
 ```bash
 journalctl -u bideplus-backup -n 5
