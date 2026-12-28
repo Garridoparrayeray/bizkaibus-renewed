@@ -492,8 +492,8 @@
         "2026-11-24"
     ],
     "/lines/18?red=villavesas": [
-        "8432fd45b589",
-        "2026-12-26"
+        "51fba175c32b",
+        "2026-12-28"
     ],
     "/lines/19?red=bilbobus": [
         "4eaeab2cf194",
@@ -548,8 +548,8 @@
         "2026-12-09"
     ],
     "/lines/1?red=tuvisa": [
-        "be00676ed3df",
-        "2026-12-27"
+        "6c5d75ed5a20",
+        "2026-12-28"
     ],
     "/lines/1?red=villavesas": [
         "9e0d5e6895cc",
@@ -1408,8 +1408,8 @@
         "2026-11-24"
     ],
     "/lines/3?red=villavesas": [
-        "95e27ae401e6",
-        "2026-12-27"
+        "26953a026564",
+        "2026-12-28"
     ],
     "/lines/3?red=zarautz": [
         "c0b606047486",
@@ -1828,8 +1828,8 @@
         "2026-12-26"
     ],
     "/lines/6?red=tuvisa": [
-        "0287557cd44b",
-        "2026-12-27"
+        "b2181bd0926e",
+        "2026-12-28"
     ],
     "/lines/6?red=txiktxak": [
         "10fe5594c2d7",
@@ -2044,8 +2044,8 @@
         "2026-12-22"
     ],
     "/lines/8?red=tuvisa": [
-        "862c4134e719",
-        "2026-12-27"
+        "f3a5b9569cd9",
+        "2026-12-28"
     ],
     "/lines/8?red=villavesas": [
         "7fc6eb9f3681",
@@ -2120,8 +2120,8 @@
         "2026-12-24"
     ],
     "/lines/9?red=villavesas": [
-        "252edd947fe2",
-        "2026-12-27"
+        "554d4ec2001c",
+        "2026-12-28"
     ],
     "/lines/A?red=tuvisa": [
         "958d7c10acec",
@@ -2136,16 +2136,16 @@
         "2026-12-09"
     ],
     "/lines/E1?red=tuvisa": [
-        "e6b989f795d2",
-        "2026-12-27"
+        "e0aadeffec63",
+        "2026-12-28"
     ],
     "/lines/E3?red=tuvisa": [
-        "807fc20cf542",
-        "2026-12-23"
+        "2f9e986076ea",
+        "2026-12-28"
     ],
     "/lines/E4?red=tuvisa": [
-        "6993c9c7a699",
-        "2026-12-23"
+        "473eea04a7f7",
+        "2026-12-28"
     ],
     "/lines/E5?red=tuvisa": [
         "4d139c53e2e1",
@@ -2160,20 +2160,20 @@
         "2026-12-27"
     ],
     "/lines/E8?red=tuvisa": [
-        "1ec2f0daf90d",
-        "2026-12-10"
+        "0a290cf48f96",
+        "2026-12-28"
     ],
     "/lines/ES%3AEuskotren%3ALine%3A10%3A?red=euskotren": [
         "c45fd5b615db",
         "2026-12-24"
     ],
     "/lines/ES%3AEuskotren%3ALine%3A41%3A?red=tranvia-vitoria": [
-        "c369292c892f",
-        "2026-12-27"
+        "025272185020",
+        "2026-12-28"
     ],
     "/lines/ES%3AEuskotren%3ALine%3A42%3A?red=tranvia-vitoria": [
-        "066ce0173579",
-        "2026-12-27"
+        "6aa185ce5513",
+        "2026-12-28"
     ],
     "/lines/ES%3AEuskotren%3ALine%3A44%3A?red=euskotren": [
         "e51cd96f2184",
@@ -2204,8 +2204,8 @@
         "2026-12-24"
     ],
     "/lines/ES%3AEuskotren%3ALine%3A9%3A?red=euskotren": [
-        "40be823b82a3",
-        "2026-12-24"
+        "08339359d388",
+        "2026-12-28"
     ],
     "/lines/ES%3AEuskotren%3ALine%3AInf-56%3A?red=euskotren": [
         "7979d8c3090a",
@@ -2228,44 +2228,44 @@
         "2026-12-10"
     ],
     "/lines/FR%3ALine%3A%3A0b52b55f-8e95-413d-a81a-0316fda203af%3A?red=sncf": [
-        "6aa79be801d2",
-        "2026-12-23"
+        "14030c2b70c4",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3A148cb049-2cd5-4f43-8640-5b4a3ae6e128%3A?red=sncf": [
-        "fdcf8d927a37",
-        "2026-12-14"
+        "78019085e473",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3A1f093b3e-6e5a-4365-9cd0-e5764b2c7767%3A?red=sncf": [
-        "36df66173cc7",
-        "2026-12-14"
+        "0c1318d22e37",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3A4a7208f4-51e7-41a5-80ad-76cdcbf74672%3A?red=sncf": [
-        "d6fcef0b7e77",
-        "2026-12-17"
+        "7123dd986d4c",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3A75E9980B-E8DF-4696-8E87-123692055B00%3A?red=sncf": [
-        "2034e120f716",
-        "2026-12-24"
+        "0469414b0384",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3A75a19ec7-1b4d-491e-a88f-69b219f1dfff%3A?red=sncf": [
-        "a46448fbcd7e",
-        "2026-12-24"
+        "3ce11bce9137",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3A942664a6-ca84-4d0f-aa9a-8ccf0c1818b7%3A?red=sncf": [
-        "cacb3c4dcdd8",
-        "2026-12-13"
+        "e21b15d86434",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3Aaae3d4d2-051a-46ec-9044-c2b69b635c88%3A?red=sncf": [
-        "1c2644cdf260",
-        "2026-12-24"
+        "5ec9d1f2376e",
+        "2026-12-28"
     ],
     "/lines/FR%3ALine%3A%3Abfee86bc-5225-4c40-a6e6-785cfd43eae6%3A?red=sncf": [
         "9651b82681da",
         "2026-11-15"
     ],
     "/lines/FR%3ALine%3A%3Aca982433-fd5f-4d50-bb21-3f54731f486a%3A?red=sncf": [
-        "fe36f167d63f",
-        "2026-12-23"
+        "789ac506c03a",
+        "2026-12-28"
     ],
     "/lines/G1?red=tuvisa": [
         "7991375a1ac4",
@@ -3312,16 +3312,16 @@
         "2026-12-22"
     ],
     "/stops/1001?red=tuvisa": [
-        "0ba6387acdc3",
-        "2026-12-27"
+        "2f712bb04066",
+        "2026-12-28"
     ],
     "/stops/1002?red=lurraldebus": [
         "c1e6a5713793",
         "2026-12-22"
     ],
     "/stops/1002?red=tuvisa": [
-        "4a6d46100e47",
-        "2026-12-27"
+        "646b080b9527",
+        "2026-12-28"
     ],
     "/stops/1003": [
         "f7d9159e9255",
@@ -3332,8 +3332,8 @@
         "2026-12-22"
     ],
     "/stops/1003?red=tuvisa": [
-        "968eefb0379b",
-        "2026-12-27"
+        "45c6f11d327c",
+        "2026-12-28"
     ],
     "/stops/1004?red=lurraldebus": [
         "de9b00920682",
@@ -3348,32 +3348,32 @@
         "2026-12-22"
     ],
     "/stops/1006?red=tuvisa": [
-        "f6b8c7583037",
-        "2026-12-27"
+        "d41fa6e17a38",
+        "2026-12-28"
     ],
     "/stops/1007?red=lurraldebus": [
         "90a39808672e",
         "2026-12-22"
     ],
     "/stops/1007?red=tuvisa": [
-        "ef100b2b7122",
-        "2026-12-27"
+        "41b2bb463b02",
+        "2026-12-28"
     ],
     "/stops/1008?red=lurraldebus": [
         "fa11df957153",
         "2026-12-22"
     ],
     "/stops/1008?red=tuvisa": [
-        "000c5dd329cc",
-        "2026-12-27"
+        "26a22776a082",
+        "2026-12-28"
     ],
     "/stops/1009?red=lurraldebus": [
         "85eabe9a3f8c",
         "2026-12-22"
     ],
     "/stops/1009?red=tuvisa": [
-        "7ea00c060a1f",
-        "2026-12-27"
+        "d1924dcab7c0",
+        "2026-12-28"
     ],
     "/stops/100?red=alavabus": [
         "92ced2441d5d",
@@ -3408,24 +3408,24 @@
         "2026-12-22"
     ],
     "/stops/1010?red=tuvisa": [
-        "a96959b7fa42",
-        "2026-12-27"
+        "98ceb6ee5e13",
+        "2026-12-28"
     ],
     "/stops/1011?red=lurraldebus": [
         "b999f5124efb",
         "2026-12-22"
     ],
     "/stops/1011?red=tuvisa": [
-        "533a00f67d5d",
-        "2026-12-27"
+        "5768a3d5b887",
+        "2026-12-28"
     ],
     "/stops/1012?red=lurraldebus": [
         "d7254e75a4c2",
         "2026-12-22"
     ],
     "/stops/1012?red=tuvisa": [
-        "9ec173bb9641",
-        "2026-12-27"
+        "4d4bc9594a2b",
+        "2026-12-28"
     ],
     "/stops/1013?red=lurraldebus": [
         "8fab45ce791b",
@@ -3436,48 +3436,48 @@
         "2026-12-08"
     ],
     "/stops/1014?red=tuvisa": [
-        "ef1b5bf8e5de",
-        "2026-12-27"
+        "3667f5cb5d48",
+        "2026-12-28"
     ],
     "/stops/1015?red=lurraldebus": [
         "5ba22649460a",
         "2026-11-15"
     ],
     "/stops/1015?red=tuvisa": [
-        "306c87debbeb",
-        "2026-12-27"
+        "b4608ba557d4",
+        "2026-12-28"
     ],
     "/stops/1016?red=lurraldebus": [
         "c9b97d938eac",
         "2026-12-08"
     ],
     "/stops/1016?red=tuvisa": [
-        "d430216d9d92",
-        "2026-12-27"
+        "b9cbe825705d",
+        "2026-12-28"
     ],
     "/stops/1017?red=lurraldebus": [
         "bde468709c59",
         "2026-12-08"
     ],
     "/stops/1017?red=tuvisa": [
-        "4e10100fa33e",
-        "2026-12-27"
+        "0fff5b1cc8bc",
+        "2026-12-28"
     ],
     "/stops/1018?red=lurraldebus": [
         "866c026d3686",
         "2026-12-08"
     ],
     "/stops/1018?red=tuvisa": [
-        "3dc762eb8fbc",
-        "2026-12-27"
+        "d2b95713f58e",
+        "2026-12-28"
     ],
     "/stops/1019?red=lurraldebus": [
         "0f26e607fd5b",
         "2026-12-22"
     ],
     "/stops/1019?red=tuvisa": [
-        "42ad3e5a4b77",
-        "2026-12-27"
+        "57b1f72e5e8f",
+        "2026-12-28"
     ],
     "/stops/101?red=alavabus": [
         "7a58dc2f18a2",
@@ -3504,44 +3504,44 @@
         "2026-12-22"
     ],
     "/stops/1020?red=tuvisa": [
-        "ba9c3f923c69",
-        "2026-12-27"
+        "6bb8e0a94162",
+        "2026-12-28"
     ],
     "/stops/1021?red=tuvisa": [
-        "aee66c27fe46",
-        "2026-12-27"
+        "ba4a6a56c291",
+        "2026-12-28"
     ],
     "/stops/1022?red=tuvisa": [
-        "d4809f2c7653",
-        "2026-12-27"
+        "be890f50ba84",
+        "2026-12-28"
     ],
     "/stops/1023?red=tuvisa": [
-        "30ec7d9aef76",
-        "2026-12-27"
+        "4351305f736d",
+        "2026-12-28"
     ],
     "/stops/1024?red=tuvisa": [
-        "1ee904ea43c6",
-        "2026-12-27"
+        "ca8760847df2",
+        "2026-12-28"
     ],
     "/stops/1025?red=tuvisa": [
-        "18af30286c30",
-        "2026-12-27"
+        "26e723928923",
+        "2026-12-28"
     ],
     "/stops/1026?red=tuvisa": [
-        "3d9d9bb72347",
-        "2026-12-27"
+        "9a521296a150",
+        "2026-12-28"
     ],
     "/stops/1027?red=tuvisa": [
-        "e6ac5873aa0e",
-        "2026-12-27"
+        "1033a396e4fc",
+        "2026-12-28"
     ],
     "/stops/1028?red=tuvisa": [
-        "8225a44cd299",
-        "2026-12-27"
+        "8b1458af9736",
+        "2026-12-28"
     ],
     "/stops/1029?red=tuvisa": [
-        "aa0ec6b94cd9",
-        "2026-12-27"
+        "ccfce5f8bac3",
+        "2026-12-28"
     ],
     "/stops/102?red=dbus": [
         "8b6fdab2b9ed",
@@ -3568,40 +3568,40 @@
         "2026-12-24"
     ],
     "/stops/1030?red=tuvisa": [
-        "54013d9572e7",
-        "2026-12-27"
+        "5166dbb30a90",
+        "2026-12-28"
     ],
     "/stops/1031?red=tuvisa": [
-        "295870fdf325",
-        "2026-12-27"
+        "1a24e9aca155",
+        "2026-12-28"
     ],
     "/stops/1032?red=tuvisa": [
-        "49d7585f3107",
-        "2026-12-27"
+        "f587e6783415",
+        "2026-12-28"
     ],
     "/stops/1033?red=bilbobus": [
         "6eec36b783c0",
         "2026-12-27"
     ],
     "/stops/1033?red=tuvisa": [
-        "32d220b62c60",
-        "2026-12-27"
+        "5d3997820e41",
+        "2026-12-28"
     ],
     "/stops/1034?red=tuvisa": [
-        "5fe8a50f422b",
-        "2026-12-27"
+        "e1f48d277cd2",
+        "2026-12-28"
     ],
     "/stops/1035?red=tuvisa": [
-        "10fe50c3b6fd",
-        "2026-12-27"
+        "e70a75464ad2",
+        "2026-12-28"
     ],
     "/stops/1036?red=tuvisa": [
-        "db0eb7c41bd6",
-        "2026-12-27"
+        "8add557d16bd",
+        "2026-12-28"
     ],
     "/stops/1037?red=tuvisa": [
-        "a666754affef",
-        "2026-12-27"
+        "759fdb529a7b",
+        "2026-12-28"
     ],
     "/stops/1038?red=tuvisa": [
         "3840da3fcb60",
@@ -3640,16 +3640,16 @@
         "2026-12-22"
     ],
     "/stops/1040?red=tuvisa": [
-        "4ea3b43ad91f",
-        "2026-12-27"
+        "34183700ea79",
+        "2026-12-28"
     ],
     "/stops/1041?red=bilbobus": [
         "7eea5f58cb7e",
         "2026-11-15"
     ],
     "/stops/1041?red=tuvisa": [
-        "4256a726ddfa",
-        "2026-12-27"
+        "04ca8f436fc2",
+        "2026-12-28"
     ],
     "/stops/1042?red=tuvisa": [
         "45ce0caa742f",
@@ -4008,8 +4008,8 @@
         "2026-12-23"
     ],
     "/stops/1071?red=tuvisa": [
-        "d178519f5ee7",
-        "2026-12-27"
+        "7abf50280aa7",
+        "2026-12-28"
     ],
     "/stops/1072": [
         "c38a79242fba",
@@ -4020,8 +4020,8 @@
         "2026-12-23"
     ],
     "/stops/1073?red=tuvisa": [
-        "42e8a3e9833a",
-        "2026-12-27"
+        "508c9ca4cde0",
+        "2026-12-28"
     ],
     "/stops/1074": [
         "d48962266495",
@@ -4208,8 +4208,8 @@
         "2026-11-15"
     ],
     "/stops/1099?red=tuvisa": [
-        "567501d10e03",
-        "2026-12-27"
+        "3cb1dec09a3b",
+        "2026-12-28"
     ],
     "/stops/109?red=bilbobus": [
         "23b94226bb48",
@@ -4272,8 +4272,8 @@
         "2026-12-22"
     ],
     "/stops/1100?red=tuvisa": [
-        "a8a2091acc48",
-        "2026-12-27"
+        "4672f5340175",
+        "2026-12-28"
     ],
     "/stops/1101?red=lasarte": [
         "ee69fb0aca9c",
@@ -4316,8 +4316,8 @@
         "2026-12-22"
     ],
     "/stops/1104?red=tuvisa": [
-        "7a9e193128e6",
-        "2026-12-26"
+        "663f599f9b11",
+        "2026-12-28"
     ],
     "/stops/1105?red=lurraldebus": [
         "0a90595805f2",
@@ -4412,8 +4412,8 @@
         "2026-12-22"
     ],
     "/stops/1110?red=tuvisa": [
-        "aa130c655e88",
-        "2026-12-26"
+        "c0f024a7e851",
+        "2026-12-28"
     ],
     "/stops/1111": [
         "43ead1ea4b9b",
@@ -5088,16 +5088,16 @@
         "2026-12-23"
     ],
     "/stops/1152?red=tuvisa": [
-        "baf4b5e3cdd9",
-        "2026-12-27"
+        "2c092b41d2d2",
+        "2026-12-28"
     ],
     "/stops/1153": [
         "c3d2be8ae492",
         "2026-11-15"
     ],
     "/stops/1153?red=tuvisa": [
-        "d98b2980e473",
-        "2026-12-27"
+        "37cb7a45146b",
+        "2026-12-28"
     ],
     "/stops/1154": [
         "3af82f92feff",
@@ -5276,12 +5276,12 @@
         "2026-12-27"
     ],
     "/stops/1178?red=tuvisa": [
-        "72d2883edf0d",
-        "2026-12-27"
+        "829c9298785d",
+        "2026-12-28"
     ],
     "/stops/1179?red=tuvisa": [
-        "396cf5968279",
-        "2026-12-27"
+        "ce57a932642e",
+        "2026-12-28"
     ],
     "/stops/117?red=alavabus": [
         "4ceaa1b64aec",
@@ -5308,16 +5308,16 @@
         "2026-12-23"
     ],
     "/stops/1180?red=tuvisa": [
-        "0e08f582fe8e",
-        "2026-12-27"
+        "38d65dce4e86",
+        "2026-12-28"
     ],
     "/stops/1181": [
         "7570330d8e97",
         "2026-12-23"
     ],
     "/stops/1181?red=tuvisa": [
-        "0e480f27557c",
-        "2026-12-27"
+        "8e35c4f784ad",
+        "2026-12-28"
     ],
     "/stops/1182": [
         "8c024783fb6c",
@@ -6032,16 +6032,16 @@
         "2026-12-23"
     ],
     "/stops/1224?red=tuvisa": [
-        "bf1187fb11a6",
-        "2026-12-27"
+        "fda93e60df47",
+        "2026-12-28"
     ],
     "/stops/1225": [
         "2c248d9d3398",
         "2026-11-15"
     ],
     "/stops/1225?red=tuvisa": [
-        "ada37fceeeb9",
-        "2026-12-27"
+        "2fa61c48abb6",
+        "2026-12-28"
     ],
     "/stops/1226": [
         "3c0d17613dd2",
@@ -6056,16 +6056,16 @@
         "2026-12-23"
     ],
     "/stops/1227?red=tuvisa": [
-        "be371a0df94c",
-        "2026-12-27"
+        "4ad0d626b941",
+        "2026-12-28"
     ],
     "/stops/1228?red=tuvisa": [
-        "0ed334f823dd",
-        "2026-12-27"
+        "da9f9a0f4805",
+        "2026-12-28"
     ],
     "/stops/1229?red=tuvisa": [
-        "ab51103b9dbb",
-        "2026-12-27"
+        "e12fe88d64e5",
+        "2026-12-28"
     ],
     "/stops/122?red=alavabus": [
         "0388e29c60e3",
@@ -6092,20 +6092,20 @@
         "2026-12-23"
     ],
     "/stops/1230?red=tuvisa": [
-        "4d24a2f0603e",
-        "2026-12-27"
+        "4f808cca26dd",
+        "2026-12-28"
     ],
     "/stops/1231?red=tuvisa": [
-        "049bf7b7403a",
-        "2026-12-27"
+        "a623b76e4b09",
+        "2026-12-28"
     ],
     "/stops/1232?red=tuvisa": [
-        "6937581c82f6",
-        "2026-12-27"
+        "3ad051b68681",
+        "2026-12-28"
     ],
     "/stops/1233?red=tuvisa": [
-        "871ed98e475d",
-        "2026-12-27"
+        "f569c1b6d9e8",
+        "2026-12-28"
     ],
     "/stops/1234?red=tuvisa": [
         "863aed63aaea",
@@ -6336,8 +6336,8 @@
         "2026-12-22"
     ],
     "/stops/125?red=villavesas": [
-        "1ce186799b7b",
-        "2026-12-26"
+        "2d09920e7f9b",
+        "2026-12-28"
     ],
     "/stops/126": [
         "65f93400e09d",
@@ -6380,8 +6380,8 @@
         "2026-12-26"
     ],
     "/stops/1260?red=tuvisa": [
-        "d86ac0f9277d",
-        "2026-12-27"
+        "0e1b12cb5f9a",
+        "2026-12-28"
     ],
     "/stops/12610?red=lasarte": [
         "7dcfecc24d06",
@@ -6504,8 +6504,8 @@
         "2026-12-22"
     ],
     "/stops/126?red=villavesas": [
-        "a1a281a62cc6",
-        "2026-12-26"
+        "1a095a2f1a88",
+        "2026-12-28"
     ],
     "/stops/127": [
         "b57eafa064d4",
@@ -6656,8 +6656,8 @@
         "2026-11-15"
     ],
     "/stops/1275?red=tuvisa": [
-        "7f818c985de1",
-        "2026-12-27"
+        "f2891c33cf5a",
+        "2026-12-28"
     ],
     "/stops/1276": [
         "cecae3a439e0",
@@ -6700,8 +6700,8 @@
         "2026-12-22"
     ],
     "/stops/127?red=villavesas": [
-        "adef52ddb72d",
-        "2026-12-26"
+        "7682a14870ff",
+        "2026-12-28"
     ],
     "/stops/128": [
         "94ce895f8652",
@@ -6804,8 +6804,8 @@
         "2026-11-15"
     ],
     "/stops/1295?red=tuvisa": [
-        "b476b46377e2",
-        "2026-12-27"
+        "9da61bbfa82b",
+        "2026-12-28"
     ],
     "/stops/1296?red=tuvisa": [
         "80fe2874645c",
@@ -6816,8 +6816,8 @@
         "2026-11-15"
     ],
     "/stops/1297?red=tuvisa": [
-        "b5a1409cc0db",
-        "2026-12-27"
+        "bb2309953ee1",
+        "2026-12-28"
     ],
     "/stops/1298": [
         "ae146541a77a",
@@ -6952,8 +6952,8 @@
         "2026-12-22"
     ],
     "/stops/1306?red=tuvisa": [
-        "fa243c7539e3",
-        "2026-12-27"
+        "612031fec3ba",
+        "2026-12-28"
     ],
     "/stops/1307": [
         "d67fa8b383b6",
@@ -6968,8 +6968,8 @@
         "2026-12-22"
     ],
     "/stops/1309?red=tuvisa": [
-        "343a2749465e",
-        "2026-12-27"
+        "cc7702547dfd",
+        "2026-12-28"
     ],
     "/stops/130?red=bilbobus": [
         "4761e3c001b8",
@@ -7112,8 +7112,8 @@
         "2026-11-15"
     ],
     "/stops/1314?red=tuvisa": [
-        "2e0ce4bcaeaf",
-        "2026-12-26"
+        "4af3283145f0",
+        "2026-12-28"
     ],
     "/stops/1315": [
         "da4a5d48bcd6",
@@ -7272,16 +7272,16 @@
         "2026-12-26"
     ],
     "/stops/1327?red=tuvisa": [
-        "ffc63482a2ac",
-        "2026-12-27"
+        "65466c0e25a4",
+        "2026-12-28"
     ],
     "/stops/1328": [
         "eb8bd825c2c7",
         "2026-11-15"
     ],
     "/stops/1328?red=tuvisa": [
-        "a31fa602c98e",
-        "2026-12-27"
+        "54c5377f0732",
+        "2026-12-28"
     ],
     "/stops/1329": [
         "a67b1fb2f062",
@@ -7324,8 +7324,8 @@
         "2026-12-21"
     ],
     "/stops/1330?red=tuvisa": [
-        "b6b54360f022",
-        "2026-12-27"
+        "d5228649bbd3",
+        "2026-12-28"
     ],
     "/stops/1331": [
         "459cb828f0df",
@@ -7346,6 +7346,10 @@
     "/stops/1334": [
         "3502d1c28ba4",
         "2026-11-15"
+    ],
+    "/stops/1334?red=tuvisa": [
+        "d365b65d6fcd",
+        "2026-12-28"
     ],
     "/stops/1335": [
         "a02ab4a29be3",
@@ -7384,8 +7388,8 @@
         "2026-11-15"
     ],
     "/stops/1339?red=tuvisa": [
-        "35ace8b125c7",
-        "2026-12-27"
+        "1ea91148f7eb",
+        "2026-12-28"
     ],
     "/stops/133?red=alavabus": [
         "a84654b56809",
@@ -7436,8 +7440,8 @@
         "2026-12-21"
     ],
     "/stops/1340?red=tuvisa": [
-        "9031005bc972",
-        "2026-12-27"
+        "b5dfec6c59b0",
+        "2026-12-28"
     ],
     "/stops/1341": [
         "95eff7d684f3",
@@ -7728,16 +7732,16 @@
         "2026-11-15"
     ],
     "/stops/1368?red=tuvisa": [
-        "0ea43ae423b4",
-        "2026-12-27"
+        "6119e9ceac68",
+        "2026-12-28"
     ],
     "/stops/1369": [
         "f7f8b6ace60a",
         "2026-11-15"
     ],
     "/stops/1369?red=tuvisa": [
-        "0ed006e3e522",
-        "2026-12-27"
+        "44514586e818",
+        "2026-12-28"
     ],
     "/stops/136?red=bilbobus": [
         "c19081257c85",
@@ -7904,8 +7908,8 @@
         "2026-11-15"
     ],
     "/stops/1385?red=tuvisa": [
-        "7cbf34f9b17d",
-        "2026-12-27"
+        "0ebe0be10d97",
+        "2026-12-28"
     ],
     "/stops/1386": [
         "40bf95c75d0f",
@@ -7984,8 +7988,8 @@
         "2026-11-15"
     ],
     "/stops/1392?red=tuvisa": [
-        "99d179848552",
-        "2026-12-26"
+        "7e66ff9ad677",
+        "2026-12-28"
     ],
     "/stops/1393": [
         "6fa0e9ee10c2",
@@ -8012,8 +8016,8 @@
         "2026-12-27"
     ],
     "/stops/1396?red=tuvisa": [
-        "ab62a0ba2881",
-        "2026-12-26"
+        "15dac28fb1ca",
+        "2026-12-28"
     ],
     "/stops/1397": [
         "0ebb0550754a",
@@ -8856,8 +8860,8 @@
         "2026-11-15"
     ],
     "/stops/151?red=villavesas": [
-        "62acd678d783",
-        "2026-12-27"
+        "de1276e37baf",
+        "2026-12-28"
     ],
     "/stops/1520": [
         "d4864d9a45c9",
@@ -9156,8 +9160,8 @@
         "2026-12-15"
     ],
     "/stops/154?red=villavesas": [
-        "63cb3574c5ac",
-        "2026-12-27"
+        "bfe81c9a5a10",
+        "2026-12-28"
     ],
     "/stops/1550": [
         "e4d33598239c",
@@ -12524,8 +12528,8 @@
         "2026-12-22"
     ],
     "/stops/214?red=villavesas": [
-        "3fd664096786",
-        "2026-12-27"
+        "a2fb32fadcb0",
+        "2026-12-28"
     ],
     "/stops/215": [
         "6339d7152d71",
@@ -14428,8 +14432,8 @@
         "2026-12-22"
     ],
     "/stops/254?red=villavesas": [
-        "a0e574684d64",
-        "2026-12-26"
+        "8483c1b91e10",
+        "2026-12-28"
     ],
     "/stops/255": [
         "ad3c616a7705",
@@ -14764,8 +14768,8 @@
         "2026-12-22"
     ],
     "/stops/263?red=villavesas": [
-        "cc6d2213fe6c",
-        "2026-12-26"
+        "8549b4e8d639",
+        "2026-12-28"
     ],
     "/stops/264": [
         "f793c7d0cbaa",
@@ -14796,8 +14800,8 @@
         "2026-12-22"
     ],
     "/stops/264?red=villavesas": [
-        "044f2f795484",
-        "2026-12-26"
+        "d77e689619b2",
+        "2026-12-28"
     ],
     "/stops/265": [
         "ed63e1cfb66b",
@@ -17608,8 +17612,8 @@
         "2026-12-22"
     ],
     "/stops/326?red=villavesas": [
-        "d5a1c0d9ef05",
-        "2026-12-27"
+        "80b28ea6e7ca",
+        "2026-12-28"
     ],
     "/stops/327": [
         "00150c0905fb",
@@ -21408,8 +21412,8 @@
         "2026-12-27"
     ],
     "/stops/408?red=villavesas": [
-        "5ec7504e9924",
-        "2026-12-27"
+        "bc7f0656c4af",
+        "2026-12-28"
     ],
     "/stops/409": [
         "1ef89de584ec",
@@ -22832,8 +22836,8 @@
         "2026-12-22"
     ],
     "/stops/437?red=villavesas": [
-        "55733ab3ca26",
-        "2026-12-27"
+        "bb08f68ddc4e",
+        "2026-12-28"
     ],
     "/stops/438": [
         "dc3dc3b6fb6d",
@@ -24312,8 +24316,8 @@
         "2026-12-22"
     ],
     "/stops/480?red=villavesas": [
-        "b13ed8d4e63d",
-        "2026-12-26"
+        "302689b5f4dd",
+        "2026-12-28"
     ],
     "/stops/4810?red=lurraldebus": [
         "4b841790a075",
@@ -24360,8 +24364,8 @@
         "2026-12-27"
     ],
     "/stops/483?red=villavesas": [
-        "af005aed8299",
-        "2026-12-27"
+        "92b0f2992e9e",
+        "2026-12-28"
     ],
     "/stops/484?red=alavabus": [
         "34324908b1d9",
@@ -24400,8 +24404,8 @@
         "2026-12-27"
     ],
     "/stops/486?red=villavesas": [
-        "133dcb617e0b",
-        "2026-12-27"
+        "de4889a9dc58",
+        "2026-12-28"
     ],
     "/stops/4871?red=navarra": [
         "445e428a3932",
@@ -24424,8 +24428,8 @@
         "2026-12-22"
     ],
     "/stops/487?red=villavesas": [
-        "76cab98322c4",
-        "2026-12-27"
+        "beffea52db33",
+        "2026-12-28"
     ],
     "/stops/4881?red=navarra": [
         "514ef526fb18",
@@ -24940,8 +24944,8 @@
         "2026-12-22"
     ],
     "/stops/507?red=villavesas": [
-        "2ef73b016635",
-        "2026-12-26"
+        "b47d7e247831",
+        "2026-12-28"
     ],
     "/stops/508": [
         "71a8a93e7a45",
@@ -24980,8 +24984,8 @@
         "2026-12-22"
     ],
     "/stops/508?red=villavesas": [
-        "e4af0114163a",
-        "2026-12-26"
+        "a38224809822",
+        "2026-12-28"
     ],
     "/stops/5090?red=navarra": [
         "8da99af8c915",
@@ -24996,8 +25000,8 @@
         "2026-12-22"
     ],
     "/stops/509?red=villavesas": [
-        "6492dd8a0972",
-        "2026-12-26"
+        "796fda6b1db0",
+        "2026-12-28"
     ],
     "/stops/50?red=alavabus": [
         "84af4222e726",
@@ -25188,8 +25192,8 @@
         "2026-12-22"
     ],
     "/stops/512?red=villavesas": [
-        "e426e6a093b4",
-        "2026-12-26"
+        "07865cca18bc",
+        "2026-12-28"
     ],
     "/stops/5130?red=lurraldebus": [
         "6ac80654ca46",
@@ -26600,8 +26604,8 @@
         "2026-12-22"
     ],
     "/stops/558?red=villavesas": [
-        "e0a32c92364c",
-        "2026-12-26"
+        "f4693f0e717c",
+        "2026-12-28"
     ],
     "/stops/559?red=alavabus": [
         "8f209fc024e6",
@@ -26756,8 +26760,8 @@
         "2026-11-20"
     ],
     "/stops/562?red=villavesas": [
-        "30cd35dc202e",
-        "2026-12-26"
+        "cf9eb00c3032",
+        "2026-12-28"
     ],
     "/stops/563?red=alavabus": [
         "03c9310e631e",
@@ -27624,8 +27628,8 @@
         "2026-12-22"
     ],
     "/stops/58?red=villavesas": [
-        "3ae4230c475a",
-        "2026-12-27"
+        "230adc69d5f7",
+        "2026-12-28"
     ],
     "/stops/59": [
         "1390eb3a18b7",
@@ -27812,8 +27816,8 @@
         "2026-12-22"
     ],
     "/stops/59?red=villavesas": [
-        "979caaba7e01",
-        "2026-12-27"
+        "b6ee0df31ed7",
+        "2026-12-28"
     ],
     "/stops/5?red=alavabus": [
         "fd1880721033",
@@ -28304,8 +28308,8 @@
         "2026-12-22"
     ],
     "/stops/60?red=villavesas": [
-        "5b2996c033cc",
-        "2026-12-27"
+        "0d97c4c66550",
+        "2026-12-28"
     ],
     "/stops/61": [
         "8766cb810c46",
@@ -28444,8 +28448,8 @@
         "2026-12-22"
     ],
     "/stops/611?red=villavesas": [
-        "75a5cf63d136",
-        "2026-12-27"
+        "57882e4063c3",
+        "2026-12-28"
     ],
     "/stops/6120?red=kbus": [
         "07225b3b46fb",
@@ -28612,8 +28616,8 @@
         "2026-12-22"
     ],
     "/stops/61?red=villavesas": [
-        "35b08249c501",
-        "2026-12-27"
+        "1093ffef15c9",
+        "2026-12-28"
     ],
     "/stops/62": [
         "60f3276c8d09",
@@ -28780,8 +28784,8 @@
         "2026-12-22"
     ],
     "/stops/62?red=villavesas": [
-        "b1f63507dd09",
-        "2026-12-27"
+        "dd96add48d57",
+        "2026-12-28"
     ],
     "/stops/63": [
         "76d5aeab1d06",
@@ -28860,8 +28864,8 @@
         "2026-12-22"
     ],
     "/stops/63?red=villavesas": [
-        "890e4bc4a435",
-        "2026-12-27"
+        "427a840ffac2",
+        "2026-12-28"
     ],
     "/stops/64": [
         "503abf97572e",
@@ -29040,8 +29044,8 @@
         "2026-12-22"
     ],
     "/stops/64?red=villavesas": [
-        "9ebeb3d8b729",
-        "2026-12-27"
+        "5f47110eaa58",
+        "2026-12-28"
     ],
     "/stops/65": [
         "bef582c63c27",
@@ -29204,8 +29208,8 @@
         "2026-12-22"
     ],
     "/stops/65?red=villavesas": [
-        "ba36351de26b",
-        "2026-12-27"
+        "375086d656ca",
+        "2026-12-28"
     ],
     "/stops/66": [
         "5f14743fa606",
@@ -29400,8 +29404,8 @@
         "2026-12-22"
     ],
     "/stops/66?red=villavesas": [
-        "5e11f3d99467",
-        "2026-12-27"
+        "682e7b19b89d",
+        "2026-12-28"
     ],
     "/stops/6700?red=lurraldebus": [
         "e39cf451228c",
@@ -29744,8 +29748,8 @@
         "2026-11-15"
     ],
     "/stops/689?red=villavesas": [
-        "4ce12b1c1343",
-        "2026-12-26"
+        "2b3b7c044fc7",
+        "2026-12-28"
     ],
     "/stops/68?red=alavabus": [
         "180f0fdc275e",
@@ -30324,8 +30328,8 @@
         "2026-11-15"
     ],
     "/stops/71?red=villavesas": [
-        "d48eaad63025",
-        "2026-12-27"
+        "7cdd386b5f31",
+        "2026-12-28"
     ],
     "/stops/720": [
         "358e3ed84080",
@@ -30484,8 +30488,8 @@
         "2026-12-22"
     ],
     "/stops/72?red=villavesas": [
-        "eb1dc1a2346e",
-        "2026-12-27"
+        "76e410e579ec",
+        "2026-12-28"
     ],
     "/stops/7300?red=lurraldebus": [
         "87d5c2f15d5c",
@@ -30620,8 +30624,8 @@
         "2026-12-22"
     ],
     "/stops/73?red=villavesas": [
-        "f1ecd2d38575",
-        "2026-12-27"
+        "5fd1dfee5204",
+        "2026-12-28"
     ],
     "/stops/7400?red=lurraldebus": [
         "a584ce3e26ec",
@@ -35584,168 +35588,168 @@
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1559_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "3e4d8fde918f",
-        "2026-12-27"
+        "0559f367538f",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1560_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "6473f05d4859",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1560_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "3cc60d4e632d",
-        "2026-12-27"
+        "32cedf86f025",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1561_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "87bd00893379",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1561_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "873ee58022d9",
-        "2026-12-27"
+        "67f6c7d42c5e",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1562_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "2a8ce021866c",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1562_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "b58d47d17bae",
-        "2026-12-27"
+        "9a3f6a907f09",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1563_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "47f014d052e6",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1563_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "c45857493a10",
-        "2026-12-27"
+        "e1aac2c82dcc",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1564_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "4f8e403a80ca",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1564_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "e62ba202b1ac",
-        "2026-12-27"
+        "304e16ee06dc",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1565_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "faae6f1927e8",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1565_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "b4acfcebb3fd",
-        "2026-12-27"
+        "18c3a4e5c816",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1566_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "66ff0424151c",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1566_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "e8b6ace18466",
-        "2026-12-27"
+        "4d4f20c854ae",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1567_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "633bec817c15",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1567_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "4402ec86fac8",
-        "2026-12-27"
+        "7402c237a1d2",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1568_Plataforma_Q1%3A?red=tranvia-vitoria": [
-        "daeabfbb3cf7",
-        "2026-12-27"
+        "c7119987fc56",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1569_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "0bd2d19d54e9",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1569_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "c53ad71d7083",
-        "2026-12-27"
+        "15abcde135c3",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1570_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "8385a2fe5e54",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1570_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "60cb16a4c5a1",
-        "2026-12-27"
+        "430c436399ff",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1571_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "c58796c7c7e5",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1571_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "8c4329715151",
-        "2026-12-27"
+        "7af89f4da56f",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1572_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "a3fa2e48ea99",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1572_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "777e6ed47a16",
-        "2026-12-27"
+        "d0b437e269b4",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1573_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "0983c4830c3d",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1573_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "e1694790f271",
-        "2026-12-27"
+        "15bae96db352",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1574_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "0b22caf9d320",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1574_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "8960afea1694",
-        "2026-12-27"
+        "c4667fd2b260",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1575_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "6a1b530f11d9",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1575_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "3695c6c3cfaf",
-        "2026-12-27"
+        "254460bd2a4b",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1576_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "c9bf3e815724",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1576_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "0dc57cba2a22",
-        "2026-12-27"
+        "30efeac12b4d",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1577_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "dfaba72ac47c",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1577_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "d46cabe005c2",
-        "2026-12-27"
+        "b36f3d4a4306",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1578_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "4c91eb7021be",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A1578_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "52c7cb01abcf",
-        "2026-12-27"
+        "f78f63862519",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2576_Plataforma_Q1%3A?red=euskotren": [
         "cdeeb0858be4",
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2577_Plataforma_Q1%3A?red=euskotren": [
-        "cc8a87d58e99",
-        "2026-12-24"
+        "ca7992a218c8",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2577_Plataforma_Q2%3A?red=euskotren": [
-        "04c0d10eb544",
-        "2026-12-24"
+        "f40835237cec",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2579_Plataforma_Q1%3A?red=euskotren": [
         "3fbee6bbd0a9",
@@ -35848,12 +35852,12 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2597_Plataforma_Q1%3A?red=euskotren": [
-        "bca294c165cc",
-        "2026-12-24"
+        "3d7dae4e1fec",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2597_Plataforma_Q2%3A?red=euskotren": [
-        "7f3d302ae81f",
-        "2026-12-24"
+        "84d4ba46dda9",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2598_Plataforma_Q1%3A?red=euskotren": [
         "08a6b78baafe",
@@ -35932,12 +35936,12 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2609_Plataforma_Q1%3A?red=euskotren": [
-        "4fb45f288c4a",
-        "2026-12-24"
+        "83fac5178518",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2609_Plataforma_Q2%3A?red=euskotren": [
-        "4c1f5076cdec",
-        "2026-12-24"
+        "4665bbb1fa8e",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2610_Plataforma_Q1%3A?red=euskotren": [
         "a81babd2e6c2",
@@ -35984,12 +35988,12 @@
         "2026-12-19"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2617_Plataforma_Q1%3A?red=euskotren": [
-        "17e5e335a1b0",
-        "2026-12-24"
+        "2f598a4189a6",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2617_Plataforma_Q2%3A?red=euskotren": [
-        "afc960d47e08",
-        "2026-12-24"
+        "6b8b225121be",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2618_Plataforma_Q1%3A?red=euskotren": [
         "0a450771a0dc",
@@ -36108,12 +36112,12 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2639_Plataforma_Q1%3A?red=euskotren": [
-        "d87d91850817",
-        "2026-12-24"
+        "cb61286fab73",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2639_Plataforma_Q2%3A?red=euskotren": [
-        "e46d2d387ba9",
-        "2026-12-24"
+        "89ff64fd61f7",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2640_Plataforma_Q1%3A?red=euskotren": [
         "189e22dc7028",
@@ -36124,12 +36128,12 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2641_Plataforma_Q1%3A?red=euskotren": [
-        "4822538986d1",
-        "2026-12-24"
+        "77aa2d5a0588",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2641_Plataforma_Q2%3A?red=euskotren": [
-        "be0186c91d4b",
-        "2026-12-24"
+        "bb934a818bf0",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2642_Plataforma_Q1%3A?red=euskotren": [
         "3aa623b90a0e",
@@ -36248,12 +36252,12 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2663_Plataforma_Q1%3A?red=euskotren": [
-        "d0b2f418cb7f",
-        "2026-12-24"
+        "b0519db70178",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2663_Plataforma_Q2%3A?red=euskotren": [
-        "6e2c973bf88a",
-        "2026-12-24"
+        "c2e6722057d7",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2664_Plataforma_Q1%3A?red=euskotren": [
         "c0bdc01a32b5",
@@ -36288,24 +36292,24 @@
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2669_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "277602af8e2d",
-        "2026-12-27"
+        "dff8c617a7df",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2670_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "f0bdf6100b62",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2670_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "248b50253f28",
-        "2026-12-27"
+        "6f89b443cd7e",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2671_Plataforma_Q1%3A?red=tranvia-vitoria": [
         "1f128696eaf6",
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2671_Plataforma_Q2%3A?red=tranvia-vitoria": [
-        "2eec1a1c9223",
-        "2026-12-27"
+        "c0166d3ce334",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AQuay%3A2673_Plataforma_Q1%3A?red=tranvia-bilbao": [
         "f55ada71950e",
@@ -36444,92 +36448,92 @@
         "2026-12-27"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1559%3A?red=tranvia-vitoria": [
-        "b9e0440a55bc",
-        "2026-12-27"
+        "42ba89aed1d7",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1560%3A?red=tranvia-vitoria": [
-        "11885ec0c743",
-        "2026-12-27"
+        "c137c33143f3",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1561%3A?red=tranvia-vitoria": [
-        "08045e3bb32f",
-        "2026-12-27"
+        "9b1ca475bd0d",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1562%3A?red=tranvia-vitoria": [
-        "c583b8d23b89",
-        "2026-12-27"
+        "283aa3e42f53",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1563%3A?red=tranvia-vitoria": [
-        "62ff45c4fdd5",
-        "2026-12-27"
+        "ec4d48851a0a",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1564%3A?red=tranvia-vitoria": [
-        "464a23a4e302",
-        "2026-12-27"
+        "54ced6a4acc9",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1565%3A?red=tranvia-vitoria": [
-        "92e3ffe340ee",
-        "2026-12-27"
+        "8e9cff655560",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1566%3A?red=tranvia-vitoria": [
-        "3184764ff793",
-        "2026-12-27"
+        "f33051a9e6aa",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1567%3A?red=tranvia-vitoria": [
-        "ed663c01b184",
-        "2026-12-27"
+        "05c92cdbc55a",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1568%3A?red=tranvia-vitoria": [
-        "daeabfbb3cf7",
-        "2026-12-27"
+        "c7119987fc56",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1569%3A?red=tranvia-vitoria": [
-        "6e4fa82077b3",
-        "2026-12-27"
+        "2f323da24bad",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1570%3A?red=tranvia-vitoria": [
-        "25063ec3fd8d",
-        "2026-12-27"
+        "bc1eb85c915a",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1571%3A?red=tranvia-vitoria": [
-        "9843c100f17e",
-        "2026-12-27"
+        "1c90b488687e",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1572%3A?red=tranvia-vitoria": [
-        "ab58b9a841c6",
-        "2026-12-27"
+        "e5b6fceec4de",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1573%3A?red=tranvia-vitoria": [
-        "81ed7d43ab59",
-        "2026-12-27"
+        "9636d0164b18",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1574%3A?red=tranvia-vitoria": [
-        "2df74c0221cb",
-        "2026-12-27"
+        "d470f5589e0a",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1575%3A?red=tranvia-vitoria": [
-        "abe7e427d0a2",
-        "2026-12-27"
+        "3aed8b145afa",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1576%3A?red=tranvia-vitoria": [
-        "dc3f8521f10e",
-        "2026-12-27"
+        "f766925593e9",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1577%3A?red=tranvia-vitoria": [
-        "800facda90ec",
-        "2026-12-27"
+        "9a8bb789a2eb",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A1578%3A?red=tranvia-vitoria": [
-        "ae27a7737657",
-        "2026-12-27"
+        "88fb7990d2f2",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2576%3A?red=euskotren": [
         "cdeeb0858be4",
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2577%3A?red=euskotren": [
-        "b21dffc4f5fd",
-        "2026-12-24"
+        "f0dca05a1400",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2579%3A?red=euskotren": [
         "3fbee6bbd0a9",
@@ -36596,8 +36600,8 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2597%3A?red=euskotren": [
-        "33525dbab454",
-        "2026-12-24"
+        "3674877d2922",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2598%3A?red=euskotren": [
         "20e978e04245",
@@ -36640,8 +36644,8 @@
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2609%3A?red=euskotren": [
-        "7eb8969d9e71",
-        "2026-12-24"
+        "eed392503663",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2610%3A?red=euskotren": [
         "6aa4504bf6aa",
@@ -36672,8 +36676,8 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2617%3A?red=euskotren": [
-        "f09f44b6bf0e",
-        "2026-12-24"
+        "91f581835565",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2618%3A?red=euskotren": [
         "d961682bc922",
@@ -36744,16 +36748,16 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2639%3A?red=euskotren": [
-        "af91bfe18c92",
-        "2026-12-24"
+        "8166ab403212",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2640%3A?red=euskotren": [
         "7e3333d633c4",
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2641%3A?red=euskotren": [
-        "4bfc66e2ef0e",
-        "2026-12-24"
+        "4366dd1824f8",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2642%3A?red=euskotren": [
         "3aa623b90a0e",
@@ -36828,8 +36832,8 @@
         "2026-12-24"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2663%3A?red=euskotren": [
-        "12b4e756c7d0",
-        "2026-12-24"
+        "97fc79b4a183",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2664%3A?red=euskotren": [
         "c0079086db1e",
@@ -36848,16 +36852,16 @@
         "2026-12-26"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2669%3A?red=tranvia-vitoria": [
-        "46e2ae1940b4",
-        "2026-12-27"
+        "e24764d02b6d",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2670%3A?red=tranvia-vitoria": [
-        "f5a140e64b33",
-        "2026-12-27"
+        "699a0af5fbf2",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2671%3A?red=tranvia-vitoria": [
-        "f41bc382775d",
-        "2026-12-27"
+        "5f715c154a43",
+        "2026-12-28"
     ],
     "/stops/ES%3AEuskotren%3AStopPlace%3A2673%3A?red=tranvia-bilbao": [
         "97e0d357a5bb",
@@ -41136,36 +41140,36 @@
         "2026-12-09"
     ],
     "/stops/StopArea%3AOCE87673004?red=sncf": [
-        "5249c3389c26",
-        "2026-12-24"
+        "0b14fd834c4d",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87673400?red=sncf": [
-        "9c9cd9a2f696",
-        "2026-12-24"
+        "85937a823ff6",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87673459?red=sncf": [
-        "82f99dca48ac",
-        "2026-12-24"
+        "71a18d8fc965",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87673657?red=sncf": [
-        "7ae2fd97ecc9",
-        "2026-12-24"
+        "365a294c603b",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87673707?red=sncf": [
-        "bcd78d290b19",
-        "2026-12-24"
+        "cb523dba042a",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87673723?red=sncf": [
-        "97f92e28b333",
-        "2026-12-24"
+        "28b05a3924be",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87677005?red=sncf": [
-        "eacccbd789e2",
-        "2026-12-24"
+        "6d90380a2612",
+        "2026-12-28"
     ],
     "/stops/StopArea%3AOCE87677120?red=sncf": [
-        "6e313b46b15f",
-        "2026-12-24"
+        "9258ad778df9",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCECar%20TER-87673004?red=sncf": [
         "94b17951a215",
@@ -41204,84 +41208,84 @@
         "2026-12-17"
     ],
     "/stops/StopPoint%3AOCEINTERCITES-87673004?red=sncf": [
-        "3dacaa17704a",
-        "2026-12-14"
+        "328363785481",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEINTERCITES-87673400?red=sncf": [
-        "6b34320e39fa",
-        "2026-12-14"
+        "98f1442e19fe",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEINTERCITES-87677005?red=sncf": [
-        "cfa4b1b13498",
-        "2026-12-14"
+        "838bd75ac5be",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEINTERCITES-87677120?red=sncf": [
-        "90e2a96552e6",
-        "2026-12-14"
+        "78212056276e",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEOUIGO-87673004?red=sncf": [
-        "475eb8dd1bf1",
-        "2026-12-17"
+        "a50bc3eabc50",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEOUIGO-87673400?red=sncf": [
-        "ccd533770b87",
-        "2026-12-17"
+        "b84ce181bf86",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEOUIGO-87677005?red=sncf": [
-        "d5dda5b76fa0",
-        "2026-12-17"
+        "0539ed86e593",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCEOUIGO-87677120?red=sncf": [
-        "2f849787bda0",
-        "2026-12-17"
+        "23f827e551b2",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETGV%20INOUI-87673004?red=sncf": [
-        "4b022b8c6bc9",
-        "2026-12-24"
+        "4c77bea40a5b",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETGV%20INOUI-87673400?red=sncf": [
-        "60a6c54b0d10",
-        "2026-12-24"
+        "ef299cfe5768",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETGV%20INOUI-87677005?red=sncf": [
-        "103d7b0dfc50",
-        "2026-12-24"
+        "a5b172bb8ed7",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETGV%20INOUI-87677120?red=sncf": [
-        "f6ebf03ab2a2",
-        "2026-12-24"
+        "579fb8cf3ded",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87673004?red=sncf": [
-        "da7cd17b2033",
-        "2026-12-24"
+        "783f36ff340c",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87673400?red=sncf": [
-        "4e642fc58450",
-        "2026-12-24"
+        "25380ebadb04",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87673459?red=sncf": [
-        "913d74f93b6c",
-        "2026-12-24"
+        "864c1550e7b9",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87673657?red=sncf": [
-        "4f35ae4ef127",
-        "2026-12-24"
+        "b2ef48b5c950",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87673707?red=sncf": [
-        "ea7c5dbee942",
-        "2026-12-24"
+        "9957f037bd8b",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87673723?red=sncf": [
-        "12c9d13398f2",
-        "2026-12-24"
+        "79acaaa20b47",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87677005?red=sncf": [
-        "04757bf019dc",
-        "2026-12-24"
+        "9619a5d22a30",
+        "2026-12-28"
     ],
     "/stops/StopPoint%3AOCETrain%20TER-87677120?red=sncf": [
-        "4820fe6440f5",
-        "2026-12-24"
+        "ebef2c0ddc84",
+        "2026-12-28"
     ],
     "/stops/TAMA01?red=txiktxak": [
         "93a1a984d5fc",
