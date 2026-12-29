@@ -258,8 +258,10 @@ for (const [url, panel, name] of [
     ['/lines/MB?red=metro', 'timetable-section', 'linea metro'],
     ['/lines/3516', 'timetable-section', 'linea bus'],
 ]) {
-    await go(url, 4500);
-    check(`enlace directo ${name}`, (await ev(`!document.getElementById('${panel}').hidden`)) === true && (await ev("getComputedStyle(document.querySelector('header')).position")) === 'sticky');
+    await go(url);
+    // La ficha se abre al llegar las salidas, y las de Renfe a veces tardan más de lo que dura una espera fija.
+    const opened = await until(`!document.getElementById('${panel}').hidden`);
+    check(`enlace directo ${name}`, opened && (await ev("getComputedStyle(document.querySelector('header')).position")) === 'sticky');
 }
 
 where = 'pantalla';
