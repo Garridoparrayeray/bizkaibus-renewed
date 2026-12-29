@@ -223,8 +223,8 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/<fich
      `tests/scenarios.py` y `tests/pareto.py` con ese driver.
    - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/seo-check.py`, `tests/offline-schedule.mjs`,
      `tests/schedule-periods.mjs`, `tests/linkify.mjs`, `tests/fares.mjs`, `tests/aviso-script.py`.
-   - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/vercel-deploy.py` y
-     `tests/rebuild-commit.py`.
+   - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/planner-packs.py`,
+     `tests/vercel-deploy.py` y `tests/rebuild-commit.py`.
    - Las de navegador (`CHROME_PATH=google-chrome`): `ui-battery.mjs`, `ui-offline.mjs`, `ui-alerts.mjs`,
      `ui-nearby.mjs`, `ui-bide.mjs`, `ui-edge.mjs` y `ui-route.mjs`.
 8. Si algo falla, el paso «Server log (on failure)» imprime el registro del servidor PHP.
@@ -904,8 +904,8 @@ Sale de los filtros `paths` de `tests.yml` y `rebuild-schedule.yml`:
 | `docs/**`, los `*.md` de la raíz, `bocetos/`, `screenshots/` | no | no | nunca: no se despliegan |
 
 Las pruebas de varios scripts de `.github/scripts/` viven en `bideplus/tests/` (`aviso-script.py`, `live-health.py`,
-`vercel-deploy.py`, `podar-acumulado.py`, `rebuild-commit.py`). Un PR que solo toca `.github/scripts/` no las lanza:
-pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
+`vercel-deploy.py`, `podar-acumulado.py`, `planner-packs.py`, `rebuild-commit.py`). Un PR que solo toca
+`.github/scripts/` no las lanza: pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
 
 ## 5. Volver atrás
 
