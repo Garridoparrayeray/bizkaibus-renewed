@@ -167,6 +167,9 @@ jobs:
       - name: API contract (campos y tipos que usa la app)
         run: python tests/api-contract.py
 
+      - name: SEO en el HTML del servidor (canónicas, redirecciones, textos y sitemaps)
+        run: python tests/seo-check.py
+
       - name: Horarios sin conexión (las salidas guardadas son las de la API)
         run: node tests/offline-schedule.mjs
 

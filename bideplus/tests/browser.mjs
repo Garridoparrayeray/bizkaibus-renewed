@@ -11,6 +11,8 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 // Cada cuánto se vuelve a mirar algo que se espera en la página.
 const POLL_MS = 250;
+// Si el navegador no contesta a una orden en este tiempo, la prueba lo dice y se para, en vez de esperar sin fin.
+const ANSWER_MS = 90000;
 // Al borrar el perfil, el navegador recién cerrado puede seguir escribiendo en él un momento.
 const PROFILE_RM_RETRIES = 10;
 const PROFILE_RM_DELAY_MS = 200;
@@ -77,9 +79,21 @@ export async function openPage(port, profilePrefix, { onEvent = null, where = ()
         if (onEvent) onEvent(message);
     };
 
+    const close = (code) => {
+        socket.close();
+        try { browser.kill(); } catch (e) { }
+        process.exit(code);
+    };
     const send = (method, params = {}) => new Promise((resolve) => {
         lastId += 1;
-        pending.set(lastId, resolve);
+        const timer = setTimeout(() => {
+            console.log(`MAL el navegador no contesta a ${method} — ${JSON.stringify(params).slice(0, 200)}`);
+            close(1);
+        }, ANSWER_MS);
+        pending.set(lastId, (result) => {
+            clearTimeout(timer);
+            resolve(result);
+        });
         socket.send(JSON.stringify({ id: lastId, method, params }));
     });
     const ev = async (expression) => {
@@ -98,11 +112,6 @@ export async function openPage(port, profilePrefix, { onEvent = null, where = ()
     const go = async (path, wait = settle) => {
         await send('Page.navigate', { url: BASE + path });
         await sleep(wait);
-    };
-    const close = (code) => {
-        socket.close();
-        try { browser.kill(); } catch (e) { }
-        process.exit(code);
     };
     return { send, ev, waitTrue, go, close, problems };
 }

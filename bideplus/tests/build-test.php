@@ -3,6 +3,7 @@
 require __DIR__ . '/../scripts/build-database.php';
 require_once __DIR__ . '/../scripts/build/expiry.php';
 require_once __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/expect.php';
 
 use Build\Calendars;
 use Build\Download;
@@ -11,18 +12,6 @@ use Build\Fares;
 use Build\Gtfs;
 use Build\Journeys;
 use Build\Shapes;
-
-$aFailures = [];
-$Expect = function (string $sName, bool $bOk) use (&$aFailures): void {
-    $sLabel = 'OK  ';
-    if (!$bOk) {
-        $sLabel = 'MAL ';
-    }
-    echo $sLabel . $sName . "\n";
-    if (!$bOk) {
-        $aFailures[] = $sName;
-    }
-};
 
 /*
  * Dos viajes a la misma hora se fusionan en un solo viaje con la unión de sus calendarios.
@@ -1258,9 +1247,4 @@ foreach (['nuevos', 'guardados'] as $sSub) {
 array_map('unlink', glob($sServeDir . '/*'));
 @rmdir($sServeDir);
 
-if (!empty($aFailures)) {
-    echo "\nRESULTADO construcción: FALLA -> " . implode('; ', $aFailures) . "\n";
-    exit(1);
-}
-echo "\nRESULTADO construcción: OK\n";
-exit(0);
+$Finish('construcción');
