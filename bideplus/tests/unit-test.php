@@ -897,6 +897,46 @@ $Expect('ida y vuelta por la misma calle: el tramo con la hora más cercana a la
     json_encode([$aGoing, $aComing]));
 $aAway = Services\RoutePosition::locate($aLoopStops, $aLoopCoords, 43.0045, -2.85, T0);
 $Expect('lejos del recorrido no se sitúa', $aAway === null);
+
+$Section('El GPS como prueba de las horas del feed (Kbus, 29-12-2026)');
+\Core\Config::set('kbus');
+// El autobús de J1 (sale a T0, B a los 10 min, C a los 20) con las horas del feed y su GPS; la fila de C.
+$GpsAt = function (int $iNow, array $aTimes, float $dLat) use ($PdoPos, $PosRow): array {
+    $aTrip = ['tripId' => 'T1', 'stops' => [], 'bySequence' => array_map(fn(array $aStop) => [$aStop[0], time() - $iNow + $aStop[1]], $aTimes)];
+    $aBus = ['tripId' => 'T1', 'routeId' => 'L1', 'lat' => $dLat, 'lon' => -2.9, 'stopId' => '', 'vehicleId' => '1297'];
+    $aRows = (new TripDelayMatcher([$aTrip], new ServiceJourney($PdoPos), time() - $iNow, [$aBus]))->enrich('C', [$PosRow('J1', 2)]);
+    return array_map(fn(array $aRow) => [$aRow['status'], $aRow['delaySeconds']], $aRows);
+};
+$aGpsWrong = $GpsAt(T0 + 960, [[1, T0 + 600 + 3420]], 43.0135);
+$Expect('el feed le da 57 min de retraso en una parada que ya ha dejado atrás: va con su GPS (1 min)', $aGpsWrong === [['live', 60]], json_encode($aGpsWrong));
+$aGpsAgrees = $GpsAt(T0 + 900 + 2400, [[2, T0 + 1200 + 2520]], 43.0135);
+$Expect('un retraso grande de verdad, con el GPS donde toca, se respeta (42 min)', $aGpsAgrees === [['live', 2520]], json_encode($aGpsAgrees));
+$aGpsUseless = $GpsAt(T0 + 190, [[1, T0 + 600 + 3420]], 43.0171);
+$Expect('si el GPS tampoco cuadra (16 min antes), sale con su horario', $aGpsUseless === [['scheduled', 0]], json_encode($aGpsUseless));
+$aGpsGoing = $GpsAt(T0 + 700, [[0, T0], [1, T0 + 400]], 43.0045);
+$Expect('el feed lo da por acabado y va a mitad de A a B: sigue saliendo, con su GPS (7 min)', $aGpsGoing === [['live', 400]], json_encode($aGpsGoing));
+$aGpsEnded = $GpsAt(T0 + 1300, [[1, T0 + 620], [2, T0 + 1210]], 43.018);
+$Expect('acabado de verdad, ya en su última parada: no sale', $aGpsEnded === [], json_encode($aGpsEnded));
+$aGpsSmall = $GpsAt(T0 + 960, [[2, T0 + 1200 + 600]], 43.0135);
+$Expect('una diferencia pequeña con el GPS no quita las horas del operador (10 min)', $aGpsSmall === [['live', 600]], json_encode($aGpsSmall));
+
+$Section('Euskotren: un feed que repite el horario casi entero');
+$CopyAt = function (string $sNetwork, array $aExtra) use ($PdoPos, $aPosJourneys): bool {
+    \Core\Config::set($sNetwork);
+    $iMidnight = time() - (T0 + 1900);
+    $aTrips = [];
+    foreach (['T1' => 'J1', 'T2' => 'J2', 'T3' => 'J3'] as $sTrip => $sJourney) {
+        [$aStopIds, $iStart] = $aPosJourneys[$sJourney];
+        $aTrips[] = ['tripId' => $sTrip, 'stops' => array_map(fn(int $iSeq) => [$aStopIds[$iSeq], $iMidnight + $iStart + $iSeq * 600 + ($aExtra[$sTrip] ?? 0)], [0, 1, 2])];
+    }
+    return (new TripDelayMatcher($aTrips, new ServiceJourney($PdoPos), $iMidnight))->diagnostics()['copiesSchedule'];
+};
+// A T0+1900 van en marcha J2 y J3; J1 ya ha acabado.
+$Expect('igual al horario: es una copia', $CopyAt('euskotren', []) && $CopyAt('tranvia-bilbao', []));
+$Expect('un minuto de diferencia en un viaje que no va en marcha no lo vuelve directo', $CopyAt('euskotren', ['T1' => 60]));
+$Expect('ni en la mitad de los que van en marcha', $CopyAt('euskotren', ['T2' => 60]));
+$Expect('si se apartan todos los que van en marcha, es directo de verdad', !$CopyAt('euskotren', ['T2' => 95, 'T3' => 40]));
+$Expect('en las demás redes (los tranvías) basta uno que se aparte', !$CopyAt('tranvia-bilbao', ['T2' => 60]));
 \Core\Config::set('bus');
 
 $aCancelAlerts = CancelledTrains::alerts($MRenfe, new ServiceJourney($PdoRenfe), T0 + 1200 + 60);
