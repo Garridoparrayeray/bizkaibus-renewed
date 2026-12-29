@@ -190,7 +190,13 @@ const searchFromCard = async (sLang) => {
     check(`${sLang} · con sugerencias se esconde el botón de intercambiar`, (await ev(shown('.planner-swap'))) === false);
     await ev(`${firstSuggestion('#to-list', 'Gernika')}.click(); true`);
     await ev("document.querySelector('.planner-go').click(); true");
-    check(`${sLang} · las opciones salen debajo de la tarjeta, en el inicio`, await waitTrue(optionsReady, PLANNER_MS) && (await ev("location.pathname")) === '/');
+    const bReady = await waitTrue(optionsReady, PLANNER_MS);
+    check(`${sLang} · las opciones salen debajo de la tarjeta, en el inicio`, bReady && (await ev("location.pathname")) === '/');
+    // Sin opciones, cada comprobación de las que siguen agotaría su espera (más de media hora en total) sin decir nada nuevo.
+    if (!bReady) {
+        console.log('El planificador no da opciones: lo demás no se prueba');
+        close(report(problems));
+    }
 };
 
 // Los textos en castellano que no se escriben igual en francés (de la app y de las pantallas del planificador), para
