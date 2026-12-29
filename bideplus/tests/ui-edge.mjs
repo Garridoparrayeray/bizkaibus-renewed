@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
 // Casos límite de la app de una red: una respuesta que llega tarde al cambiar de parada, la hora de Madrid con el
 // móvil en otra zona o pasada la medianoche (ficha del viaje, viaje de mañana, filtro del horario y /pantalla), lo que
@@ -10,21 +11,10 @@ import { launchBrowser } from './browser.mjs';
 // service worker va por un proxy propio (PROXY_PORT) delante de BASE_URL, que hace fallar unas rutas o corta la
 // conexión.
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9381);
 const PROXY_PORT = Number(process.env.PROXY_PORT || 8217);
 const PROXY = `http://localhost:${PROXY_PORT}`;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-edge-');
-const shutdown = (code) => { try { browser.kill(); } catch (e) { } process.exit(code); };
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find((x) => x.type === 'page').webSocketDebuggerUrl);
-await new Promise((r) => ws.onopen = r);
-let id = 0;
-const pending = new Map();
-const problems = [];
 // Lo que responde la prueba en vez del servidor: { match, delay, fail, body (o una función de la dirección), seen }.
 let rules = [];
 const answer = async (params) => {
@@ -39,35 +29,12 @@ const answer = async (params) => {
     if (typeof body === 'function') body = await body(params.request.url);
     send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(body)).toString('base64') });
 };
-ws.onmessage = (e) => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
+const onEvent = (m) => {
     if (m.method === 'Fetch.requestPaused') { answer(m.params); return; }
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`EXCEPCION ${m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text}`);
 };
-const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async (expr) => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (!r) return undefined;
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
-const waitTrue = async (expr, ms = 10000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(250);
-    }
-    return false;
-};
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
-const go = async (url, wait = 2500) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
+
+const { send, ev, waitTrue, go, problems, close } = await openPage(PORT, 'bide-edge-', { onEvent });
+const { check, report } = checklist('casos límite');
 
 // La hora de Madrid de un instante y el instante de una hora de Madrid de hoy («23:38»).
 const madridParts = (ms) => {
@@ -654,12 +621,4 @@ proxy.failing = new Set();
 proxyServer.closeAllConnections();
 proxyServer.close();
 
-const bad = results.filter((r) => r.startsWith('MAL')).length;
-const unique = [...new Set(problems)];
-console.log(results.join('\n'));
-console.log(`\nRESULTADO casos límite: ${results.filter((r) => r.startsWith('OK')).length} OK, ${bad} MAL, ${unique.length} excepciones`);
-for (const p of unique.slice(0, 10)) console.log(' -', p);
-ws.close();
-let exitCode = 0;
-if (bad || unique.length) exitCode = 1;
-shutdown(exitCode);
+close(report(problems));

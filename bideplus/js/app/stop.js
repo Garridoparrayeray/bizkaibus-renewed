@@ -367,7 +367,7 @@ function renderLiveCard(departures) {
 
     el.liveTimetableLink.hidden = false;
 
-    const { text, className } = statusLabel(departure.status, departure.delayMinutes, departure);
+    const { className } = statusLabel(departure.status, departure.delayMinutes, departure);
     el.liveLine.textContent = `${departure.lineCode} · ${departure.headsign}`;
     el.liveHeadsign.textContent = state.currentStop.name;
     el.liveMinutes.textContent = Math.max(departure.etaMinutes, 0);
@@ -656,9 +656,9 @@ export function setUpConnectionBanner() {
 }
 
 export function setUpStop() {
-    el.liveFavorite.addEventListener('click', () => toggleFavorite('stop', state.currentStop?.id, el.liveFavorite));
+    el.liveFavorite.addEventListener('click', () => toggleFavorite('stop', state.currentStop?.id));
     el.liveClose.addEventListener('click', () => closeFromButton('stop', () => closeLiveCard({ push: true }), 'fromNetwork'));
-    el.platformFavorite.addEventListener('click', () => toggleFavorite('stop', state.currentStop?.id, el.platformFavorite));
+    el.platformFavorite.addEventListener('click', () => toggleFavorite('stop', state.currentStop?.id));
     el.platformClose.addEventListener('click', () => closeFromButton('stop', () => closeLiveCard({ push: true }), 'fromNetwork'));
     el.platformTimetableLink.addEventListener('click', () => {
         if (el.platformTimetableLink.dataset.lineId) selectLine(el.platformTimetableLink.dataset.lineId, true);
