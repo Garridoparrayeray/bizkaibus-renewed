@@ -2,12 +2,15 @@
 
 // Puerta del planificador antes de desplegar: el manifiesto (redes, andar, accesible, lugares y lo del mapa del viaje)
 // y las consultas de planner-queries.json con la consola del motor (el mismo WebAssembly que producción), frente a las
-// de --previous.
-// Uso: php tests/planner-check.php --data=dir [--engine=planner] [--except=slug] [--previous=a.json] [--out=b.json]
+// de --previous. Con --previous-data (los datos de ayer), lo que parece peor se compara para los mismos días: así un
+// festivo o un operador que agrupa sus viajes de otra forma no dejan el planificador parado.
+// Uso: php tests/planner-check.php --data=dir [--engine=planner] [--except=slug] [--previous=a.json]
+//      [--previous-data=dir] [--out=b.json]
 
 declare(strict_types=1);
 
 require __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/planner-days.php';
 
 use Core\Networks;
 use Models\ServiceJourney;
@@ -25,8 +28,6 @@ const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
 const WORSE_MINUTES = 15;
 const WORSE_SHARE = 0.25;
-// Una red que pierde más de un 30 % de sus viajes, o un índice de lugares que pierde un 30 % de sus entradas, no pasa.
-const DROP_SHARE = 0.3;
 const WALK_KEYS = ['walk' => false, 'walk_accessible' => true];
 // Lo del mapa del viaje: los recorridos de los vehículos y las calles. Cada uno, un índice con su huella.
 const MAP_KEYS = ['shapes', 'walk_graph'];
@@ -208,19 +209,28 @@ function fileProblem(string $sData, array $aEntry): string
 }
 
 // Lo que falla del manifiesto: redes que faltan o pierden viajes, y la tabla de andar, la accesible o los lugares.
-function manifestProblems(array $aManifest, string $sData, array $aExcept, array $aPrevious): array
+function manifestProblems(array $aManifest, string $sData, array $aExcept, array $aPrevious, string $sPreviousData): array
 {
     $aProblems = [];
     $aPacks = array_column($aManifest['networks'], null, 'slug');
     foreach (array_diff(Networks::slugs(), $aExcept) as $sSlug) {
         $aPack = $aPacks[$sSlug] ?? null;
         $iBefore = $aPrevious['networks'][$sSlug] ?? 0;
-        if ($aPack === null || $aPack['trips'] === 0) {
-            $aProblems[] = $sSlug . ': no está en los paquetes o no tiene viajes';
-        } elseif ($aPack['trips'] < $iBefore * (1 - DROP_SHARE)) {
-            $aProblems[] = $sSlug . ': ' . $aPack['trips'] . ' viajes y ayer ' . $iBefore;
+        if ($aPack === null) {
+            $aProblems[] = $sSlug . ': no está en los paquetes';
         } elseif (fileProblem($sData, $aPack) !== '') {
             $aProblems[] = $sSlug . ': ' . fileProblem($sData, $aPack);
+        } elseif ($aPack['trips'] === 0 || $aPack['trips'] < $iBefore * (1 - DROP_SHARE)) {
+            $sDrop = 'no tiene viajes';
+            if ($aPack['trips'] > 0) {
+                $sDrop = $aPack['trips'] . ' viajes y ayer ' . $iBefore;
+            }
+            $sSame = sameDays($sData . '/' . $aPack['file'], $sPreviousData . '/' . $aPack['file']);
+            if ($sSame !== '') {
+                echo "$sSlug: $sDrop, pero $sSame\n";
+                continue;
+            }
+            $aProblems[] = $sSlug . ': ' . $sDrop;
         }
     }
     // Una red de --except que aparece es que el motor no la ha dejado fuera: no se despliega.
@@ -252,13 +262,15 @@ function manifestProblems(array $aManifest, string $sData, array $aExcept, array
     return $aProblems;
 }
 
-$aOptions = getopt('', ['data:', 'engine::', 'except::', 'previous::', 'out::']);
+$aOptions = getopt('', ['data:', 'engine::', 'except::', 'previous::', 'previous-data::', 'out::']);
 if (!isset($aOptions['data'])) {
     fwrite(STDERR, "Falta --data=carpeta con manifest.json\n");
     exit(EXIT_FAILED);
 }
 $sData = rtrim($aOptions['data'], '/');
 $sEngine = rtrim($aOptions['engine'] ?? DEFAULT_ENGINE, '/');
+$sPreviousData = rtrim($aOptions['previous-data'] ?? '', '/');
+require_once $sEngine . '/tools/pack-format.php';
 $aManifest = json_decode((string)@file_get_contents($sData . '/manifest.json'), true);
 if (!is_array($aManifest) || !isset($aManifest['base_date'])) {
     fwrite(STDERR, 'No hay paquetes en ' . $sData . "\n");
@@ -269,7 +281,7 @@ if (isset($aOptions['previous']) && is_file($aOptions['previous'])) {
     $aPrevious = json_decode((string)file_get_contents($aOptions['previous']), true);
 }
 $aExcept = array_filter(explode(',', $aOptions['except'] ?? ''));
-$aFailures = manifestProblems($aManifest, $sData, $aExcept, $aPrevious);
+$aFailures = manifestProblems($aManifest, $sData, $aExcept, $aPrevious, $sPreviousData);
 $sDate = (new DateTimeImmutable($aManifest['base_date']))->modify('next ' . QUERY_WEEKDAY)->format('Y-m-d');
 $aChecks = json_decode((string)file_get_contents(QUERIES_FILE), true);
 $aResults = [];
@@ -284,6 +296,14 @@ foreach (array_merge($aChecks['queries'], ownQueries($aChecks['queries'], $aExce
         $aYesterday = null;
     }
     $sProblem = problem($aQuery, $aToday, $aYesterday);
+    // Lo de ayer era de otro martes: si con los datos de ayer sale igual para este día, no ha empeorado nada.
+    if ($sProblem !== '' && $aYesterday !== null && is_file($sPreviousData . '/manifest.json')) {
+        $aSameDay = summary($aQuery, plan($sEngine, $sPreviousData, $sDate, $aQuery));
+        if ($aToday['status'] === 'ok' && $aSameDay['status'] === 'ok' && $aToday['options'] > 0 && problem($aQuery, $aToday, $aSameDay) === '') {
+            $sProblem = '';
+            $aYesterday = $aSameDay;
+        }
+    }
     $aResults[$aQuery['id']] = $aToday + ['from' => $aQuery['from'], 'to' => $aQuery['to']];
     $sResult = 'bien';
     if ($sProblem !== '') {

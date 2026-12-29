@@ -882,7 +882,7 @@ Todas desde `bideplus/`. Las de base necesitan las bases en `data/` (sección 3.
 | `tests/data-integrity.php` | Tablas; paradas, líneas y viajes > 0; coordenadas dentro de `checks.bounds` (por defecto 41.5–44.0 de latitud, −6.5 a −1.0 de longitud); viajes de menos de `checks.max_trip_hours` (10 por defecto); huérfanos; horas hacia atrás; calendarios; `trip_aliases`; `stop_aliases` (lleva a una parada que existe y el id viejo ya no lo es); trazados; `dist_m`; saltos de más de 10 km a más de 360 km/h | Puerta de la noche, `static-checks.py`, `new-network.php` |
 | `tests/unit-test.php` | Lógica sin red ni motor, con fixtures reales (servicio reducido de Renfe) | Puerta de la noche |
 | `tests/api-contract.py` | Forma del JSON de cada ruta en todas las redes | Puerta de la noche |
-| `tests/planner-check.php` | Planificador: todas las redes salvo `--except`; ninguna pierde más del 30 % de viajes; consultas fijas | Puerta del planificador |
+| `tests/planner-check.php` | Planificador: todas las redes salvo `--except`; ninguna pierde más del 30 % de los viajes de los mismos días; consultas fijas | Puerta del planificador |
 | `scripts/published-schedule.php` | Días de horario que quedan y fuente usada | Final de la noche |
 | `tests/build-test.php` | Las clases de `scripts/build/` (calendarios, festivos) | «Tests» |
 | `tests/geocache-test.php` | La geocaché, sin red | «Tests» |
