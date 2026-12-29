@@ -169,7 +169,7 @@
         try {
             localStorage.setItem(APPS[app].storageKey, JSON.stringify(favorites));
         } catch (e) {
-            return;
+            // Sin sitio o sin permiso para guardar: los favoritos se quedan como estaban.
         }
     }
 
@@ -404,7 +404,7 @@
             try {
                 localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now()));
             } catch (e) {
-                return;
+                // Sin sitio o sin permiso para guardar: solo vale para esta visita.
             }
         });
 
