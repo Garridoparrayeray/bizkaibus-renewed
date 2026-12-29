@@ -140,6 +140,8 @@ return [
         'max_feed_gap_seconds' => 90 * 60,
         // Más adelantado que esto, el autobús lleva el número de otro viaje (Services\SwappedTrips).
         'max_early_seconds' => 30 * 60,
+        // Unas horas que no cuadran con dónde está el autobús no valen: va con su GPS (Services\PositionCheck).
+        'check_positions' => true,
     ],
     // Silla de ruedas, para el planificador (build-packs): fleet y stops, all|some|unknown; gtfs, trust|ignore. El
     // GTFS (1 o 2) manda salvo con ignore, y esto nunca dice «no». Con unknown_stops_with_accessible_fleet = yes,
