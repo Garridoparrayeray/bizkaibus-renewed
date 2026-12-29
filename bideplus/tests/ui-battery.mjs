@@ -214,7 +214,7 @@ for (const [url, panel, name] of [
 ]) {
     await go(url);
     // La ficha se abre al llegar las salidas, y las de Renfe a veces tardan más de lo que dura una espera fija.
-    const opened = await until(`!document.getElementById('${panel}').hidden`);
+    const opened = await waitTrue(`!document.getElementById('${panel}').hidden`);
     check(`enlace directo ${name}`, opened && (await ev("getComputedStyle(document.querySelector('header')).position")) === 'sticky');
 }
 
