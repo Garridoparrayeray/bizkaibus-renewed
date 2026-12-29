@@ -449,6 +449,22 @@ class ServiceJourney
         return $aRunning;
     }
 
+    // Los viajes del mismo recorrido que otro que ese día llegan a su parada de orden $iSeqOrder entre dos horas:
+    // [id => hora de llegada], sin el propio.
+    public function samePatternAt(string $sJourneyId, int $iSeqOrder, int $iFrom, int $iTo, \DateTime $Day): array
+    {
+        $Stmt = $this->Pdo->prepare('
+            SELECT sj.id, pt.arrival_seconds
+            FROM service_journeys sj
+            JOIN passing_times pt ON pt.service_journey_id = sj.id AND pt.seq_order = :seqOrder
+            WHERE sj.journey_pattern_id = (SELECT journey_pattern_id FROM service_journeys WHERE id = :id)
+                AND sj.id <> :own AND pt.arrival_seconds BETWEEN :from AND :to
+        ');
+        $Stmt->execute(['seqOrder' => $iSeqOrder, 'id' => $sJourneyId, 'own' => $sJourneyId, 'from' => $iFrom, 'to' => $iTo]);
+        $aArrivals = array_map('intval', $Stmt->fetchAll(\PDO::FETCH_KEY_PAIR));
+        return array_intersect_key($aArrivals, array_flip($this->runningOf(array_keys($aArrivals), $Day)));
+    }
+
     // Los viajes de unas líneas que ese día van en marcha a $iNowSeconds (de su salida, menos $iBefore, a su llegada,
     // más $iAfter): [línea => [ids]]. Con ellos se casa un vehículo del directo que no trae su viaje, solo su línea.
     public function runningOfLines(array $aLineIds, \DateTime $Day, int $iNowSeconds, int $iBefore, int $iAfter): array

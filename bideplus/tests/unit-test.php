@@ -518,6 +518,40 @@ $Expect('viaje circular con solo retraso (Tuvisa): si va a la parada donde empie
 $aKbusReal = GtfsRealtimeClient::parseTripUpdates((string)file_get_contents(__DIR__ . '/fixtures/kbus-trip-updates-20261226.pb'))['trips'];
 $Expect('feed real de Kbus (26-12-2026): 10 viajes, solo con el orden de sus paradas', count($aKbusReal) === 10
     && array_filter($aKbusReal, fn(array $aTrip) => !empty($aTrip['stops']) || empty($aTrip['bySequence'])) === []);
+// El 29-12-2026 Kbus dio a dos autobuses el número del viaje de una hora después: salían «69 min antes», y también su
+// viaje de verdad con su horario; y el del número, aún por salir, ya no salía.
+$iSwap = T0 + 20000;
+foreach (['SW6' => 0, 'SW7' => 3600] as $sSwap => $iLater) {
+    $PdoRenfe->exec("INSERT INTO trip_aliases VALUES ('SWAP$sSwap', '$sSwap')");
+    $PdoRenfe->exec("INSERT INTO service_journeys VALUES ('$sSwap', 'P-SWAP')");
+    foreach (['A', 'B', 'C'] as $iSeq => $sStop) {
+        $iAt = $iSwap + $iLater + $iSeq * 600;
+        $PdoRenfe->exec("INSERT INTO passing_times VALUES ('$sSwap', " . ($iSeq + 1) . ", '$sStop', $iAt, $iAt)");
+    }
+}
+$SwapRow = fn(string $sJourney, int $iAt) => ['stop_seq' => 3, 'arrival_seconds' => $iAt, 'etaSeconds' => $iAt] + $RenfeRow($sJourney, 0);
+$aSwapRows = [$SwapRow('SW6', $iSwap + 1200), $SwapRow('SW7', $iSwap + 4800)];
+$SwapAt = function (int $iNow, array $aTrips) use ($PdoRenfe, $aSwapRows) {
+    \Core\Config::set('kbus');
+    $aFeed = array_map(fn(string $sTrip) => ['tripId' => $sTrip, 'stops' => [], 'bySequence' => array_map(
+        fn(array $aStop) => [$aStop[0], time() - $iNow + $aStop[1]], $aTrips[$sTrip])], array_keys($aTrips));
+    $aOut = (new TripDelayMatcher($aFeed, new ServiceJourney($PdoRenfe), time() - $iNow))->enrich('C', $aSwapRows);
+    \Core\Config::set(\Core\Networks::defaultSlug());
+    return array_map(fn(array $aRow) => [$aRow['service_journey_id'], $aRow['status'], $aRow['delaySeconds'] ?? 0], $aOut);
+};
+$aSwapped = $SwapAt($iSwap + 700, ['SWAPSW7' => [[2, $iSwap + 840], [3, $iSwap + 1440]]]);
+$Expect('Kbus: un autobús con el número del viaje de una hora después va en el suyo (4 min tarde) y el otro sale con su horario',
+    $aSwapped === [['SW6', 'live', 240], ['SW7', 'scheduled', 0]], json_encode($aSwapped));
+$aSwapEnded = $SwapAt($iSwap + 1500, ['SWAPSW7' => [[2, $iSwap + 720], [3, $iSwap + 1320]]]);
+$Expect('Kbus: si ese autobús ya ha acabado, el viaje de una hora después sigue saliendo', array_column($aSwapEnded, 0) === ['SW7'], json_encode($aSwapEnded));
+$aSwapTaken = $SwapAt($iSwap + 700, ['SWAPSW6' => [[3, $iSwap + 1320]], 'SWAPSW7' => [[2, $iSwap + 840], [3, $iSwap + 1440]]]);
+$Expect('Kbus: si el viaje que le tocaría ya tiene autobús, no se le quita y el otro sale con su horario',
+    $aSwapTaken === [['SW6', 'live', 120], ['SW7', 'scheduled', 0]], json_encode($aSwapTaken));
+$aSwapLate = $SwapAt($iSwap + 3000, ['SWAPSW7' => [[3, $iSwap + 4800 - 1200]]]);
+$Expect('Kbus: 20 minutos antes de su hora se respeta el número del operador', in_array(['SW7', 'live', -1200], $aSwapLate, true), json_encode($aSwapLate));
+$aKbusSwapped = GtfsRealtimeClient::parseTripUpdates((string)file_get_contents(__DIR__ . '/fixtures/kbus-trip-updates-20261229.pb'))['trips'];
+$Expect('feed real de Kbus (29-12-2026): los dos viajes cambiados están', count($aKbusSwapped) === 9
+    && array_diff(['OINLL1_010101_4', 'OINLL1_010102_4'], array_column($aKbusSwapped, 'tripId')) === []);
 $iPaperMidnight = time() - (T0 - 300);
 $MOnPaperTimes = new TripDelayMatcher([['tripId' => '6005L1C1', 'stops' => [['A', $iPaperMidnight + T0], ['B', $iPaperMidnight + T0 + 120]]]], new ServiceJourney($PdoRenfe), $iPaperMidnight);
 $Expect('Euskotren: uno que aún no ha salido con sus horas de papel, también con el horario', $MOnPaperTimes->enrich('A', [$aRowAtOrigin])[0]['status'] === 'scheduled');
