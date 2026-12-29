@@ -38,8 +38,8 @@
     // ===== Horarios sin conexión =====
 
     const offlineList = document.querySelector('[data-bide-offline]');
-    let offlineSizes = {};
-    let offlineLines = {};
+    const offlineSizes = {};
+    const offlineLines = {};
 
     function offlineDetail(slug, saved) {
         if (saved) return [translate('bide.offline.saved', { date: formatDate(saved.generated) }), formatSize(saved.bytes)].filter(Boolean).join(' · ');

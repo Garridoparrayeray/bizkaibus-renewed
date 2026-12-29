@@ -195,7 +195,7 @@ function chooseFilter() {
 }
 
 export function setUpTimetable() {
-    el.timetableFavorite.addEventListener('click', () => toggleFavorite('line', state.currentLine?.id, el.timetableFavorite));
+    el.timetableFavorite.addEventListener('click', () => toggleFavorite('line', state.currentLine?.id));
     el.timetableClose.addEventListener('click', () => closeFromButton('line', closeTimetableSection));
 
     el.filterDate.addEventListener('change', chooseFilter);

@@ -6,7 +6,9 @@
 // Uso: php scripts/build-network-map.php [--out=map-data]
 
 require_once __DIR__ . '/../api/autoload.php';
+require_once __DIR__ . '/build/network-files.php';
 
+use Build\NetworkFiles;
 use Core\Color;
 use Core\Networks;
 
@@ -16,25 +18,12 @@ const MAX_PATTERNS_PER_LINE = 6;
 // Por encima de esta luminancia un trazo se pierde sobre el mapa (el verde claro de Bizkaibus es 0,52).
 const MAX_LINE_LUMINANCE = 0.5;
 
-$sOut = __DIR__ . '/../map-data';
-foreach ($argv as $sArg) {
-    if (str_starts_with($sArg, '--out=')) {
-        $sOut = substr($sArg, 6);
-    }
-}
-if (!is_dir($sOut)) {
-    mkdir($sOut, 0775, true);
-}
+$sOut = NetworkFiles::folder($argv, __DIR__ . '/../map-data');
 
 $aIndex = [];
-foreach (Networks::all() as $sSlug => $aNetwork) {
-    if (!is_file($aNetwork['db_path'])) {
-        fwrite(STDERR, "  $sSlug: sin base de datos, se omite\n");
-        continue;
-    }
+foreach (NetworkFiles::networks() as $sSlug => $aNetwork) {
     $aData = buildNetwork($sSlug, $aNetwork);
-    $sJson = json_encode($aData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    file_put_contents("$sOut/$sSlug.json", $sJson);
+    $iBytes = NetworkFiles::write($sOut, $sSlug, $aData);
     $aIndex[] = [
         'slug' => $sSlug,
         'name' => networkLabel($aNetwork, 'es'),
@@ -42,9 +31,9 @@ foreach (Networks::all() as $sSlug => $aNetwork) {
         'kind' => $aNetwork['kind'] ?? null,
         'color' => $aNetwork['brand']['theme_color'] ?? '#555555',
         'lines' => array_map(fn($aLine) => [$aLine['id'], $aLine['code'], $aLine['name'], $aLine['color']], $aData['lines']),
-        'bytes' => \strlen($sJson),
+        'bytes' => $iBytes,
     ] + mapPack($aNetwork);
-    printf("  %s: %d líneas, %d paradas, %.0f KB\n", $sSlug, \count($aData['lines']), \count($aData['stops']), \strlen($sJson) / 1024);
+    printf("  %s: %d líneas, %d paradas, %.0f KB\n", $sSlug, \count($aData['lines']), \count($aData['stops']), $iBytes / 1024);
 }
 file_put_contents("$sOut/index.json", json_encode(['generated' => date('c'), 'networks' => $aIndex], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 

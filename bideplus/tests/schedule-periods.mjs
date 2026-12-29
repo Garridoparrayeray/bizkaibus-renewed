@@ -1,5 +1,6 @@
 // Periodos del horario oficial (js/app/schedule-periods.js). Uso: node tests/schedule-periods.mjs
 import { schedulePeriods, seasonLabel } from '../js/app/schedule-periods.js';
+import { checklist } from './checks.mjs';
 
 const block = (season, from, to, outbound) => ({
     'DENBORALDIA-TEMPORADA': season,
@@ -22,13 +23,7 @@ const BLOCKS = [
     block('Sin fechas', '', '', 'Siempre'),
 ];
 
-const results = [];
-const check = (name, ok, detail = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (!ok && detail) line += ` — ${detail}`;
-    results.push(line);
-};
+const { check, report } = checklist('periodos del horario oficial');
 const day = (year, month, date) => new Date(year, month - 1, date);
 const titles = (periods) => periods.map((period) => period.season);
 
@@ -67,7 +62,4 @@ check('nombre de los días: seguidos, «Lunes a jueves»', seasonLabel('i18n-day
 check('nombre de los días: sueltos, uno detrás de otro', seasonLabel('i18n-days:1,3,5') === 'Lunes, miércoles, viernes', seasonLabel('i18n-days:1,3,5'));
 check('nombre de los días: el texto del operador, tal cual', seasonLabel('Negua') === 'Negua');
 
-console.log(results.join('\n'));
-const bad = results.filter((line) => line.startsWith('MAL')).length;
-console.log(`\nRESULTADO periodos del horario oficial: ${results.length - bad} OK, ${bad} MAL`);
-process.exit(Number(bad > 0));
+process.exit(report());

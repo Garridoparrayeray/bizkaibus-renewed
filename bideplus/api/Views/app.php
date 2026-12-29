@@ -327,7 +327,7 @@ if ($aContent['type'] === 'line') {
     <?= bidePlusaFooter('web') ?>
 
 <?= bideTabbar() ?>
-<?= bideDonateSheet() ?>
+<?= bideWithoutTexts(bideDonateSheet()) ?>
 
 <?= bideWithoutTexts(bideLegalPending()) ?>
 

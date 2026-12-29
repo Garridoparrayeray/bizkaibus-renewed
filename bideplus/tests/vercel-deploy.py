@@ -9,18 +9,11 @@ import subprocess
 import sys
 import tempfile
 
+from checks import check, finish
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 SCRIPT = ROOT + '../.github/scripts/vercel-cleanup.py'
 LAUNCHER = ROOT + 'scripts/vercel-launcher.py'
-results = []
-
-
-def check(name, ok, detail=''):
-    results.append(ok)
-    if ok:
-        print('OK  ' + name)
-        return
-    print('MAL ' + name + ' — ' + str(detail))
 
 
 def deleted(deployments, current, aliased=''):
@@ -74,6 +67,4 @@ code, out = launcher_output(4700)
 check('cerca del tope de las funciones grandes, solo un aviso: no para el despliegue',
       code == 0 and '::warning::' in out, out)
 
-print(f'\nRESULTADO despliegue a Vercel: {sum(results)} OK, {len(results) - sum(results)} MAL')
-if not all(results):
-    sys.exit(1)
+finish('despliegue a Vercel')
