@@ -20,7 +20,7 @@
         try {
             localStorage.setItem(key, value);
         } catch (e) {
-            return;
+            // Sin sitio o sin permiso para guardar: solo vale para esta visita.
         }
     }
 

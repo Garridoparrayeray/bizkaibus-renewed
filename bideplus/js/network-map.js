@@ -208,8 +208,6 @@
     const LOADING_DELAY_MS = 250;
 
     const toMeters = (point) => [point[1] * METERS_PER_LON, point[0] * METERS_PER_LAT];
-    const inLanesBox = (point) => point[0] >= LANES_BOX.south && point[0] <= LANES_BOX.north
-        && point[1] >= LANES_BOX.west && point[1] <= LANES_BOX.east;
     // La celda como número pequeño (entero de la máquina) contado desde la esquina de LANES_BOX: con claves enormes, cada
     // búsqueda en el índice creaba un número en memoria y era varias veces más lenta.
     const CELL_X0 = Math.floor(LANES_BOX.west * METERS_PER_LON / SHARE_CELL_M) - 2;

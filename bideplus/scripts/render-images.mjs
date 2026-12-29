@@ -2,18 +2,16 @@
 // red (<iconos>/og-image.png, con su icono, su nombre y su color), la plantilla del cartel de parada en A5
 // (carteles/cartel-parada-a5.png y .pdf, sin el QR) y un cartel A5 por app con su QR (carteles/apps/cartel-<red>).
 // Uso: node scripts/render-images.mjs [og|redes|cartel|apps]   (sin nada, todo). Usa el navegador de las pruebas.
-import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openPage, sleep } from '../tests/browser.mjs';
 import { qrSvg } from './qr.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const POSTERS = join(ROOT, '..', 'carteles');
 const PORT = Number(process.env.CDP_PORT || 9398);
-const CHROME = process.env.CHROME_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const asked = process.argv[2] || 'todo';
 
 // Los ficheros de la app, incrustados: una página data: no puede cargar ficheros locales.
@@ -182,52 +180,19 @@ function appPosterPage([name, icons, slug, kind, color, texts]) {
     </main></body></html>`;
 }
 
-const flags = ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'bide-images-'))}`, 'about:blank'];
-// Como root (un contenedor) Chrome no arranca con su sandbox.
-if (process.env.CI || (process.getuid && process.getuid() === 0)) flags.unshift('--no-sandbox');
-const browser = spawn(CHROME, flags, { stdio: 'ignore' });
-let targets;
-for (let i = 0; i < 40 && !targets; i++) {
-    await wait(500);
-    try {
-        targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-    } catch (e) {
-        // Todavía arrancando.
-    }
-}
-if (!targets) {
-    console.error(`No se ha podido abrir el navegador (${CHROME}); pon su ruta en CHROME_PATH.`);
-    browser.kill();
-    process.exit(1);
-}
-const socket = new WebSocket(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
-await new Promise((resolve) => (socket.onopen = resolve));
-let lastId = 0;
-const waiting = new Map();
-socket.onmessage = (event) => {
-    const message = JSON.parse(event.data);
-    if (message.id && waiting.has(message.id)) {
-        waiting.get(message.id)(message.result);
-        waiting.delete(message.id);
-    }
-};
-const call = (method, params = {}) => new Promise((resolve) => {
-    lastId += 1;
-    waiting.set(lastId, resolve);
-    socket.send(JSON.stringify({ id: lastId, method, params }));
-});
+const { send, close } = await openPage(PORT, 'bide-images-');
 
 async function render(html, width, height) {
-    await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
-    await call('Page.navigate', { url: `data:text/html;charset=utf-8;base64,${Buffer.from(html).toString('base64')}` });
-    await wait(1200);
-    const shot = await call('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 } });
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: `data:text/html;charset=utf-8;base64,${Buffer.from(html).toString('base64')}` });
+    await sleep(1200);
+    const shot = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 } });
     return Buffer.from(shot.data, 'base64');
 }
 
 // La página que hay abierta (1748 px de ancho), en una hoja A5 sin márgenes.
 async function printA5() {
-    const pdf = await call('Page.printToPDF', { paperWidth: 148 / 25.4, paperHeight: 210 / 25.4, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0, printBackground: true, scale: 148 / 25.4 * 96 / 1748 });
+    const pdf = await send('Page.printToPDF', { paperWidth: 148 / 25.4, paperHeight: 210 / 25.4, marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0, printBackground: true, scale: 148 / 25.4 * 96 / 1748 });
     return Buffer.from(pdf.data, 'base64');
 }
 
@@ -256,5 +221,4 @@ if (asked === 'todo' || asked === 'apps') {
         process.stdout.write(`carteles/apps/cartel-${app[2]}.png y .pdf → ${appUrl(app[2])}\n`);
     }
 }
-socket.close();
-browser.kill();
+close(0);
