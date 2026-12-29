@@ -14,8 +14,14 @@ class FeedTrust
     {
     }
 
+    // El feed repite el horario. En Euskotren, que se sabe que lo hace (live_repeats_schedule), basta con que no se aparten
+    // más de la mitad de los viajes en marcha: el 29-12-2026, por un minuto en 2 trenes de 182, salían todos en directo con
+    // 2 o 3 min de retraso que no eran. En un directo de verdad (los tranvías, en el mismo feed) se apartan casi todos.
     public function copiesSchedule(array $aByJourney): bool
     {
+        if (!empty(\Core\Config::current()['live_repeats_schedule'])) {
+            return $this->mostlyRepeats($aByJourney);
+        }
         foreach ($aByJourney as $sJourneyId => $aLive) {
             if (empty($aLive['times'])) {
                 return false;
@@ -28,6 +34,39 @@ class FeedTrust
             }
         }
         return !empty($aByJourney);
+    }
+
+    // Sin ninguno en marcha (de madrugada) se miran todos.
+    private function mostlyRepeats(array $aByJourney): bool
+    {
+        $aChecked = array_filter($aByJourney, fn(array $aLive, $JourneyId) => $this->running((string)$JourneyId, $aLive), ARRAY_FILTER_USE_BOTH);
+        if ($aChecked === []) {
+            $aChecked = $aByJourney;
+        }
+        $aApart = array_filter($aChecked, fn(array $aLive, $JourneyId) => $this->departs((string)$JourneyId, $aLive), ARRAY_FILTER_USE_BOTH);
+        return $aChecked !== [] && \count($aApart) * 2 <= \count($aChecked);
+    }
+
+    private function running(string $sJourneyId, array $aLive): bool
+    {
+        $aStops = $this->Stops->of($sJourneyId);
+        $iNow = $this->iNowSeconds + ($aLive['shift'] ?? 0);
+        return $aStops !== [] && (int)$aStops[0]['departure_seconds'] <= $iNow && (int)end($aStops)['arrival_seconds'] >= $iNow;
+    }
+
+    // El viaje se aparta de su horario: lleva un retraso o alguna hora que no es la suya.
+    private function departs(string $sJourneyId, array $aLive): bool
+    {
+        if (empty($aLive['times'])) {
+            return $aLive['delay'] !== 0;
+        }
+        foreach ($this->Stops->of($sJourneyId) as $aStop) {
+            $iTime = $aLive['times'][(int)$aStop['seq_order']] ?? null;
+            if ($iTime !== null && $iTime !== (int)$aStop['arrival_seconds'] && $iTime !== (int)$aStop['departure_seconds']) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function contradictsVehicles(array $aByJourney, array $aVehicles, array $aJourneyIds): bool
