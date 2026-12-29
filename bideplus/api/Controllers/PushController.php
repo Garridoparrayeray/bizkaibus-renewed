@@ -69,39 +69,34 @@ class PushController
     // Activa o actualiza los avisos de incidencias: la suscripción, los favoritos de todas las apps y el idioma.
     public function saveIncidents(Request $Req, array $aParams): void
     {
-        $aBody = $Req->json();
-        $aSubscription = Push::subscription($aBody['subscription'] ?? null);
-        if ($aSubscription === null) {
-            Response::error('Invalid subscription', 400);
-            return;
-        }
-        if (!Push::allowClient('save', Push::MAX_SAVES_PER_HOUR)) {
-            Response::json(['status' => 'limit'], 429);
-            return;
-        }
-        $sStatus = IncidentAlerts::save($aSubscription, IncidentAlerts::favorites($aBody['favorites'] ?? null), Push::lang($aBody['lang'] ?? null));
-        $iStatus = 200;
-        if ($sStatus !== 'saved') {
-            $iStatus = 503;
-        }
-        Response::json(['status' => $sStatus], $iStatus);
+        $this->saveSubscription($Req, static fn (array $aSubscription, array $aBody): string => IncidentAlerts::save(
+            $aSubscription,
+            IncidentAlerts::favorites($aBody['favorites'] ?? null),
+            Push::lang($aBody['lang'] ?? null),
+        ));
     }
 
     public function removeIncidents(Request $Req, array $aParams): void
     {
-        $sEndpoint = (string)($Req->json()['endpoint'] ?? '');
-        if (!WebPush::allowedEndpoint($sEndpoint)) {
-            Response::error('Invalid subscription', 400);
-            return;
-        }
-        if (!IncidentAlerts::remove($sEndpoint)) {
-            Response::json(['status' => 'unavailable'], 503);
-            return;
-        }
-        Response::json(['status' => 'removed']);
+        $this->removeSubscription($Req, IncidentAlerts::remove(...));
     }
 
+    // Lo mismo con los avisos de novedades de Bide+.
     public function saveUpdates(Request $Req, array $aParams): void
+    {
+        $this->saveSubscription($Req, static fn (array $aSubscription, array $aBody): string => UpdateAlerts::save(
+            $aSubscription,
+            Push::lang($aBody['lang'] ?? null),
+        ));
+    }
+
+    public function removeUpdates(Request $Req, array $aParams): void
+    {
+        $this->removeSubscription($Req, UpdateAlerts::remove(...));
+    }
+
+    // Comprueba la suscripción y el tope de altas por hora antes de guardar. $Save devuelve «saved» o qué ha fallado.
+    private function saveSubscription(Request $Req, \Closure $Save): void
     {
         $aBody = $Req->json();
         $aSubscription = Push::subscription($aBody['subscription'] ?? null);
@@ -113,7 +108,7 @@ class PushController
             Response::json(['status' => 'limit'], 429);
             return;
         }
-        $sStatus = UpdateAlerts::save($aSubscription, Push::lang($aBody['lang'] ?? null));
+        $sStatus = $Save($aSubscription, $aBody);
         $iStatus = 200;
         if ($sStatus !== 'saved') {
             $iStatus = 503;
@@ -121,14 +116,14 @@ class PushController
         Response::json(['status' => $sStatus], $iStatus);
     }
 
-    public function removeUpdates(Request $Req, array $aParams): void
+    private function removeSubscription(Request $Req, \Closure $Remove): void
     {
         $sEndpoint = (string)($Req->json()['endpoint'] ?? '');
         if (!WebPush::allowedEndpoint($sEndpoint)) {
             Response::error('Invalid subscription', 400);
             return;
         }
-        if (!UpdateAlerts::remove($sEndpoint)) {
+        if (!$Remove($sEndpoint)) {
             Response::json(['status' => 'unavailable'], 503);
             return;
         }

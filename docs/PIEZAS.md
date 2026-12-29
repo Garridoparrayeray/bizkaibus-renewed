@@ -332,6 +332,7 @@ Notificaciones: `Push`, `WebPush`, `ArrivalAlerts`, `IncidentAlerts`, `UpdateAle
 | `app-page.php` + `app.php` | la app de una red, parada o línea (`page-content.php`) |
 | `estado.php` | `/estado`; `js/estado.js` pide `/api/status` y `/api/alerts` de cada red cada 60 s |
 | `network-map.php` | `/mapa` |
+| `page-head.php` | la cabecera de `/estado` y `/mapa`: título, imagen para compartir, iconos y datos para buscadores |
 | `screen.php` | `/pantalla/{id}?red=`: pantalla grande de una parada, `noindex` |
 | `legal.php` | aviso legal |
 | `bide-components.php` | piezas comunes: Ajustes, versión, sugerencias, datos estructurados |
@@ -861,7 +862,7 @@ ahí en el siguiente paquete. Los dos dominios de Cloudflare son los de Cloudfla
     `FAQPage` (`bideFaqJsonLd`);
   - `app-page.php`: `SoftwareApplication`, `WebPage`, `BreadcrumbList` y la parada como `BusStop`, `SubwayStation` o
     `TrainStation` con `GeoCoordinates` y `PostalAddress`;
-  - `estado.php` y `network-map.php` llevan el suyo.
+  - `estado.php` y `network-map.php`: `WebSite`, `Organization` y `WebPage` (`page-head.php`).
 - `meta robots` en `app.php`: `noindex,nofollow` en el dominio de la copia de prueba; `noindex,follow` en las páginas
   marcadas `$bNoIndex`.
 - Títulos y descripciones: `Core\Seo` (60 caracteres; 120–155) con `seo` de cada ficha.

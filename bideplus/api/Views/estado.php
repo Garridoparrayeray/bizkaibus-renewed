@@ -1,64 +1,18 @@
 <?php
-use Core\Lang;
 use Core\Networks;
 
-$aSite = require __DIR__ . '/../Config/site.php';
-require_once __DIR__ . '/bide-components.php';
+$sPagePath = '/estado';
+$sTitleKey = 'status.seoTitle';
+$sDescriptionKey = 'status.seoDescription';
 $sWordmark = require __DIR__ . '/wordmark.php';
-$sLang = Lang::current();
-$sTitle = Lang::t('status.seoTitle', $sLang);
-$sDescription = Lang::t('status.seoDescription', $sLang);
-$sCanonicalEs = $aSite['url'] . '/estado';
-$sCanonical = Lang::url($sCanonicalEs, $sLang);
-$sOgImage = $aSite['url'] . '/icons-bide-rojo/og-image.png';
-$aJsonLd = [
-    '@context' => 'https://schema.org',
-    '@graph' => array_merge(bideSiteJsonLd($sLang), [
-        ['@type' => 'WebPage', 'name' => $sTitle, 'description' => $sDescription, 'url' => $sCanonical, 'inLanguage' => $sLang] + bideSiteRefs(),
-    ]),
-];
 $aPrecision = [
     ['range' => '0–3', 'bide' => 96, 'timetable' => 24],
     ['range' => '3–6', 'bide' => 90, 'timetable' => 24],
     ['range' => '6–10', 'bide' => 82, 'timetable' => 23],
     ['range' => '10–20', 'bide' => 67, 'timetable' => 25],
 ];
+require __DIR__ . '/page-head.php';
 ?>
-<!DOCTYPE html>
-<html lang="<?= $sLang ?>" data-server-lang="<?= $sLang ?>">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title><?= htmlspecialchars($sTitle) ?></title>
-    <meta name="description" content="<?= htmlspecialchars($sDescription) ?>">
-<?php if ($bMiamorDomain): ?>
-    <meta name="robots" content="noindex, nofollow">
-<?php else: ?>
-    <meta name="robots" content="index, follow, max-image-preview:large">
-<?php endif; ?>
-    <link rel="canonical" href="<?= htmlspecialchars($sCanonical) ?>">
-    <?= Lang::alternates($sCanonicalEs) ?>
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="<?= htmlspecialchars($aSite['name']) ?>">
-    <meta property="og:url" content="<?= htmlspecialchars($sCanonical) ?>">
-    <meta property="og:title" content="<?= htmlspecialchars($sTitle) ?>">
-    <meta property="og:description" content="<?= htmlspecialchars($sDescription) ?>">
-    <meta property="og:image" content="<?= htmlspecialchars($sOgImage) ?>">
-    <meta property="og:image:type" content="image/png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="<?= htmlspecialchars(Lang::t('seo.imageAlt', $sLang)) ?>">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="<?= htmlspecialchars($sOgImage) ?>">
-    <meta name="twitter:image:alt" content="<?= htmlspecialchars(Lang::t('seo.imageAlt', $sLang)) ?>">
-    <meta name="theme-color" content="#FFFFFF">
-    <link rel="manifest" href="/manifest-bide.json">
-    <link rel="icon" href="/icons-bide-rojo/bide-icon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="apple-touch-icon" href="/icons-bide-rojo/apple-touch-icon.png">
-    <link rel="preload" href="/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/fonts/fonts.css">
     <link rel="stylesheet" href="/css/style-bide.css">
     <link rel="stylesheet" href="/css/style-map.css">
     <link rel="stylesheet" href="/css/style-networks.css">
@@ -70,7 +24,6 @@ $aPrecision = [
     <script src="/js/estado.js" defer></script>
     <script src="/js/lang-offer.js" defer></script>
     <script type="module" src="/lib/plusa-footer/plusa-footer.js"></script>
-    <script type="application/ld+json"><?= json_encode($aJsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 </head>
 <body class="page-status">
     <header class="map-top">

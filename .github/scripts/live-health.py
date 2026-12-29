@@ -111,26 +111,23 @@ def cron_unknown(report):
     return None
 
 
-def check(network, report):
-    errors = []
-    notices = []
-    if report is None:
-        return errors, notices, 'sin directo'
-    until = report.get('publishedUntil')
-    if until and until < today():
-        errors.append(f'el horario publicado caducó el {until}')
-    if report.get('noLive'):
-        return errors, notices, f'sin directo, horario hasta {until}'
-    if report.get('error') or not report.get('ok'):
-        message = f"el feed no responde o viene vacío ({report.get('error') or 'sin datos'})"
-        if reduced_service(report):
-            notices.append(message + '; hoy hay huelga o servicio reducido')
-        elif report.get('oftenEmpty') and not little_scheduled(report) and empty_too_long(report):
-            errors.append(message + f', y con servicio lleva más de {MAX_EMPTY_HOURS} h sin venir lleno')
-        elif report.get('oftenEmpty') or little_scheduled(report):
-            notices.append(message)
-        else:
-            errors.append(message)
+def feed_empty(report, errors, notices):
+    """El feed no responde o viene vacío: un fallo, salvo que ese día o en esa red sea lo normal."""
+    if not report.get('error') and report.get('ok'):
+        return
+    message = f"el feed no responde o viene vacío ({report.get('error') or 'sin datos'})"
+    if reduced_service(report):
+        notices.append(message + '; hoy hay huelga o servicio reducido')
+    elif report.get('oftenEmpty') and not little_scheduled(report) and empty_too_long(report):
+        errors.append(message + f', y con servicio lleva más de {MAX_EMPTY_HOURS} h sin venir lleno')
+    elif report.get('oftenEmpty') or little_scheduled(report):
+        notices.append(message)
+    else:
+        errors.append(message)
+
+
+def feed_unusable(report, errors, notices):
+    """El feed trae datos, pero no se casan con el horario o no dicen nada nuevo."""
     if report.get('matching') == 'stops' and report.get('feedTrips'):
         message = 'ningún viaje del feed está en el horario: se empareja por paradas y hora'
         if little_scheduled(report):
@@ -145,28 +142,52 @@ def check(network, report):
         notices.append('las horas del feed contradicen al GPS: manda el GPS')
     if report.get('vehicles') and report.get('fresh', report.get('withTime')) == 0:
         notices.append('el feed repite datos sin hora de hoy: sale con el horario')
+
+
+def delays_not_credible(report, errors, notices):
+    """Los retrasos que se enseñan: ni disparatados ni distintos de la hora que publica el operador."""
     delays = report.get('delayMinutes')
     compared = report.get('compared', 0)
     off_operator = report.get('offOperator', 0)
-    shows_operator_times = compared >= MIN_COMPARED and off_operator / compared <= MAX_OFF_OPERATOR_SHARE
+    enough = compared >= MIN_COMPARED
+    off_too_often = enough and off_operator / compared > MAX_OFF_OPERATOR_SHARE
     # Larga distancia (operatorDelays): se retrasa horas de verdad y no lleva tope, el retraso es el del operador.
-    shows_operator_times = shows_operator_times or bool(report.get('operatorDelays'))
+    shows_operator_times = (enough and not off_too_often) or bool(report.get('operatorDelays'))
     if delays and report.get('live', 0) >= MIN_LIVE:
         if delays['median'] > MAX_MEDIAN_MINUTES or delays['p95'] > MAX_P95_MINUTES:
-            message = f"retrasos grandes: mediana {delays['median']} min, p95 {delays['p95']} min"
+            figures = f"mediana {delays['median']} min, p95 {delays['p95']} min"
             if shows_operator_times:
-                notices.append(message + '; son los que publica el operador y salen tal cual')
+                notices.append(f'retrasos grandes: {figures}; son los que publica el operador y salen tal cual')
             else:
-                errors.append(message.replace('retrasos grandes', 'retrasos no creíbles'))
-    if compared >= MIN_COMPARED and off_operator / compared > MAX_OFF_OPERATOR_SHARE:
+                errors.append(f'retrasos no creíbles: {figures}')
+    if off_too_often:
         errors.append(f'{off_operator} de {compared} llegadas se apartan de la hora que publica el operador')
-    summary = []
-    for key in ('scheduled', 'vehicles', 'feedTrips', 'trains', 'matched', 'live', 'compared', 'offOperator'):
-        if key in report:
-            summary.append(f'{key} {report[key]}')
+
+
+def figures_line(report):
+    keys = ('scheduled', 'vehicles', 'feedTrips', 'trains', 'matched', 'live', 'compared', 'offOperator')
+    figures = [f'{key} {report[key]}' for key in keys if key in report]
+    delays = report.get('delayMinutes')
     if delays:
-        summary.append(f"retraso mediana {delays['median']} · p95 {delays['p95']} · máx {delays['max']} min")
-    return errors, notices, ', '.join(summary)
+        figures.append(f"retraso mediana {delays['median']} · p95 {delays['p95']} · máx {delays['max']} min")
+    return ', '.join(figures)
+
+
+def check(report):
+    """Los errores, los avisos y el resumen en cifras de una red (report: lo que da /api/status)."""
+    errors = []
+    notices = []
+    if report is None:
+        return errors, notices, 'sin directo'
+    until = report.get('publishedUntil')
+    if until and until < today():
+        errors.append(f'el horario publicado caducó el {until}')
+    if report.get('noLive'):
+        return errors, notices, f'sin directo, horario hasta {until}'
+    feed_empty(report, errors, notices)
+    feed_unusable(report, errors, notices)
+    delays_not_credible(report, errors, notices)
+    return errors, notices, figures_line(report)
 
 
 def main():
@@ -186,11 +207,11 @@ def main():
                 print(f'::error::{silent}')
             if unknown:
                 print(f'::notice::{unknown}')
-        errors, notices, summary = check(network, report)
+        errors, notices, summary = check(report)
         if errors:
             print(f'{network}: ' + '; '.join(errors) + f'; se vuelve a mirar en {RETRY_SECONDS} s')
             time.sleep(RETRY_SECONDS)
-            errors, notices, summary = check(network, status(base, network, 2))
+            errors, notices, summary = check(status(base, network, 2))
         state = 'bien'
         if notices:
             state = 'aviso: ' + '; '.join(notices)

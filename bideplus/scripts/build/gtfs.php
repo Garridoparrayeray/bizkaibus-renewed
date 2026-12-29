@@ -618,29 +618,11 @@ class Gtfs
 
     public static function streamStopTimesByTrip(ZipArchive $Zip, array|null $aKnownStops = null): Generator
     {
-        $Stream = $Zip->getStream('stop_times.txt');
-        if ($Stream === false) {
-            fwrite(STDERR, "Could not open stop_times.txt stream\n");
-            exit(1);
-        }
-        $aHeader = self::readCsvHeader($Stream);
-
         $aByTrip = [];
-
-        $iDropped = 0;
         $iRows = 0;
         $aUnknownStops = [];
-        while (($aRow = fgetcsv($Stream, 0, ',', '"', '')) !== false) {
-            if ($aRow === null || $aRow === [null]) {
-                continue;
-            }
+        foreach (self::readCsv($Zip, 'stop_times.txt') as $aAssoc) {
             $iRows++;
-            $aRow = self::fitRow($aRow, count($aHeader));
-            if ($aRow === null) {
-                $iDropped++;
-                continue;
-            }
-            $aAssoc = array_combine($aHeader, array_map('trim', $aRow));
             $sTripId = $aAssoc['trip_id'];
             $sStopId = self::stripFloatIdSuffix($aAssoc['stop_id']);
             if ($aKnownStops !== null && !isset($aKnownStops[$sStopId])) {
@@ -674,8 +656,6 @@ class Gtfs
                 'bookingRuleId' => $aAssoc['pickup_booking_rule_id'] ?? '',
             ];
         }
-        fclose($Stream);
-        self::reportDropped('stop_times.txt', $iDropped, $iRows);
         self::reportUnknownStops($aUnknownStops, $iRows, count($aKnownStops ?? []));
 
         $aFrequencies = self::loadFrequencies($Zip);

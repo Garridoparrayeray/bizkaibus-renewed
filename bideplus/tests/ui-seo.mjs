@@ -1,24 +1,12 @@
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
 // Lo que ve un buscador que ejecuta JavaScript: el título y el idioma de la página no cambian tras el JS, aunque el
 // navegador esté en otro idioma; y sin poder leer /api/ (robots.txt) la parada o la línea siguen con su contenido.
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9376);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-seo-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
-
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
 let blockApi = false;
-ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
+const onEvent = (m) => {
     // Como un buscador que respeta «Disallow: /api/»: la petición no sale, pero hay red.
     if (m.method === 'Fetch.requestPaused') {
         const blocked = blockApi && new URL(m.params.request.url).pathname.startsWith('/api/');
@@ -26,28 +14,10 @@ ws.onmessage = e => {
         else send('Fetch.continueRequest', { requestId: m.params.requestId });
     }
 };
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
-const waitTrue = async (expr, ms = 10000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(300);
-    }
-    return false;
-};
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
-const go = async (url, wait = 3000) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
+
+const { send, ev, waitTrue, go, close } = await openPage(PORT, 'bide-seo-', { onEvent, settle: 3000 });
+const { check, report } = checklist('SEO en el navegador');
+
 // El título y el idioma que da el servidor, sin JavaScript.
 const served = async (url) => {
     const html = await (await fetch(BASE + url)).text();
@@ -147,9 +117,4 @@ check('el aviso de idioma no está mientras carga la página', (await ev("!docum
 check('y sale después, en inglés', await waitTrue("(document.querySelector('.bide-lang-offer-switch') || {}).textContent === 'Continue in English'"));
 await ev('localStorage.clear(); true');
 
-for (const line of results) console.log(line);
-const failed = results.filter(r => r.startsWith('MAL')).length;
-console.log(`\nRESULTADO SEO en el navegador: ${results.length - failed}/${results.length} OK`);
-let exitCode = 0;
-if (failed) exitCode = 1;
-shutdown(exitCode);
+close(report());
