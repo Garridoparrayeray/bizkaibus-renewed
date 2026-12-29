@@ -221,8 +221,8 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/<fich
    - Las del planificador del motor, en `bideplus/engine/planner`: `tests/quality.py`, `tests/scenarios.py`,
      `tests/places.mjs`, `tests/live-capture.py`, un driver en C compilado con AddressSanitizer y UBSan, y
      `tests/scenarios.py` y `tests/pareto.py` con ese driver.
-   - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/offline-schedule.mjs`, `tests/schedule-periods.mjs`,
-     `tests/linkify.mjs`, `tests/aviso-script.py`.
+   - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/seo-check.py`, `tests/offline-schedule.mjs`,
+     `tests/schedule-periods.mjs`, `tests/linkify.mjs`, `tests/fares.mjs`, `tests/aviso-script.py`.
    - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/vercel-deploy.py` y
      `tests/rebuild-commit.py`.
    - Las de navegador (`CHROME_PATH=google-chrome`): `ui-battery.mjs`, `ui-offline.mjs`, `ui-alerts.mjs`,
@@ -1275,7 +1275,7 @@ Diferencias entre «Tests» y `run-all.py`:
 | Prueba | «Tests» (CI) | `run-all.py` |
 |---|---|---|
 | planificador del motor (`engine/planner/tests/*`, driver con sanitizers) | sí | no |
-| `tests/seo-check.py` | no | sí |
+| `tests/seo-check.py` | sí | sí |
 | `tests/vercel-launcher.mjs` | no | sí |
 | `tests/ui-seo.mjs` | no | sí |
 | datos del planificador publicado para `ui-route.mjs` | sí (los baja de la release `planificador`) | solo si tienes `planificador/build/data`; sin ellos, la prueba lo dice y no prueba nada |

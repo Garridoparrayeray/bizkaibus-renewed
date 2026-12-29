@@ -7,20 +7,9 @@ putenv('GEOCODE_MAX_NEW=2');
 putenv('GEOCODE_MAX_RETRIES=1');
 
 require __DIR__ . '/../scripts/build-database.php';
+require __DIR__ . '/expect.php';
 
 use Build\Geocode;
-
-$aFailures = [];
-$Expect = function (string $sName, bool $bOk) use (&$aFailures): void {
-    $sLabel = 'OK  ';
-    if (!$bOk) {
-        $sLabel = 'MAL ';
-    }
-    echo $sLabel . $sName . "\n";
-    if (!$bOk) {
-        $aFailures[] = $sName;
-    }
-};
 
 file_put_contents($sCachePath, json_encode([
     '43.001,-3.001' => 'Zona conocida',
@@ -75,9 +64,4 @@ $aSkipped = Geocode::geocodeStops($aStops, true, $Lookup);
 $Expect('con skip (Metro) no se consulta nada y la zona queda vacia', $aSkipped[1]['area'] === '');
 
 @unlink($sCachePath);
-if (!empty($aFailures)) {
-    echo "\nRESULTADO geocache: FALLA -> " . implode('; ', $aFailures) . "\n";
-    exit(1);
-}
-echo "\nRESULTADO geocache: OK\n";
-exit(0);
+$Finish('geocache');

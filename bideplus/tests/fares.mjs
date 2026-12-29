@@ -1,13 +1,7 @@
 // El precio del billete sencillo de cada tramo del planificador (js/route/fares.js). Uso: node tests/fares.mjs
-const results = [];
-function check(name, ok, detail = '') {
-    results.push(ok);
-    if (ok) {
-        console.log('OK  ' + name);
-        return;
-    }
-    console.log('MAL ' + name + ' — ' + detail);
-}
+import { checklist } from './checks.mjs';
+
+const { check, report } = checklist('tarifas');
 
 const TEXTS = {
     'route.cost.unknown': 'Sin datos',
@@ -121,8 +115,4 @@ check('Tuvisa: la línea que no está en las reglas del GTFS lleva el precio de 
 check('la nota nombra las tarjetas de las redes del viaje, sin repetir', fares.noteText(full) === 'Con billete sencillo, sin tarjeta. Con tarjeta (Barik) sale más barato.', fares.noteText(full));
 check('sin tarjetas conocidas, la nota general', fares.noteText(none) === TEXTS['route.cost.note']);
 
-const iBad = results.filter((ok) => !ok).length;
-console.log(`\nRESULTADO tarifas: ${results.length - iBad} bien, ${iBad} mal`);
-if (iBad > 0) {
-    process.exit(1);
-}
+process.exit(report());

@@ -5,6 +5,7 @@ import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checklist } from './checks.mjs';
 
 // El lanzador de las funciones de Vercel (scripts/vercel-launcher.py) con el vercel-php de vercel.json y un PHP de
 // verdad: con muchas peticiones a la vez en el arranque en frío, ninguna falla (antes, ECONNREFUSED en casi todas), y
@@ -17,15 +18,7 @@ const AFTER_CRASH = 5;
 const PORT = 4567;
 const SETTLE_MS = 300;
 const PHP_PATTERN = '[p]hp -c php.ini -S 0.0.0.0:3000';
-const results = [];
-const check = (sName, bOk, detail) => {
-    results.push(bOk);
-    if (bOk) {
-        console.log('OK  ' + sName);
-        return;
-    }
-    console.log('MAL ' + sName + ' — ' + JSON.stringify(detail));
-};
+const { check, report } = checklist('lanzador de Vercel');
 
 const runtime = JSON.parse(readFileSync(join(ROOT, 'vercel.json'), 'utf8')).functions['api/index.php'].runtime;
 const folder = mkdtempSync(join(tmpdir(), 'bide-launcher-'));
@@ -71,8 +64,4 @@ try {
     killPhp();
     rmSync(folder, { recursive: true, force: true });
 }
-if (!results.every(Boolean)) {
-    console.log('RESULTADO lanzador de Vercel: FALLA');
-    process.exit(1);
-}
-console.log('RESULTADO lanzador de Vercel: OK');
+process.exit(report());
