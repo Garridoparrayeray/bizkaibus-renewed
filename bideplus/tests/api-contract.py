@@ -241,9 +241,11 @@ for name, cfg in NETS.items():
                 fails.append(f'{name} {sid}: las salidas no vienen ordenadas por hora de llegada prevista')
         # Hoy ya no sale ninguna más: las de mañana, detrás de las de hoy y con su horario, sin el directo de hoy. Con
         # andenes, en cada andén (la noche de Nochebuena, Euskotren enlaza las de hoy y las de mañana en los dos).
+        # La que probablemente ya pasó va al final siempre: pasado el último bus del día, también detrás de las de mañana.
         by_platform = {}
         for x in dep.get('departures') or []:
-            by_platform.setdefault(x.get('platformId'), []).append(bool(x.get('tomorrow')))
+            if x.get('status') != 'likely_departed':
+                by_platform.setdefault(x.get('platformId'), []).append(bool(x.get('tomorrow')))
         if any(flags != sorted(flags) for flags in by_platform.values()):
             fails.append(f'{name} {sid}: una salida de mañana delante de una de hoy')
         for x in dep.get('departures') or []:
