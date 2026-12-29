@@ -97,9 +97,17 @@ const onMore = (message) => {
     }
 };
 
+// El planificador no arranca (sus datos no han llegado o no valen): se dice, y recargar la página lo intenta otra vez,
+// con la búsqueda que lleva la dirección.
+const showFailure = (error) => {
+    const sDetail = t('planner.failure.detail', { detail: error.message.replace(/[.\s]+$/, '') });
+    renderProblem(app, I18n.t('route.failed'), sDetail, [{ text: t('planner.problem.retry'), run: () => window.location.reload() }]);
+};
+
 const onFailed = (failure) => {
-    markFailed(new Error(failure.message));
-    renderProblem(app, I18n.t('route.failed'), t('planner.failure.detail', { detail: failure.message.replace(/[.\s]+$/, '') }), []);
+    const error = new Error(failure.message);
+    markFailed(error);
+    showFailure(error);
 };
 
 app.wake = () => {
@@ -310,7 +318,8 @@ const runSearch = async () => {
     try {
         await ready;
     } catch (error) {
-        showSearching(app, false);
+        // Al empezar a buscar se han quitado los avisos: también el de que no arranca, si ya había salido.
+        showFailure(error);
         return null;
     }
     const request = await requestFor();
