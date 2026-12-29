@@ -31,6 +31,7 @@ STEPS = [
     ('Aviso general (script del workflow)', [PY, 'tests/aviso-script.py']),
     ('Vigilante del directo (retrasos)', [PY, 'tests/live-health.py']),
     ('Poda de los acumulados de la captura', [PY, 'tests/podar-acumulado.py']),
+    ('Paquetes del planificador en las pruebas', [PY, 'tests/planner-packs.py']),
     ('Despliegue a Vercel (limpieza y tamaño)', [PY, 'tests/vercel-deploy.py']),
     ('Lanzador de Vercel (PHP en frío y caído)', ['node', 'tests/vercel-launcher.mjs']),
     ('Commit del bot tras desplegar', [PY, 'tests/rebuild-commit.py']),

@@ -1,25 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9362);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-tests-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
-
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
-const problems = [];
 let where = '';
-ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`[${where}] EXCEPCION ${m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text}`);
+const onEvent = (m) => {
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') problems.push(`[${where}] console.error ${(m.params.args[0]?.value || m.params.args[0]?.description || '').toString().slice(0, 140)}`);
     if (m.method === 'Network.responseReceived') {
         const { status, url } = m.params.response;
@@ -29,32 +15,12 @@ ws.onmessage = e => {
         problems.push(`[${where}] carga fallida ${m.params.errorText}`);
     }
 };
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
+
+const { send, ev, waitTrue, go, problems, close } = await openPage(PORT, 'bide-tests-', { onEvent, where: () => `[${where}] `, settle: 2800 });
+const { check, skip, report } = checklist('UI');
+
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
 
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-    if (process.env.VERBOSE) console.log(line);
-};
-const skip = (name, why) => results.push(`SKIP ${name} — ${why}`);
-const until = async (expr, max = 15000) => {
-    const start = Date.now();
-    while (Date.now() - start < max) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(250);
-    }
-    return false;
-};
-const go = async (url, wait = 2800) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
 const search = async (q, wait = 3200) => {
     await ev(`(()=>{const i=document.getElementById('search-input');i.value='${q}';i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('search-form').requestSubmit();})()`);
     await sleep(wait);
@@ -89,7 +55,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         check(`${tag} aparecen resultados de busqueda`, (await ev("document.querySelectorAll('#search-results .pill').length")) > 0);
         await ev("document.querySelector('#search-results .pill').click()");
         // La ficha sale con las salidas y los avisos ya puestos: se espera a que salga, no un tiempo fijo.
-        check(`${tag} se abre la ficha de la parada`, await until(`!document.getElementById('${a.panel}').hidden`));
+        check(`${tag} se abre la ficha de la parada`, await waitTrue(`!document.getElementById('${a.panel}').hidden`));
         await sleep(500);
         let favBtn = 'platform-favorite';
         if (a.panel === 'live-card') {
@@ -108,7 +74,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         if (a.panel === 'live-card') {
             pick = '#live-timetable-lines:not([hidden]) .pill, #live-timetable-link:not([hidden]), #live-more-list a';
         }
-        await until(`!!document.querySelector('${pick}')`);
+        await waitTrue(`!!document.querySelector('${pick}')`);
         // De noche, sin próximas salidas, la tarjeta lista las líneas de la parada; las que terminan en ella no tienen salidas
         // desde aquí (tabla vacía con razón). Se prueba cada candidata hasta dar con una que salga de la parada.
         const candidates = await ev(`document.querySelectorAll('${pick}').length`);
@@ -120,7 +86,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
             await ev("document.getElementById('timetable-body').innerHTML='';document.getElementById('timetable-empty').hidden=true;"
                 + "document.getElementById('filter-hour-from').value='00:00';document.getElementById('filter-hour-to').value='23:59';"
                 + setDate(date));
-            await until("document.querySelectorAll('#timetable-body tr').length > 0 || !document.getElementById('timetable-empty').hidden");
+            await waitTrue("document.querySelectorAll('#timetable-body tr').length > 0 || !document.getElementById('timetable-empty').hidden");
             return ev("document.querySelectorAll('#timetable-body tr').length");
         };
         let todayValue = '';
@@ -133,7 +99,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
             const opened = `!document.getElementById('timetable-section').hidden && decodeURIComponent(location.pathname) === '/lines/${lineId}'`;
             for (let attempt = 0; attempt < 3; attempt++) {
                 await ev(`(()=>{const c=document.querySelectorAll('${pick}')[${index}];if(c)c.click();})()`);
-                if (await until(opened, 5000)) break;
+                if (await waitTrue(opened, 5000)) break;
             }
             if (todayValue === '') todayValue = await ev("document.getElementById('filter-date').value");
             shownDay = a.serviceDate;
@@ -159,15 +125,15 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         check(`${tag} aviso de fecha sin publicar oculto hoy`, noteToday === '' || (publishedUntil !== '' && publishedUntil < localToday), noteDetail);
         // El primer día que el horario de esta red ya no cubre (Bilbobus publica hasta junio de 2027).
         await ev(`(()=>{const d=document.getElementById('filter-date');d.value='${a.beyond}';d.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-        await until("!document.getElementById('timetable-note').hidden");
+        await waitTrue("!document.getElementById('timetable-note').hidden");
         check(`${tag} aviso de fecha sin publicar visible en el futuro`, (await ev("document.getElementById('timetable-note').hidden")) === false, (await ev("document.getElementById('timetable-note').textContent")).slice(0, 60));
         await ev(setDate(shownDay));
         let noteBack = "!document.getElementById('timetable-note').hidden";
         if (noteToday === '') noteBack = "document.getElementById('timetable-note').hidden";
-        await until(noteBack);
+        await waitTrue(noteBack);
         check(`${tag} aviso vuelve a ocultarse al volver a hoy`, (await ev("document.getElementById('timetable-note').hidden")) === (noteToday === ''));
         await ev("document.querySelector('#timetable-body tr').click()");
-        await until("document.getElementById('vehicle-modal').open");
+        await waitTrue("document.getElementById('vehicle-modal').open");
         check(`${tag} modal del tren abre`, (await ev("document.getElementById('vehicle-modal').open")) === true, await ev("document.getElementById('modal-line').textContent"));
         if (a.key === 'metro') {
             // «Sin seguimiento en vivo» también contiene «en vivo»: solo cuenta un tren que de verdad va en directo.
@@ -213,7 +179,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         }
         await ev("document.getElementById('legal-open').click()");
         // Se pide la primera vez que se abre (js/deferred.js).
-        check(`${tag} aviso legal abre`, await until("!!document.getElementById('legal-panel') && document.getElementById('legal-panel').open"));
+        check(`${tag} aviso legal abre`, await waitTrue("!!document.getElementById('legal-panel') && document.getElementById('legal-panel').open"));
         await ev("document.getElementById('legal-close').click()");
         await ev("document.getElementById('home-link').click()");
         await sleep(400);
@@ -226,19 +192,7 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
 }
 
 // El resumen y la salida (con ONLY_APPS, justo después de las redes).
-const finish = () => {
-    const unique = [...new Set(problems)];
-    const bad = results.filter(r => r.startsWith('MAL')).length;
-    const ok = results.filter(r => r.startsWith('OK')).length;
-    const skipped = results.filter(r => r.startsWith('SKIP')).length;
-    console.log(results.join('\n'));
-    console.log(`\nRESULTADO UI: ${ok} OK, ${bad} MAL, ${skipped} SKIP, ${unique.length} problemas de consola/red`);
-    for (const p of unique.slice(0, 25)) console.log(' -', p);
-    ws.close();
-    let exitCode = 0;
-    if (bad || unique.length) exitCode = 1;
-    shutdown(exitCode);
-};
+const finish = () => close(report(problems, 'problemas de consola/red'));
 if (onlyApps) finish();
 
 where = 'deep';
@@ -260,7 +214,7 @@ for (const [url, panel, name] of [
 ]) {
     await go(url);
     // La ficha se abre al llegar las salidas, y las de Renfe a veces tardan más de lo que dura una espera fija.
-    const opened = await until(`!document.getElementById('${panel}').hidden`);
+    const opened = await waitTrue(`!document.getElementById('${panel}').hidden`);
     check(`enlace directo ${name}`, opened && (await ev("getComputedStyle(document.querySelector('header')).position")) === 'sticky');
 }
 

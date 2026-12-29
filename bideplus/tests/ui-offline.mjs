@@ -1,56 +1,26 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9365);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-offline-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
-
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
 let currentHosts = new Set();
-ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
+const onEvent = (m) => {
     if (m.method === 'Network.requestWillBeSent') {
         try { currentHosts.add(new URL(m.params.request.url).host); } catch (e) { }
     }
 };
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
+
+const { send, ev, waitTrue, close } = await openPage(PORT, 'bide-offline-', { onEvent, settle: 3000 });
+const { check, skip, report } = checklist('offline');
+
 await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
 
-const waitTrue = async (expr, ms = 9000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(300);
-    }
-    return false;
-};
-
 const baseHost = new URL(BASE).host;
 const allowed = h => h === baseHost || /(^|\.)tile\.openstreetmap\.org$/.test(h) || /cartocdn\.com$/.test(h);
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
 const go = async (url, wait = 3000) => { currentHosts = new Set(); await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
 
 for (const [url, name] of [['/', 'menu Bide+'], ['/?red=bus', 'Bizkaibus+'], ['/?red=metro', 'Metro+'], ['/?red=euskotren', 'Euskotren+'], ['/?red=tranvia-bilbao', 'Tranvía Bilbao+'], ['/?red=tranvia-vitoria', 'Tranvía Vitoria+'], ['/?red=renfe', 'Renfe Cercanías+'], ['/?red=lurraldebus', 'Lurraldebus+'], ['/pagina-que-no-existe', 'pagina 404']]) {
@@ -175,13 +145,7 @@ if (chosenOffline && chosenOffline.search) {
     await goOwn('/stops/1137' + chosenOffline.search, 4000);
     check('servidor caido: desde «Empezar», la parada sale del horario guardado con la elegida en grande y «Tu viaje»', await waitTrue(`!document.getElementById('live-card').hidden && document.getElementById('live-line').textContent === ${JSON.stringify(chosenOffline.line)} && document.querySelector('#live-card .chosen-trip')?.textContent === 'Tu viaje'`), JSON.stringify(chosenOffline));
 } else {
-    results.push('SKIP servidor caido: desde «Empezar» (a esta hora no quedan dos salidas de hoy en la parada)');
+    skip('servidor caido: desde «Empezar»', 'a esta hora no quedan dos salidas de hoy en la parada');
 }
 
-const bad = results.filter(r => r.startsWith('MAL')).length;
-console.log(results.join('\n'));
-console.log(`\nRESULTADO offline: ${results.filter(r => r.startsWith('OK')).length} OK, ${bad} MAL`);
-ws.close();
-let exitCode = 0;
-if (bad) exitCode = 1;
-shutdown(exitCode);
+close(report());

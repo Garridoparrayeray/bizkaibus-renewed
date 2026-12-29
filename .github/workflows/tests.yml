@@ -167,6 +167,9 @@ jobs:
       - name: API contract (campos y tipos que usa la app)
         run: python tests/api-contract.py
 
+      - name: SEO en el HTML del servidor (canónicas, redirecciones, textos y sitemaps)
+        run: python tests/seo-check.py
+
       - name: Horarios sin conexión (las salidas guardadas son las de la API)
         run: node tests/offline-schedule.mjs
 
@@ -183,7 +186,7 @@ jobs:
         run: python tests/aviso-script.py
 
       - name: Vigilante del directo y poda de los acumulados (scripts de los workflows)
-        run: python tests/live-health.py && python tests/podar-acumulado.py && python tests/vercel-deploy.py && python tests/rebuild-commit.py
+        run: python tests/live-health.py && python tests/podar-acumulado.py && python tests/planner-packs.py && python tests/vercel-deploy.py && python tests/rebuild-commit.py
 
       - name: UI battery
         env:

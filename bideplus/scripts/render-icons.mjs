@@ -4,16 +4,13 @@
 // icons-<red>/glyph.svg (la marca en negro, para la cabecera), y escribe icon-512.png, icon-192.png,
 // apple-touch-icon.png (180, sin esquinas: las pone el iPhone), icon-maskable-512.png (sin esquinas y con la marca en
 // la zona segura del 80 %) y glyph.png (192). Usa el mismo navegador que las pruebas (CHROME_PATH).
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openPage, sleep } from '../tests/browser.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.CDP_PORT || 9399);
-const CHROME = process.env.CHROME_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const red = process.argv[2];
 const folder = join(ROOT, `icons-${red}`);
@@ -35,41 +32,7 @@ const jobs = [
 ];
 if (existsSync(join(folder, 'glyph.svg'))) jobs.push([readFileSync(join(folder, 'glyph.svg'), 'utf8'), 192, 'glyph.png']);
 
-const flags = ['--headless=new', '--disable-gpu', `--remote-debugging-port=${PORT}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'bide-icons-'))}`, 'about:blank'];
-// Como root (un contenedor) Chrome no arranca con su sandbox.
-if (process.env.CI || (process.getuid && process.getuid() === 0)) flags.unshift('--no-sandbox');
-const browser = spawn(CHROME, flags, { stdio: 'ignore' });
-
-let targets;
-for (let i = 0; i < 40 && !targets; i++) {
-    await sleep(500);
-    try {
-        targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();
-    } catch (e) {
-        // Todavía arrancando.
-    }
-}
-if (!targets) {
-    console.error(`No se ha podido abrir el navegador (${CHROME}); pon su ruta en CHROME_PATH.`);
-    browser.kill();
-    process.exit(1);
-}
-const ws = new WebSocket(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
-await new Promise((resolve) => (ws.onopen = resolve));
-let id = 0;
-const pending = new Map();
-ws.onmessage = (event) => {
-    const message = JSON.parse(event.data);
-    if (message.id && pending.has(message.id)) {
-        pending.get(message.id)(message.result);
-        pending.delete(message.id);
-    }
-};
-const send = (method, params = {}) => new Promise((resolve) => {
-    id += 1;
-    pending.set(id, resolve);
-    ws.send(JSON.stringify({ id, method, params }));
-});
+const { send, close } = await openPage(PORT, 'bide-icons-');
 
 // Una ventana donde quepa el icono más grande, a escala 1, y con el fondo transparente: fuera de las esquinas
 // redondeadas no queda nada pintado.
@@ -83,5 +46,4 @@ for (const [svg, size, file] of jobs) {
     writeFileSync(join(folder, file), Buffer.from(shot.data, 'base64'));
     process.stdout.write(`icons-${red}/${file} (${size} × ${size})\n`);
 }
-ws.close();
-browser.kill();
+close(0);

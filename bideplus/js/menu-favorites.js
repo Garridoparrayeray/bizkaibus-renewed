@@ -73,7 +73,7 @@
         try {
             localStorage.setItem(KEY, JSON.stringify(favorites.concat(parked)));
         } catch (e) {
-            return;
+            // Sin sitio o sin permiso para guardar: solo vale para esta visita.
         }
     }
 
