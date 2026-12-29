@@ -306,6 +306,7 @@ Directo y emparejamiento:
 | `ScheduleOnlyMatcher` | sin directo: solo el horario |
 | `VehicleDelays`, `RoutePosition` | retraso y posición de cada vehículo en su recorrido |
 | `FeedClock`, `FeedStopOrder`, `FeedTrust` | reloj local del feed (Álavabus), orden de paradas y confianza en el feed |
+| `SwappedTrips` | autobuses con el número de otro viaje (Kbus, Erandio): más de `gtfs_rt.max_early_seconds` adelantados, pasan al viaje de su recorrido que va a esa hora |
 | `DepartedRows`, `ServiceDay`, `StopArrivalTrips`, `JourneyStops` | salidas ya pasadas, día de servicio, viajes por parada, paradas por viaje |
 | `DelayStats`, `FeedStatus` | estadística de retrasos y el informe de `/api/status` |
 | `CronHeartbeat` | el latido del cron (sección 8) |
