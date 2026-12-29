@@ -604,4 +604,27 @@ await send('Page.navigate', { url: sCopied });
 await sleep(2500);
 check('el enlace recibido enseña sus opciones', await waitTrue(`${shown('#route-options .route-option')} && document.getElementById('route-filters-open').hidden`, PLANNER_MS));
 
+// El planificador que no arranca (sus datos no han llegado o no valen): al buscar se dice, no se queda en blanco, y
+// «Volver a intentarlo» recarga la página con la misma búsqueda.
+const BROKEN_PLANNER = `(() => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+        postMessage(message, ...rest) {
+            if (message.kind !== 'start' || message.role !== 'planner') {
+                super.postMessage(message, ...rest);
+                return;
+            }
+            const failure = { kind: 'error', message: 'fallo de la prueba' };
+            setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: { kind: 'failed', failure } })), 0);
+        }
+    };
+})();`;
+const brokenScript = await send('Page.addScriptToEvaluateOnNewDocument', { source: BROKEN_PLANNER });
+await go('/planificador?de=parada&de_red=metro&de_id=20&de_nombre=Gobela&a=parada&a_red=metro&a_id=10&a_nombre=San%20Mam%C3%A9s');
+check('si el planificador no arranca, al buscar lo dice', await waitTrue(`${NOTICES}.includes('No se ha podido arrancar el planificador')`), await ev(NOTICES));
+await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: brokenScript.identifier });
+await ev("document.querySelector('#route-notices .route-notice button').click(); true");
+await sleep(2500);
+check('y «Volver a intentarlo» busca otra vez lo mismo', await waitTrue(optionsReady, PLANNER_MS), await ev(NOTICES));
+
 close(report(problems));
