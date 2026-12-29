@@ -1043,4 +1043,49 @@ $Expect('la muestra de un festivo lleva el domingo de esa semana, el día con el
 $aHolidayResiduals = tripResiduals(tripPassages($aHolidaySamples), buildFixture(40), ['2026-10-12' => '2026-10-18']);
 $Expect('calibrate-trips aprende ese festivo como fin de semana aunque la base de hoy no lo tenga', $aHolidayResiduals !== [] && array_unique(array_column($aHolidayResiduals, 'serviceDate')) === ['2026-10-18'], json_encode(array_column($aHolidayResiduals, 'serviceDate')));
 
+/* ------------------------------------------------------------------ */
+$Section('Puerta del planificador: los viajes de dos paquetes en los mismos días');
+require_once __DIR__ . '/../engine/planner/tools/pack-format.php';
+require_once __DIR__ . '/planner-days.php';
+// Un paquete mínimo (una parada, una línea y una ruta) que empieza el día $iBaseDay y cubre 40: $aTrips dice el
+// calendario de cada viaje y $aCalendars, los días (contados desde el base) en que circula cada calendario.
+$MakePack = function (int $iBaseDay, array $aTrips, array $aCalendars): string {
+    $iDays = 40;
+    $iTrips = count($aTrips);
+    $aHeader = array_fill(0, PACK_HEADER_WORDS, 1);
+    $aHeader[PACK_BASE_DAY] = $iBaseDay;
+    $aHeader[PACK_DAY_COUNT] = $iDays;
+    $aHeader[PACK_HEADER_TRIPS] = $iTrips;
+    $aHeader[PACK_CALENDARS] = count($aCalendars);
+    $aBits = [];
+    foreach ($aCalendars as $aActive) {
+        $aWords = [0, 0];
+        foreach ($aActive as $iDay) {
+            $aWords[intdiv($iDay, DAYS_PER_WORD)] |= 1 << ($iDay % DAYS_PER_WORD);
+        }
+        array_push($aBits, ...$aWords);
+    }
+    $iBeforeTrips = PACK_STOP_TABLES + PACK_LINE_TABLES + PACK_ROUTE_TABLES + PACK_ROUTE_OFFSET_TABLES * PACK_OFFSET_END + 1;
+    $iAfterTrips = 1 + PACK_OFFSET_END + 1 + 1 + PACK_OFFSET_END + 2;
+    $aWords = array_merge($aHeader, array_fill(0, $iBeforeTrips, 7), array_fill(0, PACK_TRIP_CALENDARS * $iTrips, 7), $aTrips,
+        array_fill(0, $iTrips, 7), array_fill(0, $iAfterTrips, 7), $aBits, [0]);
+    $sPath = tempnam(sys_get_temp_dir(), 'paquete');
+    file_put_contents($sPath, pack('V*', ...$aWords));
+    return $sPath;
+};
+$sYesterdayPack = $MakePack(100, [0, 0, 0, 1], [range(0, 39), [0, 35]]);
+$aPerDay = tripsPerDay($sYesterdayPack);
+$Expect('viajes por día: los de cada calendario, también pasados los 32 primeros días', count($aPerDay) === 40 && $aPerDay[100] === 4 && $aPerDay[101] === 3 && $aPerDay[135] === 4,
+    json_encode($aPerDay));
+$sGrouped = $MakePack(101, [0, 0, 0, 0], [range(0, 39)]);
+$Expect('los mismos o más viajes cada día no son un recorte', sameDays($sGrouped, $sYesterdayPack) !== '');
+$sCut = $MakePack(101, [0], [range(0, 39)]);
+$Expect('un tercio de los viajes en los mismos días sí lo es', sameDays($sCut, $sYesterdayPack) === '');
+$sEnded = $MakePack(100, [0, 0], [[0]]);
+$sNothing = $MakePack(101, [], [range(0, 39)]);
+$Expect('sin viajes hoy y tampoco ayer para esos días: no los ha perdido', sameDays($sNothing, $sEnded) !== '');
+$Expect('sin viajes hoy y ayer sí: recorte', sameDays($sNothing, $sYesterdayPack) === '');
+$Expect('sin el paquete de ayer no se sabe: recorte', sameDays($sNothing, '/no/existe') === '');
+array_map('unlink', [$sYesterdayPack, $sGrouped, $sCut, $sEnded, $sNothing]);
+
 $Finish('algoritmo');

@@ -704,8 +704,10 @@ reintentan.
 - `php tests/unit-test.php`, `php tests/data-integrity.php` y `python3 tests/api-contract.py` con las bases nuevas y
   un servidor local. Si fallan, no se despliega y producción sigue con el último despliegue bueno.
 - El planificador pasa por `tests/planner-check.php` frente a las consultas del último planificador desplegado
-  (`resultados.json` de la release `planificador`). Si no pasa, va el de ayer. Sin el de hoy ni el de ayer, para
-  (salvo el primer despliegue, cuando aún no existe la release).
+  (`resultados.json` de la release `planificador`). Lo que parece un recorte (menos viajes en una red, una consulta más
+  lenta) solo cuenta si con los datos de ayer había más o se tardaba menos **esos mismos días**: un festivo, un operador
+  que agrupa sus viajes de otra forma o una red cuyo horario ya acababa no lo paran. Si no pasa, va el de ayer. Sin el
+  de hoy ni el de ayer, para (salvo el primer despliegue, cuando aún no existe la release).
 
 Ninguna de estas puertas depende del flujo «Tests»: un merge en `master` despliega aunque «Tests» de ese push esté en
 rojo.
