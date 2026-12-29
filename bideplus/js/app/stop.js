@@ -334,7 +334,6 @@ function renderLiveCard(departures) {
     if (pick) heroIndex = departures.indexOf(pick.departure);
     markChosen(chosenLabel(el.liveLine), pick);
     const departure = departures[heroIndex] || null;
-    const others = departures.filter((_, i) => i !== heroIndex);
     el.liveMoreList.innerHTML = '';
     el.liveDepartureStop.hidden = true;
     el.liveOpenDetail.hidden = false;
@@ -344,60 +343,65 @@ function renderLiveCard(departures) {
 
     renderOnDemand(el.liveOnDemand, departure);
     if (!departure) {
-        el.liveTimetableLines.hidden = true;
-        el.liveLine.textContent = state.currentStop.name;
-        el.liveHeadsign.textContent = I18n.t('app.noUpcomingDepartures');
-        // Donde las líneas solo terminan, sin «— min» (no hay salida que contar) y con «Fin de línea» en vez de «Sin datos».
-        const terminus = renderTerminus(state.currentStop);
-        el.liveOpenDetail.hidden = terminus;
-        el.liveMinutes.textContent = '–';
-        el.liveMinutes.nextElementSibling.hidden = false;
-        setDelaySub(el.liveDelay, null, 0);
-        el.liveBadge.textContent = I18n.t('app.noData');
-        if (terminus) el.liveBadge.textContent = I18n.t('app.badge.dropOff');
-        if (terminus && state.currentStop.terminusOnly) el.liveBadge.textContent = I18n.t('app.badge.terminus');
-        el.liveStatusText.textContent = '';
-        el.liveStatusDot.className = 'status-dot';
-        el.liveIncidentsLink.hidden = true;
-        el.liveOpenDetail.disabled = true;
-        el.liveOpenDetail.setAttribute('aria-label', I18n.t('app.openDetail'));
-        renderStopLines(state.currentStop.lines || []);
+        renderEmptyCard();
         return;
     }
-
+    renderNextDeparture(departure);
     el.liveTimetableLink.hidden = false;
+    renderLineButtons(departures, el.liveTimetableLink, el.liveTimetableLines, FEATURES.line_buttons === true, FEATURES.line_buttons === true, departure.lineId);
+    departures.forEach((other, index) => {
+        if (index !== heroIndex) el.liveMoreList.appendChild(liveListRow(other));
+    });
+}
 
+// Sin salidas: el nombre de la parada y sus líneas. Donde las líneas solo terminan, sin «— min» (no hay salida que
+// contar) y con «Fin de línea» en vez de «Sin datos».
+function renderEmptyCard() {
+    el.liveTimetableLines.hidden = true;
+    el.liveLine.textContent = state.currentStop.name;
+    el.liveHeadsign.textContent = I18n.t('app.noUpcomingDepartures');
+    const terminus = renderTerminus(state.currentStop);
+    el.liveOpenDetail.hidden = terminus;
+    el.liveMinutes.textContent = '–';
+    el.liveMinutes.nextElementSibling.hidden = false;
+    setDelaySub(el.liveDelay, null, 0);
+    el.liveBadge.textContent = I18n.t('app.noData');
+    if (terminus) el.liveBadge.textContent = I18n.t('app.badge.dropOff');
+    if (terminus && state.currentStop.terminusOnly) el.liveBadge.textContent = I18n.t('app.badge.terminus');
+    el.liveStatusText.textContent = '';
+    el.liveStatusDot.className = 'status-dot';
+    el.liveIncidentsLink.hidden = true;
+    el.liveOpenDetail.disabled = true;
+    el.liveOpenDetail.setAttribute('aria-label', I18n.t('app.openDetail'));
+    renderStopLines(state.currentStop.lines || []);
+}
+
+// La salida grande de la tarjeta: línea, minutos (o la hora), retraso y estado.
+function renderNextDeparture(departure) {
     const { className } = statusLabel(departure.status, departure.delayMinutes, departure);
     el.liveLine.textContent = `${departure.lineCode} · ${departure.headsign}`;
     el.liveHeadsign.textContent = state.currentStop.name;
-    el.liveMinutes.textContent = Math.max(departure.etaMinutes, 0);
-    el.liveMinutes.nextElementSibling.hidden = false;
     setDelaySub(el.liveDelay, departure.status, departure.delayMinutes, departure.scheduledTime, departure);
-    // Hora del horario sin bus en una red con directo: en gris y dicho debajo, no es una hora segura. Pasada su hora,
-    // la hora del horario en vez de «0 min», que parece que el bus está en la parada.
+    // Hora del horario sin bus en una red con directo: en gris y dicho debajo, no es una hora segura. Pasada su hora
+    // sin directo, que puede venir con retraso (no ha desaparecido).
     const unconfirmed = (NETWORK.live === true && departure.status === 'scheduled' && !departure.tomorrow) || departure.overdue === true;
     el.liveMinutes.classList.toggle('is-unconfirmed', unconfirmed);
     if (unconfirmed) {
         el.liveDelay.textContent = I18n.t('app.unconfirmed');
+        if (departure.overdue) el.liveDelay.textContent = I18n.t('app.overdue');
         el.liveDelay.classList.add('is-official');
         el.liveDelay.hidden = false;
-        if (departure.etaMinutes <= 0) {
-            el.liveMinutes.textContent = departure.scheduledTime;
-            el.liveMinutes.nextElementSibling.hidden = true;
-        }
     }
-    // Pasada su hora sin directo: su hora, en gris, y que puede venir con retraso (no ha desaparecido).
-    if (departure.overdue) {
-        el.liveDelay.textContent = I18n.t('app.overdue');
-        el.liveMinutes.textContent = departure.scheduledTime;
-        el.liveMinutes.nextElementSibling.hidden = true;
-    }
+    // La hora en vez de los minutos: pasada su hora («0 min» parece que el bus está en la parada) o si es de mañana (en
+    // vez de cientos de minutos).
+    const showsTime = Boolean(departure.tomorrow || departure.overdue || (unconfirmed && departure.etaMinutes <= 0));
+    el.liveMinutes.textContent = Math.max(departure.etaMinutes, 0);
+    if (showsTime) el.liveMinutes.textContent = departure.scheduledTime;
+    el.liveMinutes.nextElementSibling.hidden = showsTime;
+
     el.liveBadge.textContent = liveBadgeText(departure.status, departure.etaMinutes, departure.atOrigin);
     el.liveStatusText.textContent = `${departure.lineCode} · ${departure.scheduledTime}`;
-    // Hoy ya no sale ninguna más: la hora de la primera de mañana, en vez de cientos de minutos.
     if (departure.tomorrow) {
-        el.liveMinutes.textContent = departure.scheduledTime;
-        el.liveMinutes.nextElementSibling.hidden = true;
         el.liveBadge.textContent = I18n.t('app.badge.tomorrow');
         el.liveStatusText.textContent = I18n.t('app.noMoreToday');
     }
@@ -408,51 +412,57 @@ function renderLiveCard(departures) {
     el.liveOpenDetail.dataset.tripKey = departure.tripKey ?? '';
     el.liveOpenDetail.dataset.tomorrow = String(Boolean(departure.tomorrow));
     el.liveOpenDetail.dataset.nextDay = String(Boolean(departure.nextDay));
-    renderLineButtons(departures, el.liveTimetableLink, el.liveTimetableLines, FEATURES.line_buttons === true, FEATURES.line_buttons === true, departure.lineId);
+}
 
-    for (const other of others) {
-        const li = document.createElement('li');
-        const button = document.createElement('button');
-        button.type = 'button';
-        const when = document.createElement('span');
-        when.className = 'live-more-when';
-        when.textContent = departureWhen(other);
+// Una de las demás salidas de la tarjeta: línea, destino y cuándo.
+function liveListRow(departure) {
+    const when = document.createElement('span');
+    when.className = 'live-more-when';
+    const note = unusualDeparture(departure);
+    if (note) {
+        when.textContent = note.text;
+    } else if (departure.status === 'estimated') {
         // Estimada arriba y, debajo y en gris, la hora oficial.
-        if (other.status === 'estimated') {
-            when.textContent = `≈ ${when.textContent}`;
-            const official = document.createElement('small');
-            official.textContent = I18n.t('app.list.official', { time: other.scheduledTime });
-            when.appendChild(official);
-        }
-        if (NETWORK.live === true && other.status === 'scheduled') {
-            when.classList.add('is-unconfirmed');
-        }
-        if (other.status === 'likely_departed') {
-            when.textContent = likelyPastText(other);
-            li.className = 'is-likely-past';
-        }
-        if (other.overdue) {
-            when.textContent = I18n.t('app.list.overdue', { time: other.scheduledTime });
-            li.className = 'is-likely-past';
-        }
-        if (other.status === 'cancelled') {
-            when.textContent = I18n.t('app.list.cancelled', { time: other.scheduledTime });
-            li.className = 'is-cancelled';
-        }
-        button.innerHTML = `<strong>${escapeHtml(other.lineCode)}</strong><span>${escapeHtml(other.headsign)}</span>`;
-        markChosenRow(button, other);
-        if (other.onDemand) button.appendChild(onDemandTag());
-        button.appendChild(when);
-
-        button.addEventListener('click', () => openVehicleModal(other.tripKey, sheetOf(other)));
-
-        li.appendChild(button);
-        if (offlineView) {
-            li.classList.add('has-mark');
-            li.appendChild(offlineMarkButton(other));
-        }
-        el.liveMoreList.appendChild(li);
+        const official = document.createElement('small');
+        official.textContent = I18n.t('app.list.official', { time: departure.scheduledTime });
+        when.append(`≈ ${departureWhen(departure)}`, official);
+    } else {
+        when.textContent = departureWhen(departure);
     }
+    if (NETWORK.live === true && departure.status === 'scheduled') when.classList.add('is-unconfirmed');
+    return departureRow(departure, note, `<strong>${escapeHtml(departure.lineCode)}</strong><span>${escapeHtml(departure.headsign)}</span>`, when);
+}
+
+// Lo que se dice en la lista de una salida que no es normal: cancelada, pasada su hora sin directo o que probablemente
+// ya pasó. Null en las demás.
+function unusualDeparture(departure) {
+    if (departure.status === 'cancelled') {
+        return { text: I18n.t('app.list.cancelled', { time: departure.scheduledTime }), className: 'is-cancelled' };
+    }
+    if (departure.overdue) {
+        return { text: I18n.t('app.list.overdue', { time: departure.scheduledTime }), className: 'is-likely-past' };
+    }
+    if (departure.status === 'likely_departed') return { text: likelyPastText(departure), className: 'is-likely-past' };
+    return null;
+}
+
+// La fila de una salida en una lista: abre su viaje y, sin conexión, lleva el botón para decir si ha pasado.
+function departureRow(departure, note, html, when) {
+    const li = document.createElement('li');
+    if (note) li.className = note.className;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.innerHTML = html;
+    markChosenRow(button, departure);
+    if (departure.onDemand) button.appendChild(onDemandTag());
+    button.appendChild(when);
+    button.addEventListener('click', () => openVehicleModal(departure.tripKey, sheetOf(departure)));
+    li.appendChild(button);
+    if (offlineView) {
+        li.classList.add('has-mark');
+        li.appendChild(offlineMarkButton(departure));
+    }
+    return li;
 }
 
 // El botón grande dice lo que enseña (los minutos o la hora, y el retraso) y lo que hace: su etiqueta es lo que oye un
@@ -532,39 +542,21 @@ function renderPlatformColumn(direction, departures, pick) {
     if (rest.length > 0) {
         const list = document.createElement('ul');
         list.className = 'platform-column-list';
-        for (const departure of rest) {
-            const li = document.createElement('li');
-            const button = document.createElement('button');
-            button.type = 'button';
-            let when = `${departure.scheduledTime} · ${departureWhen(departure)}`;
-            if (departure.tomorrow) when = departureWhen(departure);
-            if (departure.status === 'likely_departed') {
-                when = likelyPastText(departure);
-                li.className = 'is-likely-past';
-            }
-            if (departure.overdue) {
-                when = I18n.t('app.list.overdue', { time: departure.scheduledTime });
-                li.className = 'is-likely-past';
-            }
-            if (departure.status === 'cancelled') {
-                when = I18n.t('app.list.cancelled', { time: departure.scheduledTime });
-                li.className = 'is-cancelled';
-            }
-            button.innerHTML = `<span>${escapeHtml(departure.headsign)}</span><span>${escapeHtml(when)}</span>`;
-            markChosenRow(button, departure);
-            if (departure.onDemand) button.lastElementChild.before(onDemandTag());
-            button.addEventListener('click', () => openVehicleModal(departure.tripKey, sheetOf(departure)));
-            li.appendChild(button);
-            if (offlineView) {
-                li.classList.add('has-mark');
-                li.appendChild(offlineMarkButton(departure));
-            }
-            list.appendChild(li);
-        }
+        for (const departure of rest) list.appendChild(platformListRow(departure));
         column.appendChild(list);
     }
 
     return column;
+}
+
+// Una de las demás salidas del andén: destino, hora y cuánto falta.
+function platformListRow(departure) {
+    const note = unusualDeparture(departure);
+    const when = document.createElement('span');
+    when.textContent = `${departure.scheduledTime} · ${departureWhen(departure)}`;
+    if (departure.tomorrow) when.textContent = departureWhen(departure);
+    if (note) when.textContent = note.text;
+    return departureRow(departure, note, `<span>${escapeHtml(departure.headsign)}</span>`, when);
 }
 
 // Las clases de vehículo con su aviso de andenes sin salidas (app.platform.none.*).
@@ -626,12 +618,12 @@ function renderLineButtons(departures, link, container, enabled, fromStop = fals
         container.hidden = false;
         container.innerHTML = '';
         for (const line of distinctLines) {
-            const link = document.createElement('a');
-            link.className = 'pill';
-            link.href = appHref('lines', line.lineId);
-            link.textContent = line.lineCode;
-            openOnClick(link, () => selectLine(line.lineId, true));
-            container.appendChild(link);
+            const pill = document.createElement('a');
+            pill.className = 'pill';
+            pill.href = appHref('lines', line.lineId);
+            pill.textContent = line.lineCode;
+            openOnClick(pill, () => selectLine(line.lineId, true));
+            container.appendChild(pill);
         }
         return;
     }

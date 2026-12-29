@@ -5,6 +5,8 @@ import os
 import subprocess
 import sys
 
+from checks import check, finish
+
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 PHP = os.environ.get('PHP_PATH', 'php')
@@ -13,15 +15,6 @@ aviso = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(aviso)
 
 NOW = 1800000000
-results = []
-
-
-def check(name, ok, detail=''):
-    results.append(ok)
-    if ok:
-        print('OK  ' + name)
-        return
-    print('MAL ' + name + ' — ' + str(detail))
 
 
 def fails(env):
@@ -59,7 +52,4 @@ check('la app (Services\\Notice) acepta lo que escribe el script, también el fr
 empty = subprocess.run([PHP, '-r', php], input='{}', capture_output=True, text=True)
 check('y con el aviso quitado, la app no tiene aviso', json.loads(empty.stdout or '0') is None, empty.stdout + empty.stderr)
 
-failed = results.count(False)
-print(f'\nRESULTADO aviso general (script): {len(results) - failed} OK, {failed} MAL')
-if failed:
-    sys.exit(1)
+finish('aviso general (script)')

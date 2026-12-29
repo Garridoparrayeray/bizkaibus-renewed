@@ -8,8 +8,9 @@ Uso: python tests/rebuild-commit.py
 import os
 import stat
 import subprocess
-import sys
 import tempfile
+
+from checks import check, finish
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 WORKFLOW = ROOT + '../.github/workflows/rebuild-schedule.yml'
@@ -22,15 +23,6 @@ for ARG in "$@"; do
   esac
 done
 '''
-results = []
-
-
-def check(name, ok, detail=''):
-    results.append(ok)
-    if ok:
-        print('OK  ' + name)
-        return
-    print('MAL ' + name + ' — ' + str(detail))
 
 
 def step_script():
@@ -84,6 +76,4 @@ with tempfile.TemporaryDirectory() as folder:
           git(work, 'rev-parse', 'HEAD') == head and git(work, 'status', '--porcelain') == status
           and git(work, 'worktree', 'list', '--porcelain').count('worktree ') == 1, git(work, 'status', '--porcelain'))
 
-print(f'\nRESULTADO commit tras desplegar: {sum(results)} OK, {len(results) - sum(results)} MAL')
-if not all(results):
-    sys.exit(1)
+finish('commit tras desplegar')
