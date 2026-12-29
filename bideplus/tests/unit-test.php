@@ -1077,6 +1077,9 @@ $MakeItem = fn(string $sTrip, string $sStatus, int $iEta) => ['line_id' => '3514
     'trip_number' => $sTrip, 'first_departure_seconds' => 0, 'arrival_seconds' => $iEta, 'etaSeconds' => $iEta, 'status' => $sStatus, 'delaySeconds' => 0];
 $aItems = $BuildItems->invoke(null, [$MakeItem('A', 'likely_departed', $iNowItems + 600), $MakeItem('B', 'estimated', $iNowItems + 1200), $MakeItem('C', 'live', $iNowItems + 900)], false);
 $Expect('el que probablemente ya pasó va el último; los demás por hora', array_column($aItems, 'status') === ['live', 'estimated', 'likely_departed'], json_encode(array_column($aItems, 'status')));
+// Pasado el último bus del día: las de mañana (sus horas, más un día) y, detrás, el de hoy que quizá ya pasó.
+$aLastItems = $BuildItems->invoke(null, [$MakeItem('A', 'likely_departed', $iNowItems - 120), ['tomorrow' => true] + $MakeItem('B', 'scheduled', 86400 + 25140)], false);
+$Expect('el último de hoy que probablemente ya pasó va detrás de los de mañana', array_column($aLastItems, 'tomorrow') === [true, false], json_encode(array_column($aLastItems, 'tomorrow')));
 $aPassedItem = $BuildItems->invoke(null, [['likelyPassedSeconds' => 11 * 3600 + 58 * 60] + $MakeItem('A', 'likely_departed', $iNowItems + 600)], false)[0];
 $Expect('el que puede haber pasado lleva la hora a la que el algoritmo calcula que pasó; los demás, ninguna', $aPassedItem['passedTime'] === '11:58' && $aItems[0]['passedTime'] === null, (string)$aPassedItem['passedTime']);
 $Limited = new ReflectionMethod(Controllers\StopsController::class, 'limited');
