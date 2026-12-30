@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 date_default_timezone_set('Europe/Madrid');
 require __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/expect.php';
 
 use Controllers\PushController;
 use Controllers\StopsController;
@@ -19,19 +20,6 @@ use Services\NoticeAlerts;
 use Services\UpdateAlerts;
 use Services\Push;
 use Services\WebPush;
-
-$aFailures = [];
-$Expect = function (string $sName, bool $bOk, string $sDetail = '') use (&$aFailures): void {
-    $sLine = 'OK  ' . $sName;
-    if (!$bOk) {
-        $sLine = 'MAL ' . $sName;
-        if ($sDetail !== '') {
-            $sLine .= '  [' . $sDetail . ']';
-        }
-        $aFailures[] = $sName;
-    }
-    echo $sLine . "\n";
-};
 
 // ===== Cifrado y firma =====
 
@@ -566,9 +554,4 @@ try {
     @unlink($sDataFile);
 }
 
-if (!empty($aFailures)) {
-    echo "\nRESULTADO notificaciones push: FALLA -> " . implode('; ', $aFailures) . "\n";
-    exit(1);
-}
-echo "\nRESULTADO notificaciones push: OK\n";
-exit(0);
+$Finish('notificaciones push');

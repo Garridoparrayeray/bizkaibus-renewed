@@ -306,6 +306,8 @@ Directo y emparejamiento:
 | `ScheduleOnlyMatcher` | sin directo: solo el horario |
 | `VehicleDelays`, `RoutePosition` | retraso y posición de cada vehículo en su recorrido |
 | `FeedClock`, `FeedStopOrder`, `FeedTrust` | reloj local del feed (Álavabus), orden de paradas y confianza en el feed |
+| `SwappedTrips` | autobuses con el número de otro viaje (Kbus, Erandio): más de `gtfs_rt.max_early_seconds` adelantados, pasan al viaje de su recorrido que va a esa hora |
+| `PositionCheck` | las horas del feed contra el GPS (Kbus, Erandio, `gtfs_rt.check_positions`): si un retraso de más de 20 min no cuadra con dónde está el autobús, o el feed lo da por acabado a mitad de camino, va con su GPS o, si tampoco vale, con su horario |
 | `DepartedRows`, `ServiceDay`, `StopArrivalTrips`, `JourneyStops` | salidas ya pasadas, día de servicio, viajes por parada, paradas por viaje |
 | `DelayStats`, `FeedStatus` | estadística de retrasos y el informe de `/api/status` |
 | `CronHeartbeat` | el latido del cron (sección 8) |
@@ -330,6 +332,7 @@ Notificaciones: `Push`, `WebPush`, `ArrivalAlerts`, `IncidentAlerts`, `UpdateAle
 | `app-page.php` + `app.php` | la app de una red, parada o línea (`page-content.php`) |
 | `estado.php` | `/estado`; `js/estado.js` pide `/api/status` y `/api/alerts` de cada red cada 60 s |
 | `network-map.php` | `/mapa` |
+| `page-head.php` | la cabecera de `/estado` y `/mapa`: título, imagen para compartir, iconos y datos para buscadores |
 | `screen.php` | `/pantalla/{id}?red=`: pantalla grande de una parada, `noindex` |
 | `legal.php` | aviso legal |
 | `bide-components.php` | piezas comunes: Ajustes, versión, sugerencias, datos estructurados |
@@ -360,7 +363,7 @@ Ejemplo real: `bideplus/api/Networks/metro.php`.
 | `attribution` | `'Datos: Metro Bilbao / Consorcio de Transportes de Bizkaia (data.ctb.eus, CC-BY 4.0): …'` | atribución de datos |
 | `features` | `platforms` true, `headsign_from_last_stop` true, `stop_hints` false, `line_map` true, `schedule_text` false, `trip_detail` `'vehicle'`, `alerts` `'network'`, `alerts_detail` false | qué enseña la app; otras redes usan también `title_case_names` y `line_buttons` |
 | `live` | `['trip-updates', 'vehicle-positions']` | tipos de directo |
-| `live_repeats_schedule` | (solo Euskotren) `true` | su directo repite el horario: se lee, pero la red no se anuncia como de tiempo real (`Networks::hasOwnLive`) |
+| `live_repeats_schedule` | (solo Euskotren) `true` | su directo repite el horario: se lee, pero la red no se anuncia como de tiempo real (`Networks::hasOwnLive`), y sale con el horario mientras no se aparten más de la mitad de los viajes en marcha (`FeedTrust::copiesSchedule`) |
 | `reduced_service.live` | `sample_stops` 6, `rows_per_stop` 40, `window_seconds` 1200, `min_expected` 8, `missing_share` 0.6, `confirm_seconds` 900 | umbrales del servicio reducido por el directo |
 | `metro_alerts` | `url` (`cms.metrobilbao.eus`), `cache_ttl_seconds` 60, `http_timeout_seconds` 8 | avisos del operador |
 | `siri` | `vehicle_monitoring_url`, `alerts_url` (`opendata.euskadi.eus`), `cache_ttl_seconds` 25, `http_timeout_seconds` 8 | SIRI de vehículos e incidencias |
@@ -859,7 +862,7 @@ ahí en el siguiente paquete. Los dos dominios de Cloudflare son los de Cloudfla
     `FAQPage` (`bideFaqJsonLd`);
   - `app-page.php`: `SoftwareApplication`, `WebPage`, `BreadcrumbList` y la parada como `BusStop`, `SubwayStation` o
     `TrainStation` con `GeoCoordinates` y `PostalAddress`;
-  - `estado.php` y `network-map.php` llevan el suyo.
+  - `estado.php` y `network-map.php`: `WebSite`, `Organization` y `WebPage` (`page-head.php`).
 - `meta robots` en `app.php`: `noindex,nofollow` en el dominio de la copia de prueba; `noindex,follow` en las páginas
   marcadas `$bNoIndex`.
 - Títulos y descripciones: `Core\Seo` (60 caracteres; 120–155) con `seo` de cada ficha.

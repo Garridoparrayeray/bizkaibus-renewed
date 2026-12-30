@@ -8,18 +8,10 @@ import subprocess
 import sys
 import tempfile
 
+from checks import check, finish
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 SCRIPT = ROOT + '../.github/scripts/podar-acumulado.py'
-results = []
-
-
-def check(name, ok, detail=''):
-    results.append(ok)
-    if ok:
-        print('OK  ' + name)
-        return
-    print('MAL ' + name + ' — ' + str(detail))
-
 
 rows = [{'date': '2026-01-01', 'line': 'viejo'}, {'date': '2026-11-10', 'line': 'nuevo'},
         {'fecha': '2026-06-01', 'n': 1}, {'fecha': '2026-10-01', 'n': 2}, {'fecha': None, 'n': 3}]
@@ -33,6 +25,4 @@ with tempfile.TemporaryDirectory() as folder:
 check('se quedan los de los últimos 120 días (date y fecha) y los que no dicen su día',
       kept == [rows[1], rows[3], rows[4]], kept)
 
-print(f'\nRESULTADO poda de acumulados: {sum(results)} OK, {len(results) - sum(results)} MAL')
-if not all(results):
-    sys.exit(1)
+finish('poda de acumulados')

@@ -1,19 +1,12 @@
 // Direcciones web en los avisos (js/linkify.js). Uso: node tests/linkify.mjs
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { checklist } from './checks.mjs';
 
 const source = readFileSync(new URL('../js/linkify.js', import.meta.url), 'utf8');
 const BideLinks = vm.runInNewContext(source + '\nBideLinks', { URL });
 
-const results = [];
-function check(name, ok, detail = '') {
-    results.push(ok);
-    if (ok) {
-        console.log('OK  ' + name);
-        return;
-    }
-    console.log('MAL ' + name + ' — ' + detail);
-}
+const { check, report } = checklist('enlaces de los avisos');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const strike = 'Consulta la afección en el siguiente enlace: https://www.bizkaia.eus/es/web/bizkaibus/-/general-11-de-noviembre-de-2026';
@@ -39,6 +32,4 @@ check('solo http y https se vuelven enlaces', script.filter((part) => part.url).
 const markup = BideLinks.split('<a href="https://x.eus">hola</a> https://y.eus/z');
 check('el HTML del aviso se queda como texto', markup.filter((part) => part.url).map((part) => part.url).join(' ') === 'https://x.eus https://y.eus/z' && markup[0].text.includes('<a href='), JSON.stringify(markup));
 
-const failed = results.filter((ok) => !ok).length;
-console.log(`\nRESULTADO enlaces de los avisos: ${results.length - failed} OK, ${failed} MAL`);
-if (failed > 0) process.exit(1);
+process.exit(report());

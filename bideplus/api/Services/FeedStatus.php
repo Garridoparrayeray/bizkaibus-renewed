@@ -30,13 +30,7 @@ class FeedStatus
         } catch (\Throwable $Ex) {
             $aOut['error'] = 'La fuente no respondió';
         }
-        $aOut['scheduled'] = self::scheduled();
-        $aOut['oftenEmpty'] = !empty($aConfig['live_often_empty']);
-        $aOut['operatorDelays'] = !empty($aConfig['live_delays_are_operators']);
-        $aOut['reducedService'] = ReducedService::current();
-        $aOut += self::publishedUntil() + CronHeartbeat::ages($aConfig['slug'], time());
-        $aOut['ms'] = (int)round((microtime(true) - $dStart) * 1000);
-        return $aOut;
+        return $aOut + self::context($aConfig, CronHeartbeat::ages($aConfig['slug'], time()), $dStart);
     }
 
     // Hasta cuándo vale el horario publicado de la red (null si la base no lo dice o no responde).
@@ -89,15 +83,24 @@ class FeedStatus
         } catch (\Throwable $Ex) {
             $aOut['error'] = 'La fuente no respondió';
         }
-        $aOut['scheduled'] = self::scheduled();
-        $aOut['oftenEmpty'] = !empty($aConfig['live_often_empty']);
-        $aOut['operatorDelays'] = !empty($aConfig['live_delays_are_operators']);
-        $aOut['reducedService'] = ReducedService::current();
         // La última vez que vino lleno solo se apunta en las redes con motor (vehicle-monitoring).
         $aAges = array_diff_key(CronHeartbeat::ages($aConfig['slug'], time()), ['lastFullSeconds' => true]);
-        $aOut += self::publishedUntil() + $aAges;
-        $aOut['ms'] = (int)round((microtime(true) - $dStart) * 1000);
-        return $aOut;
+        return $aOut + self::context($aConfig, $aAges, $dStart);
+    }
+
+    // Lo que hace falta para juzgar lo que trae el feed, venga de donde venga: cuántos viajes tocan ahora, lo que se sabe
+    // de esa red (feed a menudo vacío, retrasos que da el operador), el servicio reducido y hasta cuándo hay horario.
+    private static function context(array $aConfig, array $aAges, float $dStart): array
+    {
+        $aContext = [
+            'scheduled' => self::scheduled(),
+            'oftenEmpty' => !empty($aConfig['live_often_empty']),
+            'operatorDelays' => !empty($aConfig['live_delays_are_operators']),
+            'reducedService' => ReducedService::current(),
+        ];
+        $aContext += self::publishedUntil() + $aAges;
+        $aContext['ms'] = (int)round((microtime(true) - $dStart) * 1000);
+        return $aContext;
     }
 
     // Los viajes que según el horario van ahora en marcha (null si la base no responde): sin ninguno, un feed vacío o

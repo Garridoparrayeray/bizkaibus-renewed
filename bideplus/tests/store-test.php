@@ -5,6 +5,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/expect.php';
 
 use Controllers\LiveRecordController;
 use Controllers\VisitsController;
@@ -15,21 +16,6 @@ use Engine\Bizkaibus\PassageLog;
 use Models\ServiceJourney;
 use Services\Calendar;
 use Services\Visits;
-
-$aFailures = [];
-$Expect = function (string $sName, bool $bOk, string $sDetail = '') use (&$aFailures): void {
-    $sLine = 'OK  ' . $sName;
-    if (!$bOk) {
-        $sLine = 'MAL ' . $sName;
-        if ($sDetail !== '') {
-            $sLine .= '  [' . $sDetail . ']';
-        }
-    }
-    echo $sLine . "\n";
-    if (!$bOk) {
-        $aFailures[] = $sName;
-    }
-};
 
 $sMarker = sys_get_temp_dir() . '/bizkaibusplus_store.fail';
 @unlink($sMarker);
@@ -216,9 +202,4 @@ try {
     @unlink($sMarker);
 }
 
-if (!empty($aFailures)) {
-    echo "\nRESULTADO almacén: FALLA -> " . implode('; ', $aFailures) . "\n";
-    exit(1);
-}
-echo "\nRESULTADO almacén: OK\n";
-exit(0);
+$Finish('almacén');

@@ -1,5 +1,6 @@
 // Periodos del horario oficial (js/app/schedule-periods.js). Uso: node tests/schedule-periods.mjs
 import { emptyReason, schedulePeriods, seasonLabel } from '../js/app/schedule-periods.js';
+import { checklist } from './checks.mjs';
 
 const block = (season, from, to, outbound) => ({
     'DENBORALDIA-TEMPORADA': season,
@@ -22,13 +23,7 @@ const BLOCKS = [
     block('Sin fechas', '', '', 'Siempre'),
 ];
 
-const results = [];
-const check = (name, ok, detail = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (!ok && detail) line += ` — ${detail}`;
-    results.push(line);
-};
+const { check, report } = checklist('periodos del horario oficial');
 const day = (year, month, date) => new Date(year, month - 1, date);
 const titles = (periods) => periods.map((period) => period.season);
 
@@ -73,7 +68,4 @@ check('vacío: el horario publicado acabó ayer', emptyReason('2026-12-31', day(
 check('vacío: el último día publicado aún no ha caducado', emptyReason('2026-12-31', day(2026, 12, 31)) === 'app.officialScheduleNoService 31/12/2026', emptyReason('2026-12-31', day(2026, 12, 31)));
 check('vacío: el del operador no trae fecha', emptyReason(undefined, day(2027, 1, 1)) === 'app.noOfficialScheduleText');
 
-console.log(results.join('\n'));
-const bad = results.filter((line) => line.startsWith('MAL')).length;
-console.log(`\nRESULTADO periodos del horario oficial: ${results.length - bad} OK, ${bad} MAL`);
-process.exit(Number(bad > 0));
+process.exit(report());

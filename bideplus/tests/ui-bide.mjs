@@ -1,26 +1,15 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
 // Bide+ como una sola app: navegador del móvil, app instalada (pestañas), ordenador (columna lateral),
 // páginas de Favoritos, Avisos e Info, selector de idioma, aviso de instalación y tema «mi amor» intacto.
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9376);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-shell-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
-
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
-const problems = [];
 // Aviso de versión nueva: con fakeAppVersion, la respuesta de /api/app/version la da la prueba (Fetch.enable).
 let fakeAppVersion = null;
 // Salidas de una parada con un tren cancelado (Renfe): con fakeDepartures, la respuesta de /departures la da la prueba.
@@ -59,34 +48,13 @@ const answerPaused = (requestId, url) => {
     const body = Buffer.from(JSON.stringify(fake)).toString('base64');
     send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body });
 };
-ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
+const onEvent = (m) => {
     if (m.method === 'Fetch.requestPaused') { answerPaused(m.params.requestId, m.params.request.url); return; }
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`EXCEPCION ${m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text}`);
 };
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
-const waitTrue = async (expr, ms = 10000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(250);
-    }
-    return false;
-};
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
-const go = async (url, wait = 2500) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
+
+const { send, ev, waitTrue, go, problems, close } = await openPage(PORT, 'bide-shell-', { onEvent });
+const { check, skip, report } = checklist('bide');
+
 const shown = sel => `(() => { const n = document.querySelector(${JSON.stringify(sel)}); return !!n && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().height > 0; })()`;
 const noOverflow = "document.documentElement.scrollWidth <= window.innerWidth";
 
@@ -181,7 +149,7 @@ await ev("document.querySelector('.bide-tabbar [data-bide-tab=info]').click(); t
 check('instalada · Info: se abre como página', await waitTrue(shown('[data-bide-view=info]')));
 check('instalada · «Apoya Bide+» fuera de Info, en Ajustes › La app con Stripe y Ko-fi, y en el pie y la columna lateral', await ev("(() => { if (document.querySelector('[data-bide-view=info] .bide-donate-button, [data-bide-view=info] .bide-donate')) return false; const links = [document.querySelector('.bide-footer-donate'), document.querySelector('.bide-rail a.bide-rail-item[data-bide-support]')]; const options = [...document.querySelectorAll('[data-bide-view=ajustes] .bide-settings-app .bide-donate-options a')]; return links.every((a) => a && a.href === 'https://ko-fi.com/ygarrido' && a.textContent === 'Apoya Bide+') && options.length === 2 && options[0].href.startsWith('https://buy.stripe.com/') && options[0].textContent === 'Invítame a un café' && options[1].href === 'https://ko-fi.com/ygarrido' && options.every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer'); })()"));
 await ev("document.querySelector('.bide-footer-donate').click()");
-check('instalada · «Apoya Bide+» abre su ventana con las dos formas de pago', await ev("(() => { const sheet = document.getElementById('bide-support'); return sheet.open && sheet.querySelectorAll('.bide-donate-options a').length === 2; })()"));
+check('instalada · «Apoya Bide+» abre su ventana con las dos formas de pago', await ev("(() => { const sheet = document.getElementById('bide-support'); return sheet.open && sheet.getBoundingClientRect().height > 200 && sheet.querySelectorAll('.bide-donate-options a').length === 2; })()"));
 await ev("document.querySelector('[data-bide-support-close]').click()");
 await sleep(600);
 check('instalada · la ventana de «Apoya Bide+» se cierra', await ev("!document.getElementById('bide-support').open"));
@@ -564,7 +532,7 @@ if (sharedTrip) {
     await go(`/stops/${sharedStop.stop}?red=${sharedStop.red}&viaje=${encodeURIComponent(sharedTrip.tripKey)}`, 3000);
     check('compartir: el mismo enlace compartido se puede abrir más veces', await waitTrue("document.getElementById('vehicle-modal').open"));
 } else {
-    results.push('SKIP compartir: ahora no hay viajes en las paradas de prueba');
+    skip('compartir', 'ahora no hay viajes en las paradas de prueba');
 }
 
 // ===== Avísame cuando llegue =====
@@ -627,7 +595,7 @@ if (sharedTrip) {
             }
         }
         if (!sample) {
-            results.push(`SKIP avisos en todas las apps: ${red} no tiene viajes ahora`);
+            skip('avisos en todas las apps', `${red} no tiene viajes ahora`);
             continue;
         }
         await go(`/stops/${encodeURIComponent(sample.stop)}?red=${red}&viaje=${encodeURIComponent(sample.trip.tripKey)}`, 3000);
@@ -636,7 +604,7 @@ if (sharedTrip) {
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: fakePush.identifier });
     await ev("localStorage.removeItem('bide-arrival-alerts'); true");
 } else {
-    results.push('SKIP avisos: ahora no hay viajes en las paradas de prueba');
+    skip('avisos', 'ahora no hay viajes en las paradas de prueba');
 }
 
 // ===== Avisos de incidencias por push =====
@@ -945,7 +913,7 @@ await send('Network.enable');
 await send('Network.setBypassServiceWorker', { bypass: true });
 const terminus = await findTerminus('irunbus');
 if (!terminus) {
-    results.push('SKIP Irunbus · parada donde sus líneas solo terminan: en la base de hoy no hay ninguna con una parada cerca de la que salgan (se saltan sus 4 comprobaciones)');
+    skip('Irunbus · parada donde sus líneas solo terminan', 'en la base de hoy no hay ninguna con una parada cerca de la que salgan (se saltan sus 4 comprobaciones)');
 } else {
     const departureStop = terminus.departureStop;
     const codes = terminus.lines.map((line) => line.code);
@@ -965,7 +933,7 @@ if (!terminus) {
     if (codes.length > 1) {
         check('Irunbus · sus líneas, en la lista, sin el azul ni el subrayado de un enlace', await ev("(() => { const a = document.querySelector('#live-more-list a'); return !!a && getComputedStyle(a).textDecorationLine === 'none' && getComputedStyle(a).color === getComputedStyle(a.parentElement).color; })()"));
     } else {
-        results.push(`SKIP Irunbus · sus líneas en la lista: en ${named} solo termina una y la tarjeta no las lista`);
+        skip('Irunbus · sus líneas en la lista', `en ${named} solo termina una y la tarjeta no las lista`);
     }
     fakeStop = null;
     fakeDepartures = null;
@@ -978,7 +946,7 @@ if (!terminus) {
 // La API da la parada de ahora con el número viejo en oldId (interceptada: no depende de que la base tenga ninguna).
 const renumberedStop = (await apiJson('/api/nearby?red=irunbus&lat=43.3393&lon=-1.7882&limit=1'))?.stops?.[0];
 if (!renumberedStop) {
-    results.push('SKIP favoritos de una parada renumerada: Irunbus no da ninguna parada cerca de su centro');
+    skip('favoritos de una parada renumerada', 'Irunbus no da ninguna parada cerca de su centro');
 } else {
     const newId = String(renumberedStop.id);
     fakeStop = { id: renumberedStop.id, name: renumberedStop.name, area: '', lat: renumberedStop.lat, lon: renumberedStop.lon, oldId: 'VIEJA-1', lines: [], terminusOnly: false, departureStop: null };
@@ -1045,12 +1013,4 @@ await ev("document.querySelector('[data-settings-delete]').click(); true");
 await sleep(3000);
 check('borrar datos: la segunda lo borra y recarga', await waitTrue("document.readyState === 'complete' && localStorage.getItem('bizkaibus_favorites') === null && location.pathname === '/'"));
 
-const bad = results.filter(r => r.startsWith('MAL')).length;
-const unique = [...new Set(problems)];
-console.log(results.join('\n'));
-console.log(`\nRESULTADO bide: ${results.filter(r => r.startsWith('OK')).length} OK, ${bad} MAL, ${unique.length} excepciones`);
-for (const p of unique.slice(0, 10)) console.log(' -', p);
-ws.close();
-let exitCode = 0;
-if (bad || unique.length) exitCode = 1;
-shutdown(exitCode);
+close(report(problems));

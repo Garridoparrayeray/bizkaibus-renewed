@@ -1,27 +1,13 @@
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9368);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-alerts-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
-
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
-const problems = [];
 let registrationId = null;
 const mock = { bus: null, metro: null, renfe: null, euskotren: null, status: 200 };
 const requested = [];
 
-ws.onmessage = async e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`EXCEPCION ${m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text}`);
+const onEvent = (m) => {
     if (m.method === 'ServiceWorker.workerRegistrationUpdated') {
         const reg = (m.params.registrations || []).find(r => r.scopeURL.startsWith(BASE));
         if (reg) registrationId = reg.registrationId;
@@ -45,29 +31,9 @@ ws.onmessage = async e => {
         }
     }
 };
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
-const waitTrue = async (expr, ms = 9000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(300);
-    }
-    return false;
-};
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
-const skip = (name, why) => results.push(`SKIP ${name} — ${why}`);
-const go = async (url, wait = 3000) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
+
+const { send, ev, waitTrue, go, problems, close } = await openPage(PORT, 'bide-alerts-', { onEvent, settle: 3000 });
+const { check, skip, report } = checklist('avisos');
 
 await send('Runtime.enable'); await send('Page.enable'); await send('ServiceWorker.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -324,12 +290,4 @@ if (registrationId) {
 }
 
 await ev(`AlertsStore.set('enabled', false)`);
-const bad = results.filter(r => r.startsWith('MAL')).length;
-const uniqueProblems = [...new Set(problems)];
-console.log(results.join('\n'));
-console.log(`\nRESULTADO avisos: ${results.filter(r => r.startsWith('OK')).length} OK, ${bad} MAL, ${results.filter(r => r.startsWith('SKIP')).length} SKIP, ${uniqueProblems.length} excepciones`);
-for (const p of uniqueProblems.slice(0, 10)) console.log(' -', p);
-ws.close();
-let exitCode = 0;
-if (bad || uniqueProblems.length) exitCode = 1;
-shutdown(exitCode);
+close(report(problems));
