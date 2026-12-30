@@ -346,58 +346,18 @@ const BideOffline = (() => {
         // Las paradas de una estación solo son andenes si la red los tiene; si no, sus salidas van juntas, por hora.
         let platforms = quays;
         if (data.stationPlatforms === false) platforms = [];
-        const merged = quays.length > 0 && platforms.length === 0;
-        const wall = wallClock(now);
-        const nowSeconds = wall.seconds;
-        const midnight = wall.day;
-        const days = [-1, 0, 1].map((offset) => {
-            const date = new Date(midnight);
-            date.setDate(date.getDate() + offset);
-            return { offset, date };
-        });
+        const { seconds: nowSeconds, day: midnight } = wallClock(now);
+        const marks = readMarks();
+        const hidden = [];
+        const itemsByTarget = targets.map((target) => stopPassings(data, target, midnight, nowSeconds, marks, hidden));
+        let lists = itemsByTarget;
+        if (platforms.length === 0) lists = [itemsByTarget.flat()];
 
         const found = [];
-        const hidden = [];
-        const marks = readMarks();
-        let items = [];
-        for (const target of targets) {
-            if (!merged) items = [];
-            for (const [patternIndex, position] of data.byStop.get(target) || []) {
-                const pattern = data.patterns[patternIndex];
-                for (const trip of data.tripsByPattern[patternIndex]) {
-                    if (boardingAt(data, trip, position) === NO_BOARDING) continue;
-                    const atStop = trip[2] + data.timings[trip[1]][position];
-                    const leaves = departureAt(data, trip, position);
-                    for (const day of days) {
-                        const seconds = atStop + day.offset * DAY_SECONDS;
-                        const departure = leaves + day.offset * DAY_SECONDS;
-                        const timing = arrival(data, trip, position, day.date, seconds, nowSeconds);
-                        if (timing.etaSeconds < nowSeconds - PAST_MARGIN_SECONDS || seconds > nowSeconds + DAY_SECONDS) continue;
-                        if (!runsOn(data.calendars[trip[3]], day.date)) continue;
-                        const serviceDay = isoDate(day.date);
-                        const tripKey = tripKeyOf(data, pattern, trip);
-                        const userMark = markFor(marks, serviceDay, tripKey);
-                        if (userMark && userMark.passed !== undefined && position <= userMark.passed) {
-                            hidden.push({ serviceDay, tripKey });
-                            continue;
-                        }
-                        let finalTiming = timing;
-                        if (userMark && userMark.coming !== undefined && position >= userMark.coming && timing.status === 'likely_departed') {
-                            finalTiming = { status: 'scheduled', etaSeconds: seconds };
-                        }
-                        const item = { seconds, departure, trip, pattern, position, serviceDay, tripKey, target, offset: day.offset };
-                        items.push({ ...item, ...finalTiming });
-                    }
-                }
-            }
-            if (merged) continue;
+        for (const items of lists) {
             // Por hora prevista; los que probablemente ya pasaron, al final (como la API).
             items.sort((a, b) => rank(a) - rank(b) || a.etaSeconds - b.etaSeconds);
-            for (const item of limited(items, limit)) found.push(departureItem(data, item, target, platforms.length > 0, now, nowSeconds));
-        }
-        if (merged) {
-            items.sort((a, b) => rank(a) - rank(b) || a.etaSeconds - b.etaSeconds);
-            for (const item of limited(items, limit)) found.push(departureItem(data, item, item.target, false, now, nowSeconds));
+            for (const item of limited(items, limit)) found.push(departureItem(data, item, platforms.length > 0, now, nowSeconds));
         }
         found.sort((a, b) => rank(a) - rank(b) || a.etaAt - b.etaAt);
 
@@ -410,6 +370,50 @@ const BideOffline = (() => {
             hiddenByMarks: hidden,
             offline: true,
         };
+    }
+
+    // Los pasos de una parada en las 24 horas siguientes, con los viajes de ayer, de hoy y de mañana. Los que alguien ha
+    // marcado como pasados van a «hidden».
+    function stopPassings(data, target, midnight, nowSeconds, marks, hidden) {
+        const items = [];
+        const days = [-1, 0, 1].map((offset) => {
+            const date = new Date(midnight);
+            date.setDate(date.getDate() + offset);
+            return { offset, date };
+        });
+        for (const [patternIndex, position] of data.byStop.get(target) || []) {
+            const pattern = data.patterns[patternIndex];
+            for (const trip of data.tripsByPattern[patternIndex]) {
+                if (boardingAt(data, trip, position) === NO_BOARDING) continue;
+                const atStop = trip[2] + data.timings[trip[1]][position];
+                const leaves = departureAt(data, trip, position);
+                for (const day of days) {
+                    const seconds = atStop + day.offset * DAY_SECONDS;
+                    const timing = arrival(data, trip, position, day.date, seconds, nowSeconds);
+                    if (timing.etaSeconds < nowSeconds - PAST_MARGIN_SECONDS || seconds > nowSeconds + DAY_SECONDS) continue;
+                    if (!runsOn(data.calendars[trip[3]], day.date)) continue;
+                    const serviceDay = isoDate(day.date);
+                    const tripKey = tripKeyOf(data, pattern, trip);
+                    const userMark = markFor(marks, serviceDay, tripKey);
+                    if (userMark?.passed !== undefined && position <= userMark.passed) {
+                        hidden.push({ serviceDay, tripKey });
+                        continue;
+                    }
+                    items.push({
+                        seconds, departure: leaves + day.offset * DAY_SECONDS, trip, pattern, position, serviceDay, tripKey, target, offset: day.offset,
+                        ...timingWithMark(timing, userMark, position, seconds),
+                    });
+                }
+            }
+        }
+        return items;
+    }
+
+    // El que la estimación da por pasado y alguien ha visto que aún viene sale con su horario.
+    function timingWithMark(timing, userMark, position, seconds) {
+        const stillComing = userMark?.coming !== undefined && position >= userMark.coming;
+        if (stillComing && timing.status === 'likely_departed') return { status: 'scheduled', etaSeconds: seconds };
+        return timing;
     }
 
     function limited(items, limit) {
@@ -444,12 +448,12 @@ const BideOffline = (() => {
         return `${data.lines[pattern[0]][0]}-${String(trip[4]).replaceAll('-', '~')}-${trip[5]}`;
     }
 
-    function departureItem(data, item, target, isPlatform, now, nowSeconds) {
+    function departureItem(data, item, isPlatform, now, nowSeconds) {
         const line = data.lines[item.pattern[0]];
         let headsign = item.pattern[1];
         if (data.headsignFromLastStop || !headsign) headsign = lastStopName(data, item.pattern);
         let platformId = null;
-        if (isPlatform) platformId = outputId(target);
+        if (isPlatform) platformId = outputId(item.target);
         return {
             lineId: outputId(line[0]),
             lineCode: line[1],
@@ -468,7 +472,7 @@ const BideOffline = (() => {
             // son de hoy.
             tomorrow: item.offset === 1 && item.etaSeconds > nowSeconds + NEXT_DAY_WINDOW_SECONDS,
             nextDay: item.offset === 1 && item.etaSeconds <= nowSeconds + NEXT_DAY_WINDOW_SECONDS,
-            direction: direction(data, item.pattern, item.position, target),
+            direction: direction(data, item.pattern, item.position, item.target),
             platformId,
             passedTime: passedTime(item),
             onDemand: onDemandAt(data, item.trip, item.position),

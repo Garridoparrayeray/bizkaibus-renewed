@@ -6,6 +6,7 @@ process.env.TZ = 'Europe/Madrid';
 import { createRequire } from 'node:module';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { checklist } from './checks.mjs';
 
 const require = createRequire(import.meta.url);
 const BideOffline = require('../js/offline.js');
@@ -13,13 +14,7 @@ const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, ''
 const DIR = resolve(new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), 'offline-data');
 const STOPS_PER_NETWORK = 8;
 
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
+const { check, report } = checklist('horarios sin conexión');
 
 if (!existsSync(resolve(DIR, 'index.json'))) {
     console.log('MAL falta offline-data: php scripts/build-offline-data.php');
@@ -274,9 +269,4 @@ check('sin conexión, el que sale mañana sí sale como «mañana»', !!nextDay 
 const soonNextDay = BideOffline.departures(night, 'S1', madridNight, 5).departures.find((d) => d.scheduledTime === '00:20');
 check('sin conexión, el de las 00:20 del día siguiente sale a los 35 min con nextDay y no como «mañana»', !!soonNextDay && soonNextDay.etaMinutes === 35 && soonNextDay.tomorrow === false && soonNextDay.nextDay === true, JSON.stringify(soonNextDay));
 
-const bad = results.filter((r) => r.startsWith('MAL')).length;
-console.log(results.join('\n'));
-console.log(`\nRESULTADO horarios sin conexión: ${results.length - bad} OK, ${bad} MAL`);
-let exitCode = 0;
-if (bad) exitCode = 1;
-process.exit(exitCode);
+process.exit(report());

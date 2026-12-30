@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
 // El planificador del inicio, en castellano, euskera y francés (sin ningún texto en castellano): escribir origen y destino en la tarjeta «¿A dónde vas?» con
 // las sugerencias debajo, buscar, las opciones debajo de la tarjeta (desplegar, etiquetas, línea de tiempo), los
@@ -13,9 +14,7 @@ import { launchBrowser } from './browser.mjs';
 // datos (las horas del viaje no cambian solas).
 // Necesita el planificador publicado (planificador/build/data): sin él, lo dice y no prueba nada.
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9378);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PLANNER_MS = 90000;
 
 // El reloj de la página: hoy a las 12:00 en Madrid y desde ahí corre como el de verdad. A esa hora hay metro, tren y
@@ -61,36 +60,13 @@ if (!manifest || !manifest.ok) {
     process.exit(0);
 }
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-route-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
-const problems = [];
-ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
+const onEvent = (m) => {
     if (m.method === 'Fetch.requestPaused') { fulfilLive(m.params); return; }
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`EXCEPCION ${m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text}`);
 };
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (!r) return undefined;
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
-const waitTrue = async (expr, ms = 10000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(250);
-    }
-    return false;
-};
+
+const { send, ev, waitTrue, go, problems, close } = await openPage(PORT, 'bide-route-', { onEvent });
+const { check, report } = checklist('planificador del inicio');
+
 // El directo simulado: «none» no trae ningún dato (todo con su horario), «mixed» retrasa 4 min los metros y deja lo
 // demás con su horario, «late» los retrasa 25 min (el transbordo se pierde), «reduced» es «mixed» con servicios mínimos
 // hoy en las demás redes y «fail» responde con un error; «renfe» retrasa 3 min los trenes de Renfe y apunta sus tramos.
@@ -164,14 +140,6 @@ const waitQuiet = async () => {
         }
     }
 };
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
-const go = async (url, wait = 2500) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
 const shown = sel => `(() => { const n = document.querySelector(${JSON.stringify(sel)}); return !!n && !n.closest('[hidden]') && n.getBoundingClientRect().height > 0; })()`;
 const text = sel => ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ''`);
 const typeInto = async (sel, value) => {
@@ -222,7 +190,13 @@ const searchFromCard = async (sLang) => {
     check(`${sLang} · con sugerencias se esconde el botón de intercambiar`, (await ev(shown('.planner-swap'))) === false);
     await ev(`${firstSuggestion('#to-list', 'Gernika')}.click(); true`);
     await ev("document.querySelector('.planner-go').click(); true");
-    check(`${sLang} · las opciones salen debajo de la tarjeta, en el inicio`, await waitTrue(optionsReady, PLANNER_MS) && (await ev("location.pathname")) === '/');
+    const bReady = await waitTrue(optionsReady, PLANNER_MS);
+    check(`${sLang} · las opciones salen debajo de la tarjeta, en el inicio`, bReady && (await ev("location.pathname")) === '/');
+    // Sin opciones, cada comprobación de las que siguen agotaría su espera (más de media hora en total) sin decir nada nuevo.
+    if (!bReady) {
+        console.log('El planificador no da opciones: lo demás no se prueba');
+        close(report(problems));
+    }
 };
 
 // Los textos en castellano que no se escriben igual en francés (de la app y de las pantallas del planificador), para
@@ -630,12 +604,27 @@ await send('Page.navigate', { url: sCopied });
 await sleep(2500);
 check('el enlace recibido enseña sus opciones', await waitTrue(`${shown('#route-options .route-option')} && document.getElementById('route-filters-open').hidden`, PLANNER_MS));
 
-const bad = results.filter(r => r.startsWith('MAL')).length;
-const unique = [...new Set(problems)];
-console.log(results.join('\n'));
-console.log(`\nRESULTADO planificador del inicio: ${results.filter(r => r.startsWith('OK')).length} OK, ${bad} MAL, ${unique.length} excepciones`);
-for (const p of unique.slice(0, 10)) console.log(' -', p);
-ws.close();
-let exitCode = 0;
-if (bad || unique.length) exitCode = 1;
-shutdown(exitCode);
+// El planificador que no arranca (sus datos no han llegado o no valen): al buscar se dice, no se queda en blanco, y
+// «Volver a intentarlo» recarga la página con la misma búsqueda.
+const BROKEN_PLANNER = `(() => {
+    const Real = window.Worker;
+    window.Worker = class extends Real {
+        postMessage(message, ...rest) {
+            if (message.kind !== 'start' || message.role !== 'planner') {
+                super.postMessage(message, ...rest);
+                return;
+            }
+            const failure = { kind: 'error', message: 'fallo de la prueba' };
+            setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: { kind: 'failed', failure } })), 0);
+        }
+    };
+})();`;
+const brokenScript = await send('Page.addScriptToEvaluateOnNewDocument', { source: BROKEN_PLANNER });
+await go('/planificador?de=parada&de_red=metro&de_id=20&de_nombre=Gobela&a=parada&a_red=metro&a_id=10&a_nombre=San%20Mam%C3%A9s');
+check('si el planificador no arranca, al buscar lo dice', await waitTrue(`${NOTICES}.includes('No se ha podido arrancar el planificador')`), await ev(NOTICES));
+await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: brokenScript.identifier });
+await ev("document.querySelector('#route-notices .route-notice button').click(); true");
+await sleep(2500);
+check('y «Volver a intentarlo» busca otra vez lo mismo', await waitTrue(optionsReady, PLANNER_MS), await ev(NOTICES));
+
+close(report(problems));

@@ -6,21 +6,13 @@ import importlib.util
 import os
 import sys
 
+from checks import check, finish
+
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + '/'
 spec = importlib.util.spec_from_file_location('live_health', ROOT + '../.github/scripts/live-health.py')
 live_health = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(live_health)
-
-results = []
-
-
-def check(name, ok, detail=''):
-    results.append(ok)
-    if ok:
-        print('OK  ' + name)
-        return
-    print('MAL ' + name + ' — ' + str(detail))
 
 
 def report(**changes):
@@ -32,52 +24,52 @@ def report(**changes):
     return base
 
 
-errors, notices, summary = live_health.check('sncf', report())
+errors, notices, summary = live_health.check(report())
 check('retrasos grandes que son los del operador (diez comparadas, ninguna fuera): aviso, no error',
       errors == [] and len(notices) == 1 and 'operador' in notices[0], (errors, notices))
 
-errors, notices, summary = live_health.check('sncf', report(offOperator=5))
+errors, notices, summary = live_health.check(report(offOperator=5))
 check('retrasos grandes y más del 15 % fuera de la hora del operador: error', len(errors) == 2, errors)
 
-errors, notices, summary = live_health.check('sncf', report(compared=6))
+errors, notices, summary = live_health.check(report(compared=6))
 check('retrasos grandes con pocas comparadas: error, no se sabe de quién son',
       len(errors) == 1 and 'no creíbles' in errors[0], errors)
 
-errors, notices, summary = live_health.check('renfe-ld', report(compared=0, operatorDelays=True))
+errors, notices, summary = live_health.check(report(compared=0, operatorDelays=True))
 check('retrasos grandes en una red de larga distancia (sin comparadas, pero del operador): aviso, no error',
       errors == [] and len(notices) == 1 and 'operador' in notices[0], (errors, notices))
 
-errors, notices, summary = live_health.check('sncf', report(delayMinutes={'median': 2, 'p95': 9, 'max': 12}))
+errors, notices, summary = live_health.check(report(delayMinutes={'median': 2, 'p95': 9, 'max': 12}))
 check('retrasos normales: ni error ni aviso', errors == [] and notices == [], (errors, notices))
 
-errors, notices, summary = live_health.check('sncf', report(live=2))
+errors, notices, summary = live_health.check(report(live=2))
 check('con pocos trenes en directo no se miran los retrasos', errors == [] and notices == [], (errors, notices))
 
 empty = {'ok': False, 'oftenEmpty': True, 'scheduled': 60, 'vehicles': 0}
-errors, notices, summary = live_health.check('bilbobus', dict(empty, lastFullSeconds=25 * 3600))
+errors, notices, summary = live_health.check(dict(empty, lastFullSeconds=25 * 3600))
 check('a menudo vacío, con servicio y más de 24 h sin venir lleno: error',
       len(errors) == 1 and '24 h' in errors[0], errors)
-errors, notices, summary = live_health.check('bilbobus', dict(empty, lastFullSeconds=None))
+errors, notices, summary = live_health.check(dict(empty, lastFullSeconds=None))
 check('sin marca de lleno en el almacén (el primer día tras desplegar): no se sabe, aviso',
       errors == [] and len(notices) == 1, (errors, notices))
 strike = {'today': True, 'cause': 'strike'}
-errors, notices, summary = live_health.check('renfe', {'ok': False, 'scheduled': 40, 'reducedService': strike})
+errors, notices, summary = live_health.check({'ok': False, 'scheduled': 40, 'reducedService': strike})
 check('feed vacío con huelga o servicio reducido hoy: aviso, no error', errors == [] and len(notices) == 1,
       (errors, notices))
 normal = {'today': False}
-errors, notices, summary = live_health.check('renfe', {'ok': False, 'scheduled': 40, 'reducedService': normal})
+errors, notices, summary = live_health.check({'ok': False, 'scheduled': 40, 'reducedService': normal})
 check('feed vacío con servicio normal: error', len(errors) == 1, errors)
-errors, notices, summary = live_health.check('bilbobus', dict(empty, lastFullSeconds=3600))
+errors, notices, summary = live_health.check(dict(empty, lastFullSeconds=3600))
 check('vacío desde hace una hora: aviso', errors == [] and len(notices) == 1, (errors, notices))
-errors, notices, summary = live_health.check('bilbobus', dict(empty, lastFullSeconds=25 * 3600, scheduled=1))
+errors, notices, summary = live_health.check(dict(empty, lastFullSeconds=25 * 3600, scheduled=1))
 check('de noche, sin servicio, no es error aunque lleve días vacío', errors == [], errors)
-errors, notices, summary = live_health.check('alavabus', empty)
+errors, notices, summary = live_health.check(empty)
 check('sin la marca (red sin motor), a menudo vacío sigue siendo aviso',
       errors == [] and len(notices) == 1, (errors, notices))
 
-errors, notices, summary = live_health.check('launion', {'noLive': True, 'publishedUntil': '2000-01-01'})
+errors, notices, summary = live_health.check({'noLive': True, 'publishedUntil': '2000-01-01'})
 check('horario publicado caducado (también sin directo): error', len(errors) == 1 and 'caducó' in errors[0], errors)
-errors, notices, summary = live_health.check('launion', {'noLive': True, 'publishedUntil': '2999-01-01'})
+errors, notices, summary = live_health.check({'noLive': True, 'publishedUntil': '2999-01-01'})
 check('horario publicado vigente: bien', errors == [] and notices == [], (errors, notices))
 
 check('cron con su latido de hace 12 min (cada 10): bien',
@@ -90,6 +82,4 @@ check('cron sin ningún latido en el almacén (la primera vez): aviso, no error'
 check('cron con latido: sin aviso', live_health.cron_unknown({'cronSeconds': 30, 'cronEverySeconds': 600}) is None)
 check('sin almacén no se sabe: nada', live_health.cron_silent({'ok': True}) is None)
 
-print(f'\nRESULTADO live-health: {sum(results)} OK, {len(results) - sum(results)} MAL')
-if not all(results):
-    sys.exit(1)
+finish('live-health')

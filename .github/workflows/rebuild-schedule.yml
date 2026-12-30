@@ -455,7 +455,8 @@ jobs:
           fi
           if [ "$LISTO" = 1 ] && php bideplus/tests/planner-check.php \
             --data="$RUNNER_TEMP/plan/planificador/build/data" --engine=bideplus/engine/planner \
-            --except="$REDES_RESERVADAS" --previous="$ANTES" --out="$RUNNER_TEMP/plan/resultados.json" 2> "$RUNNER_TEMP/puerta.txt"; then
+            --except="$REDES_RESERVADAS" --previous="$ANTES" --previous-data="$RUNNER_TEMP/ayer/planificador/build/data" \
+            --out="$RUNNER_TEMP/plan/resultados.json" 2> "$RUNNER_TEMP/puerta.txt"; then
             NUEVO=1
           else
             echo "::warning::El planificador nuevo no se ha podido hacer o no pasa las consultas fijas: va el de ayer"

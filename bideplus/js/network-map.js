@@ -208,8 +208,6 @@
     const LOADING_DELAY_MS = 250;
 
     const toMeters = (point) => [point[1] * METERS_PER_LON, point[0] * METERS_PER_LAT];
-    const inLanesBox = (point) => point[0] >= LANES_BOX.south && point[0] <= LANES_BOX.north
-        && point[1] >= LANES_BOX.west && point[1] <= LANES_BOX.east;
     // La celda como número pequeño (entero de la máquina) contado desde la esquina de LANES_BOX: con claves enormes, cada
     // búsqueda en el índice creaba un número en memoria y era varias veces más lenta.
     const CELL_X0 = Math.floor(LANES_BOX.west * METERS_PER_LON / SHARE_CELL_M) - 2;
@@ -1051,29 +1049,27 @@
         return item;
     }
 
-    function buildSearch() {
-        const input = document.getElementById('map-search-input');
-        const clear = document.getElementById('map-search-clear');
-        const results = document.getElementById('map-search-results');
-        if (!input || !results) return;
+    // La lista de resultados debajo del buscador: enseñarla, ocultarla y moverse por ella con las flechas.
+    function resultList(input, list) {
+        let active = -1;
+        const items = () => list.querySelectorAll('.map-search-item');
 
-        let activeIndex = -1;
-
-        function hideResults() {
-            results.hidden = true;
+        function hide() {
+            list.hidden = true;
             input.setAttribute('aria-expanded', 'false');
-            activeIndex = -1;
+            active = -1;
         }
 
-        function showResults() {
-            results.hidden = false;
+        function show(nodes) {
+            list.replaceChildren(...nodes);
+            list.hidden = false;
             input.setAttribute('aria-expanded', 'true');
+            active = -1;
         }
 
-        function highlightResult(index) {
-            const items = results.querySelectorAll('.map-search-item');
-            if (!items.length) return;
-            items.forEach((item, i) => {
+        function highlight(index) {
+            active = index;
+            items().forEach((item, i) => {
                 const isCurrent = i === index;
                 item.classList.toggle('is-selected', isCurrent);
                 if (isCurrent) {
@@ -1081,99 +1077,112 @@
                     input.setAttribute('aria-activedescendant', item.id);
                 }
             });
-            activeIndex = index;
         }
 
-        function chosen(text) {
-            input.value = text;
-            if (clear) clear.hidden = false;
+        // step: 1 baja y -1 sube; de la última se pasa a la primera y al revés.
+        function move(step) {
+            const count = items().length;
+            if (count === 0) return;
+            if (active < 0 && step < 0) highlight(count - 1);
+            else highlight((active + step + count) % count);
         }
 
-        async function pickLine(match) {
-            if (!state.visible.has(match.net.slug)) await toggleNetwork(match.net.slug, true);
-            const fullLine = state.networks[match.net.slug]?.data.lines.find((line) => line.id === match.id);
-            if (fullLine) {
-                selectLine(match.net.slug, fullLine);
-                chosen(`${match.code} · ${match.name}`);
+        // El resultado marcado o, sin ninguno, el primero.
+        const current = () => items()[Math.max(active, 0)] || null;
+
+        return { hide, show, move, current, isOpen: () => !list.hidden };
+    }
+
+    function lineOption(match, index, onPick) {
+        const chip = lineChip({ code: match.code, color: match.color });
+        return searchOption(`map-opt-${index}`, 'map-search-item', chip, match.name, networkName(match.net.slug), () => onPick(match));
+    }
+
+    function stopOption(match, index, onPick) {
+        const dot = el('span', 'map-stop-dot');
+        dot.style.setProperty('--net-color', networkColor(match.slug));
+        const subtitle = `${networkName(match.slug)} · ${t('map.search.stop')}`;
+        return searchOption(`map-opt-stop-${index}`, 'map-search-item is-stop', dot, match.name, subtitle, () => onPick(match));
+    }
+
+    // Enciende la red de la línea si hace falta y la marca en el mapa; devuelve lo que se escribe en el buscador.
+    async function showFoundLine(match) {
+        if (!state.visible.has(match.net.slug)) await toggleNetwork(match.net.slug, true);
+        const line = state.networks[match.net.slug]?.data.lines.find((candidate) => candidate.id === match.id);
+        if (!line) return null;
+        selectLine(match.net.slug, line);
+        return `${match.code} · ${match.name}`;
+    }
+
+    async function showFoundStop(match) {
+        if (!state.visible.has(match.slug)) await toggleNetwork(match.slug, true);
+        const stop = state.networks[match.slug]?.data.stops[match.stopId];
+        if (!stop) return null;
+        state.map.setView([stop[1], stop[2]], Math.max(state.map.getZoom(), 15));
+        selectStop(match.slug, match.stopId);
+        return match.name;
+    }
+
+    function buildSearch() {
+        const input = document.getElementById('map-search-input');
+        const clear = document.getElementById('map-search-clear');
+        const resultsNode = document.getElementById('map-search-results');
+        if (!input || !clear || !resultsNode) return;
+        const results = resultList(input, resultsNode);
+
+        const picker = (showFound) => async (match) => {
+            const text = await showFound(match);
+            if (text !== null) {
+                input.value = text;
+                clear.hidden = false;
             }
-            hideResults();
-        }
-
-        async function pickStop(match) {
-            if (!state.visible.has(match.slug)) await toggleNetwork(match.slug, true);
-            const stop = state.networks[match.slug]?.data.stops[match.stopId];
-            if (stop) {
-                state.map.setView([stop[1], stop[2]], Math.max(state.map.getZoom(), 15));
-                selectStop(match.slug, match.stopId);
-                chosen(match.name);
-            }
-            hideResults();
-        }
+            results.hide();
+        };
+        const pickLine = picker(showFoundLine);
+        const pickStop = picker(showFoundStop);
 
         function doSearch() {
             const query = input.value.trim();
-            if (clear) clear.hidden = query.length === 0;
+            clear.hidden = query.length === 0;
             const normQuery = normalize(query);
             const tokens = normQuery.split(/\s+/).filter(Boolean);
             if (!tokens.length) {
-                hideResults();
+                results.hide();
                 return;
             }
-            const lines = searchLines(tokens, normQuery);
-            const stops = searchStops(tokens, normQuery);
-            results.replaceChildren();
-            if (lines.length === 0 && stops.length === 0) {
-                results.appendChild(el('li', 'map-search-empty', t('map.search.empty')));
-                showResults();
-                return;
-            }
-            lines.forEach((match, index) => {
-                const chip = lineChip({ code: match.code, color: match.color });
-                results.appendChild(searchOption(`map-opt-${index}`, 'map-search-item', chip, match.name, networkName(match.net.slug), () => pickLine(match)));
-            });
-            stops.forEach((match, index) => {
-                const dot = el('span', 'map-stop-dot');
-                dot.style.setProperty('--net-color', networkColor(match.slug));
-                const subtitle = `${networkName(match.slug)} · ${t('map.search.stop')}`;
-                results.appendChild(searchOption(`map-opt-stop-${index}`, 'map-search-item is-stop', dot, match.name, subtitle, () => pickStop(match)));
-            });
-            showResults();
-            activeIndex = -1;
+            const options = [
+                ...searchLines(tokens, normQuery).map((match, index) => lineOption(match, index, pickLine)),
+                ...searchStops(tokens, normQuery).map((match, index) => stopOption(match, index, pickStop)),
+            ];
+            if (options.length === 0) options.push(el('li', 'map-search-empty', t('map.search.empty')));
+            results.show(options);
         }
 
         function onKey(event) {
-            const items = results.querySelectorAll('.map-search-item');
             if (event.key === 'ArrowDown') {
                 event.preventDefault();
-                if (results.hidden) doSearch();
-                else highlightResult((activeIndex + 1) % items.length);
+                if (results.isOpen()) results.move(1);
+                else doSearch();
             } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
-                if (!results.hidden && items.length > 0) highlightResult((activeIndex - 1 + items.length) % items.length);
-            } else if (event.key === 'Enter') {
-                if (!results.hidden && items.length > 0) {
-                    event.preventDefault();
-                    let target = items[0];
-                    if (activeIndex >= 0) target = items[activeIndex];
-                    if (target) target.click();
-                }
-            } else if (event.key === 'Escape') {
-                if (!results.hidden) {
-                    event.stopPropagation();
-                    hideResults();
-                }
+                if (results.isOpen()) results.move(-1);
+            } else if (event.key === 'Enter' && results.isOpen() && results.current()) {
+                event.preventDefault();
+                results.current().click();
+            } else if (event.key === 'Escape' && results.isOpen()) {
+                event.stopPropagation();
+                results.hide();
             }
         }
 
         // Las paradas de tren, metro y tranvía pesan poco: se cargan al buscar para encontrar estaciones de redes ocultas.
         let railLoading = null;
         function loadRailForSearch() {
-            if (!railLoading) {
-                const rail = state.index.filter((n) => n.kind !== 'bus').map((n) => loadNetwork(n.slug).catch(() => null));
-                railLoading = Promise.all(rail).then(() => {
-                    if (input.value.trim()) doSearch();
-                });
-            }
+            if (railLoading) return;
+            const rail = state.index.filter((n) => n.kind !== 'bus').map((n) => loadNetwork(n.slug).catch(() => null));
+            railLoading = Promise.all(rail).then(() => {
+                if (input.value.trim()) doSearch();
+            });
         }
 
         input.addEventListener('input', () => {
@@ -1184,17 +1193,15 @@
             if (input.value.trim()) doSearch();
         });
         input.addEventListener('keydown', onKey);
-        if (clear) {
-            clear.addEventListener('click', () => {
-                input.value = '';
-                clear.hidden = true;
-                hideResults();
-                input.focus();
-            });
-        }
+        clear.addEventListener('click', () => {
+            input.value = '';
+            clear.hidden = true;
+            results.hide();
+            input.focus();
+        });
         document.addEventListener('click', (event) => {
             const bar = document.getElementById('map-search-bar');
-            if (bar && !bar.contains(event.target)) hideResults();
+            if (bar && !bar.contains(event.target)) results.hide();
         });
     }
 

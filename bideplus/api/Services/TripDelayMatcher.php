@@ -63,12 +63,29 @@ class TripDelayMatcher
         $Vehicles = new VehicleDelays($aVehicles, $aVehicleJourneys, $this->Stops, $JourneyModel, $this->nowSeconds(),
             $Today);
         $this->iZone = (new \DateTime('now', new \DateTimeZone('Europe/Madrid')))->getOffset();
+        $Swapped = new SwappedTrips($this->Stops, $JourneyModel, $Today, $aJourneyIds);
+        $Positions = new PositionCheck($aVehicles, $this->Stops, $JourneyModel, $this->nowSeconds());
         foreach ($aTrips as $aTrip) {
             $sJourneyId = $aJourneyIds[$aTrip['tripId']] ?? null;
             if ($sJourneyId === null || !$this->ofToday($aTrip) || $Vehicles->overrides((string)$sJourneyId)) {
                 continue;
             }
             $aLive = $this->liveFromTrip($aTrip, (string)$sJourneyId);
+            if ($Swapped->tooEarly((string)$sJourneyId, $aLive)) {
+                $sJourneyId = $Swapped->realJourney((string)$sJourneyId, $aLive);
+                if ($sJourneyId === null) {
+                    continue;
+                }
+                $aLive = $this->liveFromTrip($aTrip, $sJourneyId);
+            }
+            $aPosition = $Positions->locate((string)$aTrip['tripId'], (string)$sJourneyId, $aLive['shift']);
+            if ($aPosition !== null && !$aLive['canceled'] && $Positions->contradicts((string)$sJourneyId, $aLive, $this->finished($aLive), $aPosition)) {
+                $aByPosition = $Positions->entry($aLive, $aPosition);
+                if ($aByPosition !== null) {
+                    $this->aByJourney[(string)$sJourneyId] = $aByPosition;
+                }
+                continue;
+            }
             if ($this->finished($aLive)) {
                 $this->aFinished[(string)$sJourneyId] = true;
                 continue;

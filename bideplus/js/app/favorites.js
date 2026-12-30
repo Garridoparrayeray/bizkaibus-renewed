@@ -132,7 +132,7 @@ export function updateFavoriteButton(button, type, refId) {
     button.setAttribute('aria-pressed', String(isFavorite));
 }
 
-export function toggleFavorite(type, refId, button) {
+export function toggleFavorite(type, refId) {
     if (!refId) return;
     const key = favoriteKey(type, refId);
     const favorites = readFavorites();
