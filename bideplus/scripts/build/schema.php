@@ -148,7 +148,8 @@ class Schema
         ');
     }
 
-    // $sSource: «fallback» si el GTFS salió de la fuente de respaldo (el resumen del flujo diario lo avisa).
+    // $sSource: «fallback» si el GTFS salió de la fuente de respaldo (el resumen del flujo diario lo avisa); «saved», si
+    // es la copia guardada.
     // $sZipDate: el día del zip (Gtfs::zipDate), con el que se sabe lo viejo que es un respaldo.
     public static function insertMeta(
         PDO $Pdo,
@@ -157,6 +158,10 @@ class Schema
         string|null $sZipDate = null
     ): void {
         $sPublishedDate = date('Y-m-d');
+        // La copia guardada se publicó el día de su zip, no hoy.
+        if ($sSource === 'saved' && $sZipDate !== null) {
+            $sPublishedDate = $sZipDate;
+        }
         if (isset($aFeedInfo['feed_version']) && preg_match('/^\d{8}$/', $aFeedInfo['feed_version'])) {
             $sPublishedDate = Gtfs::gtfsDateToIso($aFeedInfo['feed_version']);
         }

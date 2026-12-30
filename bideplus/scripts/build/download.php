@@ -7,10 +7,14 @@ namespace Build;
 
 use ZipArchive;
 
+require_once __DIR__ . '/trimmed.php';
+
 class Download
 {
     // De dónde salió el último GTFS bajado: «fallback» si la fuente principal falló y se usó la de respaldo.
     public static string $sLastSource = 'primary';
+    // GTFS completos que están en el repositorio, para las redes cuya copia guardada ya era un recorte (Build\Trimmed).
+    public static string $sCompleteDir = __DIR__ . '/../gtfs-completos';
 
     // Intentos por fuente y espera antes de cada reintento: una caída de unos segundos (los 500 del NAP, una descarga
     // cortada) ya no deja la red sin reconstruir. Con BIDE_DOWNLOAD_WAIT (segundos) la espera es esa (las pruebas, 0).
@@ -24,8 +28,9 @@ class Download
      * Cada GTFS con el que se construye la base se copia tal cual a BIDE_GTFS_NUEVOS, y el despliegue lo sube a la
      * release «gtfs-guardados». Si un día no responde ni la fuente ni su respaldo, se usa la última copia guardada (la
      * baja el despliegue a BIDE_GTFS_GUARDADOS): es el fichero exacto que publicó el operador, y si es tan viejo
-     * que ya no trae viajes en los próximos días, build-database.php lo rechaza como a cualquier otro. Con
-     * BIDE_SOLO_GUARDADOS=1 no se baja nada y se va a ella: lo pide el despliegue si con lo de hoy no sale la base.
+     * que ya no trae viajes en los próximos días, build-database.php lo rechaza como a cualquier otro. También se usa
+     * si lo de hoy es un recorte de ella (fullOf). Con BIDE_SOLO_GUARDADOS=1 no se baja nada y se va a ella: lo pide el
+     * despliegue si con lo de hoy no sale la base.
      */
     public static function resolveZipPath(string $sSource, ?string $sFallbackSource = null, ?string $sSavedName = null): string
     {
@@ -44,9 +49,8 @@ class Download
             [$bOk, $sResult] = self::fetchWithRetries($sSource);
             if ($bOk) {
                 self::$sLastSource = 'primary';
-                self::keepCopy($sResult, $sSavedName);
                 self::notePrimary($sResult, $sSavedName);
-                return $sResult;
+                return self::fullOf($sResult, $sSavedName);
             }
 
             fwrite(STDERR, "  -> Primary download failed: $sResult\n");
@@ -56,8 +60,7 @@ class Download
                 [$bFallbackOk, $sFallbackResult] = self::fetchWithRetries($sFallbackSource);
                 if ($bFallbackOk) {
                     self::$sLastSource = 'fallback';
-                    self::keepCopy($sFallbackResult, $sSavedName);
-                    return $sFallbackResult;
+                    return self::fullOf($sFallbackResult, $sSavedName);
                 }
                 fwrite(STDERR, "  -> Fallback download failed: $sFallbackResult\n");
             }
@@ -70,8 +73,7 @@ class Download
                 [$bLinkOk, $sLinkResult] = self::fetchWithRetries($sNapLink);
                 if ($bLinkOk) {
                     self::$sLastSource = 'nap-link';
-                    self::keepCopy($sLinkResult, $sSavedName);
-                    return $sLinkResult;
+                    return self::fullOf($sLinkResult, $sSavedName);
                 }
                 fwrite(STDERR, "  -> NAP direct link failed: $sLinkResult\n");
             }
@@ -91,6 +93,24 @@ class Download
             exit(1);
         }
         return $sSource;
+    }
+
+    // Lo bajado hoy, que se copia para guardarlo; o, si es un recorte de la copia guardada (Build\Trimmed), esa copia,
+    // que sigue guardada: con el recorte, los días que le faltan se quedaban sin salidas.
+    private static function fullOf(string $sPath, ?string $sSavedName): string
+    {
+        $sSaved = self::savedPath($sSavedName);
+        $aMissing = [];
+        if ($sSaved !== null) {
+            $aMissing = Trimmed::missingWeekdays($sPath, $sSaved);
+        }
+        if ($aMissing === []) {
+            self::keepCopy($sPath, $sSavedName);
+            return $sPath;
+        }
+        self::$sLastSource = 'saved';
+        fwrite(STDERR, "AVISO: $sSavedName: lo que publica hoy es un recorte (le falta: " . implode(', ', $aMissing) . "); se usa su copia guardada del GTFS\n");
+        return self::workingCopy($sSaved);
     }
 
     // El enlace directo de un fichero del NAP («…/api/Fichero/download/1177» -> «…/downloadLink/1177»), o null si la
@@ -188,6 +208,22 @@ class Download
     // Una copia de trabajo de la copia guardada del GTFS, si la hay y es un GTFS; o null.
     private static function savedCopy(?string $sSavedName): string|null
     {
+        $sSaved = self::savedPath($sSavedName);
+        if ($sSaved === null) {
+            return null;
+        }
+        return self::workingCopy($sSaved);
+    }
+
+    private static function workingCopy(string $sSaved): string
+    {
+        $sTmp = tempnam(sys_get_temp_dir(), 'bbgtfs') . '.zip';
+        copy($sSaved, $sTmp);
+        return $sTmp;
+    }
+
+    private static function savedPath(?string $sSavedName): string|null
+    {
         $sDir = getenv('BIDE_GTFS_GUARDADOS');
         if ($sSavedName === null || $sDir === false || $sDir === '') {
             return null;
@@ -196,9 +232,11 @@ class Download
         if (!is_file($sSaved) || self::notGtfs($sSaved) !== null) {
             return null;
         }
-        $sTmp = tempnam(sys_get_temp_dir(), 'bbgtfs') . '.zip';
-        copy($sSaved, $sTmp);
-        return $sTmp;
+        $sComplete = self::$sCompleteDir . '/' . $sSavedName . '.zip';
+        if (is_file($sComplete) && Trimmed::missingWeekdays($sSaved, $sComplete) !== []) {
+            return $sComplete;
+        }
+        return $sSaved;
     }
 
     /*

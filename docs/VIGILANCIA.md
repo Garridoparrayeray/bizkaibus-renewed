@@ -59,7 +59,8 @@ Sale **en rojo** (y GitHub te manda un correo) si:
   las redes marcadas `live_often_empty` en su ficha de `bideplus/api/Networks` solo fallan si llevan más de 24 horas
   sin venir llenas;
 - una red que empareja por viaje no encuentra ningún viaje del feed en su horario;
-- los retrasos que se enseñan no son creíbles: una mediana de más de 30 minutos o un percentil 95 de más de 60;
+- los retrasos que se enseñan no son creíbles: una mediana de más de 30 minutos o un percentil 95 de más de 60 (con
+  menos de 20 viajes, uno solo muy tarde no cuenta si las horas son las del operador);
 - más del 15 % de las llegadas con hora del operador se apartan dos minutos o más de esa hora;
 - el horario publicado de una red ha caducado (`publishedUntil`);
 - **el cron externo lleva más de 10 minutos callado** después del latido que toca (`cronSeconds` frente a
