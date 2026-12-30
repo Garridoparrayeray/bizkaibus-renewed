@@ -144,7 +144,7 @@ for name, cfg in NETS.items():
         day = cfg.get('serviceDate', today)
         old = get(with_net(f'/api/lines/{enc(old_id)}/timetable?date={day}', s)) or {}
         new = get(with_net(f'/api/lines/{enc(line_id)}/timetable?date={day}', s)) or {}
-        if old.get('line', {}).get('id') != line_id or len(old.get('entries', [])) != len(new.get('entries', [])):
+        if str(old.get('line', {}).get('id')) != line_id or len(old.get('entries', [])) != len(new.get('entries', [])):
             fails.append(f'{name}: el horario con el id viejo {old_id} no es el de {line_id} '
                          f'({len(old.get("entries", []))} salidas frente a {len(new.get("entries", []))})')
     if aliases:
