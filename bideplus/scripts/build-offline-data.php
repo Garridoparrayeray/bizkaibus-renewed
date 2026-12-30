@@ -13,7 +13,9 @@ ini_set('memory_limit', '1024M');
 date_default_timezone_set('Europe/Madrid');
 
 require_once __DIR__ . '/../api/autoload.php';
+require_once __DIR__ . '/build/network-files.php';
 
+use Build\NetworkFiles;
 use Core\DisplayName;
 use Core\Networks;
 use Services\OnDemand;
@@ -34,28 +36,15 @@ const CALENDAR_REMOVED_DAYS = 2;
 const BOARDING_NONE = 1;
 const BOARDING_FIRST_RULE = 2;
 
-$sOut = __DIR__ . '/../offline-data';
-foreach ($argv as $sArg) {
-    if (str_starts_with($sArg, '--out=')) {
-        $sOut = substr($sArg, 6);
-    }
-}
-if (!is_dir($sOut)) {
-    mkdir($sOut, 0775, true);
-}
+$sOut = NetworkFiles::folder($argv, __DIR__ . '/../offline-data');
 
 $aIndex = [];
-foreach (Networks::all() as $sSlug => $aNetwork) {
-    if (!is_file($aNetwork['db_path'])) {
-        fwrite(STDERR, "  $sSlug: sin base de datos, se omite\n");
-        continue;
-    }
+foreach (NetworkFiles::networks() as $sSlug => $aNetwork) {
     $aData = offlineDisplayNames(buildOfflineNetwork($sSlug, $aNetwork), $aNetwork);
-    $sJson = json_encode($aData, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    file_put_contents("$sOut/$sSlug.json", $sJson);
+    $iBytes = NetworkFiles::write($sOut, $sSlug, $aData);
     // lines: cuántas líneas tiene (Ajustes › Redes locales lo enseña en cada red).
-    $aIndex[] = ['slug' => $sSlug, 'bytes' => \strlen($sJson), 'generated' => $aData['generated'], 'lines' => \count($aData['lines'])];
-    printf("  %s: %d viajes, %d recorridos, %d horas estimadas, %.0f KB\n", $sSlug, \count($aData['trips']), \count($aData['patterns']), \count($aData['estimates']), \strlen($sJson) / 1024);
+    $aIndex[] = ['slug' => $sSlug, 'bytes' => $iBytes, 'generated' => $aData['generated'], 'lines' => \count($aData['lines'])];
+    printf("  %s: %d viajes, %d recorridos, %d horas estimadas, %.0f KB\n", $sSlug, \count($aData['trips']), \count($aData['patterns']), \count($aData['estimates']), $iBytes / 1024);
 }
 file_put_contents("$sOut/index.json", json_encode(['format' => OFFLINE_FORMAT, 'networks' => $aIndex], JSON_UNESCAPED_SLASHES));
 

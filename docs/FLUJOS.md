@@ -221,10 +221,10 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/<fich
    - Las del planificador del motor, en `bideplus/engine/planner`: `tests/quality.py`, `tests/scenarios.py`,
      `tests/places.mjs`, `tests/live-capture.py`, un driver en C compilado con AddressSanitizer y UBSan, y
      `tests/scenarios.py` y `tests/pareto.py` con ese driver.
-   - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/offline-schedule.mjs`, `tests/schedule-periods.mjs`,
-     `tests/linkify.mjs`, `tests/aviso-script.py`.
-   - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/vercel-deploy.py` y
-     `tests/rebuild-commit.py`.
+   - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/seo-check.py`, `tests/offline-schedule.mjs`,
+     `tests/schedule-periods.mjs`, `tests/linkify.mjs`, `tests/fares.mjs`, `tests/aviso-script.py`.
+   - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/planner-packs.py`,
+     `tests/vercel-deploy.py` y `tests/rebuild-commit.py`.
    - Las de navegador (`CHROME_PATH=google-chrome`): `ui-battery.mjs`, `ui-offline.mjs`, `ui-alerts.mjs`,
      `ui-nearby.mjs`, `ui-bide.mjs`, `ui-edge.mjs` y `ui-route.mjs`.
 8. Si algo falla, el paso «Server log (on failure)» imprime el registro del servidor PHP.
@@ -704,8 +704,10 @@ reintentan.
 - `php tests/unit-test.php`, `php tests/data-integrity.php` y `python3 tests/api-contract.py` con las bases nuevas y
   un servidor local. Si fallan, no se despliega y producción sigue con el último despliegue bueno.
 - El planificador pasa por `tests/planner-check.php` frente a las consultas del último planificador desplegado
-  (`resultados.json` de la release `planificador`). Si no pasa, va el de ayer. Sin el de hoy ni el de ayer, para
-  (salvo el primer despliegue, cuando aún no existe la release).
+  (`resultados.json` de la release `planificador`). Lo que parece un recorte (menos viajes en una red, una consulta más
+  lenta) solo cuenta si con los datos de ayer había más o se tardaba menos **esos mismos días**: un festivo, un operador
+  que agrupa sus viajes de otra forma o una red cuyo horario ya acababa no lo paran. Si no pasa, va el de ayer. Sin el
+  de hoy ni el de ayer, para (salvo el primer despliegue, cuando aún no existe la release).
 
 Ninguna de estas puertas depende del flujo «Tests»: un merge en `master` despliega aunque «Tests» de ese push esté en
 rojo.
@@ -904,8 +906,8 @@ Sale de los filtros `paths` de `tests.yml` y `rebuild-schedule.yml`:
 | `docs/**`, los `*.md` de la raíz, `bocetos/`, `screenshots/` | no | no | nunca: no se despliegan |
 
 Las pruebas de varios scripts de `.github/scripts/` viven en `bideplus/tests/` (`aviso-script.py`, `live-health.py`,
-`vercel-deploy.py`, `podar-acumulado.py`, `rebuild-commit.py`). Un PR que solo toca `.github/scripts/` no las lanza:
-pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
+`vercel-deploy.py`, `podar-acumulado.py`, `planner-packs.py`, `rebuild-commit.py`). Un PR que solo toca
+`.github/scripts/` no las lanza: pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
 
 ## 5. Volver atrás
 
@@ -1275,7 +1277,7 @@ Diferencias entre «Tests» y `run-all.py`:
 | Prueba | «Tests» (CI) | `run-all.py` |
 |---|---|---|
 | planificador del motor (`engine/planner/tests/*`, driver con sanitizers) | sí | no |
-| `tests/seo-check.py` | no | sí |
+| `tests/seo-check.py` | sí | sí |
 | `tests/vercel-launcher.mjs` | no | sí |
 | `tests/ui-seo.mjs` | no | sí |
 | datos del planificador publicado para `ui-route.mjs` | sí (los baja de la release `planificador`) | solo si tienes `planificador/build/data`; sin ellos, la prueba lo dice y no prueba nada |

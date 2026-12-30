@@ -1,35 +1,18 @@
 <?php
-// Lo que comparten las pruebas unitarias de la app (unit-test.php) y del algoritmo (engine-test.php): el informe de
-// cada comprobación, la base de datos de prueba en memoria y los datos de un bus en directo.
+// Lo que comparten las pruebas unitarias de la app (unit-test.php) y del algoritmo (engine-test.php): el informe
+// (expect.php), la base de datos de prueba en memoria y los datos de un bus en directo.
 
 declare(strict_types=1);
 
 date_default_timezone_set('Europe/Madrid');
 
 require __DIR__ . '/../api/autoload.php';
+require __DIR__ . '/expect.php';
 
 use Engine\Bizkaibus\PaceFactors;
 use Engine\Bizkaibus\RealtimeMatcher;
 use Engine\Bizkaibus\SegmentTimes;
 use Models\ServiceJourney;
-
-$aFailures = [];
-$Expect = function (string $sCheck, bool $bOk, string $sDetail = '') use (&$aFailures): void {
-    $sOutput = 'OK  ' . $sCheck;
-    if (!$bOk) {
-        $sOutput = 'MAL ' . $sCheck;
-        if ($sDetail !== '') {
-            $sOutput .= '  [' . $sDetail . ']';
-        }
-    }
-    echo $sOutput . "\n";
-    if (!$bOk) {
-        $aFailures[] = $sCheck;
-    }
-};
-$Section = function (string $sTitle): void {
-    echo "\n== " . $sTitle . "\n";
-};
 
 const LAT0 = 43.26;
 const LON0 = -2.93;
@@ -132,12 +115,3 @@ function matcher(array $aLive, int $iNow, PaceFactors|null $Pace = null, float $
 {
     return new RealtimeMatcher(['3414|808' => [$aLive]], new ServiceJourney(buildFixture($dReturnOffset)), $iNow, $Pace ?? new PaceFactors(), $sDate, $Segments ?? new SegmentTimes());
 }
-
-$Finish = function (string $sName) use (&$aFailures): void {
-    if (!empty($aFailures)) {
-        echo "\nRESULTADO " . $sName . ": FALLA -> " . implode('; ', $aFailures) . "\n";
-        exit(1);
-    }
-    echo "\nRESULTADO " . $sName . ": OK\n";
-    exit(0);
-};

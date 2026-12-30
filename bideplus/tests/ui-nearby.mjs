@@ -1,46 +1,11 @@
-import { launchBrowser } from './browser.mjs';
+import { BASE, openPage, sleep } from './browser.mjs';
+import { checklist } from './checks.mjs';
 
-const BASE = (process.env.BASE_URL || 'http://localhost:8011').replace(/\/$/, '');
 const PORT = Number(process.env.CDP_PORT || 9374);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const { browser, targets } = await launchBrowser(PORT, 'bide-nearby-');
-const shutdown = code => { try { browser.kill(); } catch (e) { } process.exit(code); };
+const { send, ev, waitTrue, go, problems, close } = await openPage(PORT, 'bide-nearby-', { settle: 3000 });
+const { check, report } = checklist('cerca de mi');
 
-if (!targets) { console.log('MAL no se pudo conectar con el navegador'); shutdown(1); }
-
-const ws = new WebSocket(targets.find(x => x.type === 'page').webSocketDebuggerUrl);
-await new Promise(r => ws.onopen = r);
-let id = 0;
-const pending = new Map();
-const problems = [];
-ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result); pending.delete(m.id); return; }
-    if (m.method === 'Runtime.exceptionThrown') problems.push(`EXCEPCION ${m.params.exceptionDetails.exception?.description?.split('\n')[0] || m.params.exceptionDetails.text}`);
-};
-const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
-const ev = async expr => {
-    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) return 'EXC:' + (r.exceptionDetails.exception?.description || '').split('\n')[0];
-    return r.result && r.result.value;
-};
-const waitTrue = async (expr, ms = 12000) => {
-    const end = Date.now() + ms;
-    while (Date.now() < end) {
-        if ((await ev(expr)) === true) return true;
-        await sleep(300);
-    }
-    return false;
-};
-const results = [];
-const check = (name, ok, extra = '') => {
-    let line = `MAL ${name}`;
-    if (ok) line = `OK  ${name}`;
-    if (extra) line += ' — ' + extra;
-    results.push(line);
-};
-const go = async (url, wait = 3000) => { await send('Page.navigate', { url: BASE + url }); await sleep(wait); };
 const primeGeolocation = () => Promise.race([ev("new Promise((res) => navigator.geolocation.getCurrentPosition(() => res(true), () => res(false), { maximumAge: 0, timeout: 5000 }))"), sleep(7000).then(() => 'sin respuesta')]);
 const resultsText = "(document.querySelector('#search-results .pill') || document.getElementById('search-results') || {}).innerText || ''";
 
@@ -87,12 +52,4 @@ await go('/?red=bus');
 await ev("document.getElementById('nearby-btn').click()");
 check('permiso denegado: muestra aviso', await waitTrue("(document.querySelector('#search-results .search-message') || {}).innerText?.includes('denegado') === true"));
 
-const bad = results.filter(r => r.startsWith('MAL')).length;
-const unique = [...new Set(problems)];
-console.log(results.join('\n'));
-console.log(`\nRESULTADO cerca de mi: ${results.filter(r => r.startsWith('OK')).length} OK, ${bad} MAL, ${unique.length} excepciones`);
-for (const p of unique.slice(0, 10)) console.log(' -', p);
-ws.close();
-let exitCode = 0;
-if (bad || unique.length) exitCode = 1;
-shutdown(exitCode);
+close(report(problems));
