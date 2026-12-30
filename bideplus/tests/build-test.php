@@ -11,7 +11,9 @@ use Build\Expiry;
 use Build\Fares;
 use Build\Gtfs;
 use Build\Journeys;
+use Build\Schema;
 use Build\Shapes;
+use Build\Trimmed;
 
 /*
  * Dos viajes a la misma hora se fusionan en un solo viaje con la unión de sus calendarios.
@@ -1155,6 +1157,30 @@ $ZipGood = new ZipArchive();
 $ZipGood->open($sGoodZip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
 $ZipGood->addFromString('stops.txt', "stop_id,stop_name,stop_lat,stop_lon\n1,A,43.3,-2.9\n");
 $ZipGood->close();
+// Un urbano que publica «de hoy a fin de año»: la copia guardada, del miércoles 23 al jueves 31; lo de hoy, del 29
+// al 31.
+$UntilNewYear = function (string $sName, string $sFrom, string $sTo = '20261231', string $sHour = '08:00:00') use ($sServeDir): string {
+    $sPath = $sServeDir . '/' . $sName . '.zip';
+    $Zip = new ZipArchive();
+    $Zip->open($sPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+    $Zip->addFromString('stops.txt', "stop_id,stop_name,stop_lat,stop_lon\nA,A,43.3,-2.1\nB,B,43.3,-2.2\n");
+    $Zip->addFromString('calendar.txt', "service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\n"
+        . "LAB,1,1,1,1,1,0,0,$sFrom,$sTo\nFIN,0,0,0,0,0,1,1,$sFrom,$sTo\n");
+    $Zip->addFromString('trips.txt', "route_id,service_id,trip_id\n1,LAB,T1\n2,FIN,T2\n");
+    $Zip->addFromString('stop_times.txt', "trip_id,arrival_time,departure_time,stop_id,stop_sequence\nT1,$sHour,$sHour,A,1\nT1,08:10:00,08:10:00,B,2\n"
+        . "T2,10:00:00,10:00:00,A,1\nT2,10:10:00,10:10:00,B,2\n");
+    $Zip->close();
+    return $sPath;
+};
+$sWholeWeek = $UntilNewYear('semana', '20261223');
+$sTrimmed = $UntilNewYear('recorte', '20261229');
+$Expect('recorte: del martes 29 al jueves 31, con los viajes de la copia, le faltan los demás días de la semana',
+    Trimmed::missingWeekdays($sTrimmed, $sWholeWeek) === ['lunes', 'viernes', 'sábado', 'domingo'], json_encode(Trimmed::missingWeekdays($sTrimmed, $sWholeWeek)));
+$Expect('no es un recorte si cambia la hora de un viaje: manda lo de hoy', Trimmed::missingWeekdays($UntilNewYear('cambio', '20261229', '20261231', '08:05:00'), $sWholeWeek) === []);
+$Expect('ni si trae un día que la copia no tenía (el horario nuevo)', Trimmed::missingWeekdays($UntilNewYear('nuevo', '20261229', '20270102'), $sWholeWeek) === []);
+$Expect('ni si trae la semana entera, o los mismos días que la copia',
+    Trimmed::missingWeekdays($UntilNewYear('entera', '20261225'), $sWholeWeek) === [] && Trimmed::missingWeekdays($sTrimmed, $sTrimmed) === []);
+$Expect('ni un zip sin calendarios', Trimmed::missingWeekdays($sGoodZip, $sWholeWeek) === []);
 file_put_contents($sServeDir . '/router.php', '<?php
 $sDir = __DIR__;
 $sPath = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH);
@@ -1165,6 +1191,7 @@ if ($sPath === "/flaky") {
     header("Content-Type: application/zip"); readfile("$sDir/bueno.zip"); return true;
 }
 if ($sPath === "/html") { header("Content-Type: text/html"); echo "<html>mantenimiento</html>"; return true; }
+if ($sPath === "/recorte") { header("Content-Type: application/zip"); readfile("$sDir/recorte.zip"); return true; }
 if ($sPath === "/bueno") { header("Content-Type: application/zip"); readfile("$sDir/bueno.zip"); return true; }
 if ($sPath === "/api/Fichero/download/5") { http_response_code(500); echo "error"; return true; }
 if ($sPath === "/api/Fichero/downloadLink/5") { echo "http://" . $_SERVER["HTTP_HOST"] . "/bueno"; return true; }
@@ -1195,6 +1222,12 @@ $bKept = $bWaits && is_file($sServeDir . '/nuevos/prueba.zip') && hash_file('sha
 copy($sGoodZip, $sServeDir . '/guardados/prueba.zip');
 $sFromSaved = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/no-existe', 'http://127.0.0.1:' . $iServePort . '/html', 'prueba');
 $sSavedSource = Download::$sLastSource;
+// Si lo de hoy es un recorte de la copia, se usa la copia, que no se cambia por él.
+copy($sWholeWeek, $sServeDir . '/guardados/urbano.zip');
+$sFromTrimmed = Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/recorte', null, 'urbano');
+$sTrimmedSource = Download::$sLastSource;
+Download::confirmCopies();
+$bTrimmedKept = is_file($sServeDir . '/nuevos/urbano.zip');
 // Solo lo que da la fuente principal apunta su huella; lo bajado del respaldo no.
 Download::resolveZipPath('http://127.0.0.1:' . $iServePort . '/no-existe', 'http://127.0.0.1:' . $iServePort . '/bueno', 'prueba-respaldo');
 $sPrimaryTsv = (string)@file_get_contents($sServeDir . '/nuevos/principales.tsv');
@@ -1230,10 +1263,17 @@ $Expect('descarga: dos 500 seguidos y al tercer intento baja el GTFS de la fuent
 $Expect('descarga: una página de error con 200 no cuenta como GTFS y se usa la de respaldo', is_file($sFromHtml) && $sHtmlSource === 'fallback');
 $Expect('descarga: lo que no es un zip falla con su motivo', $bHtmlOk === false && str_contains($sHtmlWhy, 'no es un zip'));
 $Expect('copia guardada: un GTFS bajado bien se copia tal cual para guardarlo', $bKept);
+$Expect('copia guardada: si lo de hoy es un recorte de ella, se usa ella y no se cambia por él',
+    $sTrimmedSource === 'saved' && hash_file('sha256', $sFromTrimmed) === hash_file('sha256', $sWholeWeek) && !$bTrimmedKept);
+$MetaPdo = new PDO('sqlite::memory:');
+$MetaPdo->exec('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)');
+Schema::insertMeta($MetaPdo, [], 'saved', '2026-12-23');
+$Expect('copia guardada: su fecha de publicación es la de su zip, no la de hoy',
+    $MetaPdo->query("SELECT value FROM meta WHERE key = 'schedule_source_published'")->fetchColumn() === '2026-12-23');
 $Expect('NAP: si su API falla, se baja el mismo fichero por su enlace directo', is_file($sFromNapLink) && $sNapLinkSource === 'nap-link');
 $Expect('copia guardada: sin fuente ni respaldo que respondan, se usa la copia guardada', is_file($sFromSaved) && $sSavedSource === 'saved' && hash_file('sha256', $sFromSaved) === hash_file('sha256', $sGoodZip));
 $sGoodHash = hash_file('sha256', $sGoodZip);
-$Expect('huellas: lo que da la principal se apunta con su nombre; lo del respaldo o la copia guardada, no', $sPrimaryTsv === "prueba\t$sGoodHash\n", json_encode($sPrimaryTsv));
+$Expect('huellas: lo que da la principal se apunta con su nombre; lo del respaldo o la copia guardada, no', $sPrimaryTsv === "prueba\t$sGoodHash\nurbano\t" . hash_file('sha256', $sTrimmed) . "\n", json_encode($sPrimaryTsv));
 $aMerged = Download::mergePrimaryHashes(['renfe' => ['aaa' => '2026-12-01', 'bbb' => '2026-12-19'], 'vieja' => ['ccc' => '2026-11-01']],
     "renfe\tbbbb" . str_repeat('0', 60) . "\nprueba\t$sGoodHash\nmal\tno-es-huella\n", '2026-12-21');
 $Expect('huellas: se juntan con las de antes, con el día de hoy, y se olvidan las de hace más de 14 días',
