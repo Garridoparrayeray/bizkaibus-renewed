@@ -68,9 +68,13 @@ class LinesController
         }
         $sLineId = (string)$aLine['id'];
         $Text = new GtfsScheduleText(new ServiceJourney($Pdo), (bool)Config::feature('headsign_from_last_stop'));
+        $Today = Calendar::todayMadrid();
+        $sLastDay = ScheduleRange::forDatabase($Pdo)['to'];
+        // Sin salidas de hoy a «until», la app dice por qué: ha caducado el horario publicado o la línea no circula.
         Response::json([
             'lineId' => $sLineId,
-            'schedule' => $Text->forLine($sLineId, Calendar::todayMadrid(), ScheduleRange::forDatabase($Pdo)['to']),
+            'schedule' => $Text->forLine($sLineId, $Today, $sLastDay),
+            'until' => GtfsScheduleText::until($Today, $sLastDay),
             'source' => 'gtfs',
         ]);
     }

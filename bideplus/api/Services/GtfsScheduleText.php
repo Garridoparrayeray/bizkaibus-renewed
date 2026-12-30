@@ -60,15 +60,23 @@ final class GtfsScheduleText
         return $aBlocks;
     }
 
-    // Los días del periodo, de hoy al último publicado (como mucho MAX_DAYS), comparados por fecha: con la hora de hoy
-    // el último publicado (a las 00:00) se quedaba fuera, y ese día el horario salía vacío.
+    // El último día que se mira («Y-m-d»): el último publicado o, si queda lejos, MAX_DAYS desde hoy. Anterior a hoy si
+    // el horario publicado ya ha caducado.
+    public static function until(\DateTime $Today, string|null $sLastDay): string
+    {
+        $sLast = (clone $Today)->modify('+' . (self::MAX_DAYS - 1) . ' days')->format('Y-m-d');
+        if ($sLastDay !== null && $sLastDay < $sLast) {
+            return $sLastDay;
+        }
+        return $sLast;
+    }
+
+    // Los días del periodo, de hoy a until(), comparados por fecha: con la hora de hoy el último publicado (a las 00:00)
+    // se quedaba fuera, y ese día el horario salía vacío.
     public static function dates(\DateTime $Today, string|null $sLastDay): array
     {
         $Day = new \DateTime($Today->format('Y-m-d'), $Today->getTimezone());
-        $sLast = (clone $Day)->modify('+' . (self::MAX_DAYS - 1) . ' days')->format('Y-m-d');
-        if ($sLastDay !== null && $sLastDay < $sLast) {
-            $sLast = $sLastDay;
-        }
+        $sLast = self::until($Today, $sLastDay);
         $aDates = [];
         for ($Date = $Day; $Date->format('Y-m-d') <= $sLast; $Date = (clone $Date)->modify('+1 day')) {
             $aDates[] = $Date;
