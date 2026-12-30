@@ -13,6 +13,8 @@ class Download
 {
     // De dónde salió el último GTFS bajado: «fallback» si la fuente principal falló y se usó la de respaldo.
     public static string $sLastSource = 'primary';
+    // GTFS completos que están en el repositorio, para las redes cuya copia guardada ya era un recorte (Build\Trimmed).
+    public static string $sCompleteDir = __DIR__ . '/../gtfs-completos';
 
     // Intentos por fuente y espera antes de cada reintento: una caída de unos segundos (los 500 del NAP, una descarga
     // cortada) ya no deja la red sin reconstruir. Con BIDE_DOWNLOAD_WAIT (segundos) la espera es esa (las pruebas, 0).
@@ -229,6 +231,10 @@ class Download
         $sSaved = $sDir . '/' . $sSavedName . '.zip';
         if (!is_file($sSaved) || self::notGtfs($sSaved) !== null) {
             return null;
+        }
+        $sComplete = self::$sCompleteDir . '/' . $sSavedName . '.zip';
+        if (is_file($sComplete) && Trimmed::missingWeekdays($sSaved, $sComplete) !== []) {
+            return $sComplete;
         }
         return $sSaved;
     }
