@@ -1510,6 +1510,9 @@ $DatesOf = fn(string $sNow, string|null $sLast) => array_map(fn(DateTime $Day) =
 $Expect('horario oficial: el último día publicado, pedido a las 10:00, tiene su día', $DatesOf('2026-12-19 10:00', '2026-12-19') === ['2026-12-19']);
 $Expect('horario oficial: la víspera salen los dos días', $DatesOf('2026-12-18 10:00', '2026-12-19') === ['2026-12-18', '2026-12-19']);
 $Expect('horario oficial: sin último día, 42 días desde hoy', \count($DatesOf('2026-11-20 23:30', null)) === 42 && $DatesOf('2026-11-20 23:30', null)[0] === '2026-11-20');
+$Until = fn(string $sNow, string|null $sLast) => \Services\GtfsScheduleText::until(new DateTime($sNow, $TzMadrid), $sLast);
+$Expect('horario oficial: hasta el último día publicado, o 42 días si queda lejos o no se sabe', [$Until('2026-12-28 17:00', '2026-12-31'), $Until('2026-12-28 17:00', '2027-06-30'), $Until('2026-12-28 17:00', null)] === ['2026-12-31', '2027-02-07', '2027-02-07']);
+$Expect('horario oficial: caducado, «until» es anterior a hoy y no hay días', $Until('2027-01-02 12:00', '2026-12-31') === '2026-12-31' && $DatesOf('2027-01-02 12:00', '2026-12-31') === []);
 // Avisos de llegada: con más de los que caben en una vuelta, cada minuto va otro trozo y ninguno se queda sin mirar.
 $aAlertIds = array_map(fn(int $i) => sprintf('%024x', $i), range(1, 2500));
 $aSeenIds = [];

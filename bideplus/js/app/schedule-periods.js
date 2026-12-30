@@ -95,3 +95,13 @@ export function schedulePeriods(blocks, today) {
     periods.sort((first, second) => Number(second.isCurrent) - Number(first.isCurrent) || compareStart(first, second));
     return periods;
 }
+
+// Por qué no hay periodos: el horario publicado acabó antes de hoy, o la línea no tiene salidas hasta el último día que
+// se mira (`until`, «Y-m-d»; no viene en el horario del operador).
+export function emptyReason(until, today) {
+    if (!until) return I18n.t('app.noOfficialScheduleText');
+    const [year, month, day] = until.split('-');
+    const date = `${day}/${month}/${year}`;
+    if (new Date(Number(year), Number(month) - 1, Number(day)) < today) return I18n.t('app.officialScheduleExpired', { date });
+    return I18n.t('app.officialScheduleNoService', { date });
+}

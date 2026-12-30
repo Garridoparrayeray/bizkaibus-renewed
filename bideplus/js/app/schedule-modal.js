@@ -1,6 +1,6 @@
 // «Ver horario oficial»: el horario por periodos, en todas las redes (el texto del operador o el de su GTFS).
 import { el, state } from './core.js';
-import { schedulePeriods, seasonLabel } from './schedule-periods.js';
+import { emptyReason, schedulePeriods, seasonLabel } from './schedule-periods.js';
 
 function textBlock(title, text) {
     const heading = document.createElement('h5');
@@ -59,7 +59,7 @@ async function openScheduleModal() {
     const periods = schedulePeriods(data.schedule, today);
     if (periods.length === 0) {
         const empty = document.createElement('p');
-        empty.textContent = I18n.t('app.noOfficialScheduleText');
+        empty.textContent = emptyReason(data.until, today);
         el.scheduleModalContent.appendChild(empty);
     }
     for (const period of periods) {
