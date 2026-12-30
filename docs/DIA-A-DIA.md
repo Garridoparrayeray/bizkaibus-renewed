@@ -34,6 +34,7 @@ Si un operador no responde de noche, la red se queda con su último horario buen
    | Dice | Qué haces |
    |---|---|
    | «no responde ni la fuente ni su respaldo; se usa su copia guardada» | nada, si es un día suelto. Si la misma red lleva una semana, mira si el operador ha cambiado la dirección |
+   | «lo que publica hoy es un recorte (le falta: …); se usa su copia guardada» | nada: el operador acorta su fichero hasta el horario nuevo. Si dura más de dos semanas, pregúntale cuándo sale |
    | «desaparecen N líneas y aparecen N» | comprueba en la web del operador si es un cambio de verdad |
    | un precio que no está en la ficha, o tarifas comprobadas otro año | sección 3, «un precio» |
    | «El planificador nuevo no se ha podido hacer…» | sigue el de ayer. Si se repite, mira la ejecución; si es un recorte real de horarios, relanza con `aceptar_planificador` ([FLUJOS.md](FLUJOS.md), sección 10) |
