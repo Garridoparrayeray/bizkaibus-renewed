@@ -35,6 +35,16 @@ errors, notices, summary = live_health.check(report(compared=6))
 check('retrasos grandes con pocas comparadas: error, no se sabe de quién son',
       len(errors) == 1 and 'no creíbles' in errors[0], errors)
 
+errors, notices, summary = live_health.check(report(live=5, compared=4, delayMinutes={'median': 3, 'p95': 94, 'max': 94}))
+check('de noche, un tren muy tarde entre cinco, con la hora del operador: aviso, no error',
+      errors == [] and len(notices) == 1 and '94' in notices[0], (errors, notices))
+
+errors, notices, summary = live_health.check(report(live=5, compared=4, offOperator=1, delayMinutes={'median': 3, 'p95': 94, 'max': 94}))
+check('lo mismo con una llegada que no es la del operador: error', len(errors) == 1 and 'no creíbles' in errors[0], errors)
+
+errors, notices, summary = live_health.check(report(live=40, compared=4, delayMinutes={'median': 3, 'p95': 94, 'max': 120}))
+check('con cuarenta viajes, el percentil 95 ya no es uno solo: error', len(errors) == 1 and 'no creíbles' in errors[0], errors)
+
 errors, notices, summary = live_health.check(report(compared=0, operatorDelays=True))
 check('retrasos grandes en una red de larga distancia (sin comparadas, pero del operador): aviso, no error',
       errors == [] and len(notices) == 1 and 'operador' in notices[0], (errors, notices))

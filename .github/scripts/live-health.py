@@ -35,6 +35,7 @@ MIN_LIVE = 5
 MIN_SCHEDULED = 3
 MAX_MEDIAN_MINUTES = 30
 MAX_P95_MINUTES = 60
+MIN_LIVE_FOR_P95 = 20
 MIN_COMPARED = 10
 MAX_OFF_OPERATOR_SHARE = 0.15
 RETRY_SECONDS = 60
@@ -153,6 +154,10 @@ def delays_not_credible(report, errors, notices):
     off_too_often = enough and off_operator / compared > MAX_OFF_OPERATOR_SHARE
     # Larga distancia (operatorDelays): se retrasa horas de verdad y no lleva tope, el retraso es el del operador.
     shows_operator_times = (enough and not off_too_often) or bool(report.get('operatorDelays'))
+    # Con pocos viajes, el percentil 95 es el que más tarde va: uno solo (un tren de SNCF con 94 min, de noche) no es un
+    # fallo si la mediana es normal y ninguna llegada se aparta de la hora del operador.
+    if delays and 0 < compared and off_operator == 0 and report.get('live', 0) < MIN_LIVE_FOR_P95:
+        shows_operator_times = shows_operator_times or delays['median'] <= MAX_MEDIAN_MINUTES
     if delays and report.get('live', 0) >= MIN_LIVE:
         if delays['median'] > MAX_MEDIAN_MINUTES or delays['p95'] > MAX_P95_MINUTES:
             figures = f"mediana {delays['median']} min, p95 {delays['p95']} min"

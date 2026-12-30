@@ -120,6 +120,13 @@ guarda ahí un GTFS con el que ha salido la base; si con el de hoy no sale (vac�
 construye otra vez con esa copia (`BIDE_SOLO_GUARDADOS=1`) y lo dice en los avisos. Un servidor que ya ha agotado sus
 tres intentos con una red tiene uno solo con las demás de la misma reconstrucción (`BIDE_SERVIDORES_CAIDOS`).
 
+También se usa la copia si lo de hoy es un recorte de ella (`Build\Trimmed`): trae menos de una semana, le faltan días
+que la copia tiene y, en los que trae, los viajes son los mismos. Los urbanos de Gipuzkoa publican solo «de hoy al 31 de
+diciembre» y, sin esto, en enero salían vacíos de viernes a lunes hasta el horario nuevo. Un cambio en cualquiera de
+esos días, o un día nuevo, y manda lo de hoy. Las copias de Errenteria, Hernani, Oiartzun y Zarautz ya eran un recorte
+cuando se hizo esta regla: las completas, del 23 al 31-12-2026, están en `bideplus/scripts/gtfs-completos/` y se pueden
+borrar en cuanto publiquen el horario de 2027.
+
 Las tarifas (`fares` de cada ficha) también se vigilan ahí: un precio del GTFS que no está en `fares.prices` sale en
 los avisos, y los lunes, las redes con las tarifas comprobadas de otro año.
 
