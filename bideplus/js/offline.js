@@ -119,9 +119,15 @@ const BideOffline = (() => {
         return BideNetworks.isActive(slug);
     }
 
-    // Por defecto se guardan todas, salvo con el ahorro de datos del móvil activado.
+    function installed() {
+        if (navigator.standalone === true) return true;
+        return typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches;
+    }
+
+    // Con la app instalada se guardan todas por defecto, salvo con el ahorro de datos del móvil activado. Quien entra
+    // desde el navegador no baja las que no pide.
     function savesAll() {
-        if (chosen()) return false;
+        if (chosen() || !installed()) return false;
         return !(navigator.connection && navigator.connection.saveData);
     }
 

@@ -116,10 +116,12 @@ for (const { slug } of index.networks) {
 
 check(`la madrugada del horario lleva los viajes del día anterior de las 24:00 en adelante (${nightFromToday})`, nightFromToday > 0);
 
-// Por defecto se guardan todas las redes; quien quita una ya ha elegido las suyas.
+// Con la app instalada se guardan todas las redes; quien quita una ya ha elegido las suyas.
 const memory = new Map();
 globalThis.localStorage = { getItem: (name) => memory.get(name) ?? null, setItem: (name, value) => memory.set(name, String(value)), removeItem: (name) => memory.delete(name) };
-check('por defecto se guardan todas las redes', BideOffline.savesAll() === true);
+check('desde el navegador no se bajan redes sin pedirlas', BideOffline.savesAll() === false);
+globalThis.matchMedia = () => ({ matches: true });
+check('con la app instalada se guardan todas por defecto', BideOffline.savesAll() === true);
 BideOffline.choose();
 check('quien quita una red ya no recibe las que falten', BideOffline.savesAll() === false);
 
