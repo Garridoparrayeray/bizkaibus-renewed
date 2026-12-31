@@ -74,8 +74,11 @@ await goOwn('/?red=metro');
 await searchOwn('abando');
 check('busqueda online funciona (rellena la cache)', await waitTrue("document.querySelectorAll('#search-results .pill').length > 0"));
 
-// Horarios sin conexión: sin elegir nada se guardan todas las redes solas, unos segundos después de abrir la app. Las
-// locales, no: esas solo con su comarca activada (Ajustes › Redes locales).
+// Horarios sin conexión: desde el navegador no se baja ninguna sin pedirla. Con la app instalada, sin elegir nada se
+// guardan todas solas, unos segundos después de abrirla. Las locales, no: esas solo con su comarca activada.
+await goOwn('/?red=bus', 8000);
+check('horarios sin conexion: desde el navegador no se baja ninguna red sola', await ev("Object.keys(BideOffline.saved()).length === 0"));
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => true })" });
 await goOwn('/?red=bus');
 check('horarios sin conexion: sin elegir nada, se guardan todas las redes', await waitTrue("BideNetworks.activeSlugs().every((slug) => !!BideOffline.saved()[slug])", 60000));
 check('horarios sin conexion: las redes locales de comarcas sin activar no se guardan solas', await ev("BideNetworks.slugs.filter((slug) => !BideNetworks.isActive(slug)).every((slug) => !BideOffline.saved()[slug])"));
