@@ -745,7 +745,8 @@ $aLdC = (new TripDelayMatcher([], new ServiceJourney($PdoAlava), $iWrongMidnight
 $Expect('Renfe LD: un GPS de más de 45 min sin hora prevista no deja el viaje sin dato', ($aLdC[0]['status'] ?? null) === 'scheduled', json_encode($aLdC));
 \Core\Config::set('alavabus');
 $aRightC = (new TripDelayMatcher($aWrongTimes, new ServiceJourney($PdoAlava), $iWrongMidnight))->enrich('C', [$AlavaRow('C', 2)]);
-$Expect('sin GPS, las mismas horas sí valen (40 min)', ($aRightC[0]['status'] ?? null) === 'live' && $aRightC[0]['delaySeconds'] === 2400, json_encode($aRightC));
+// El retraso sale del reloj de ahora: si cambia el segundo desde que se apuntó $iWrongMidnight, da uno o dos de más.
+$Expect('sin GPS, las mismas horas sí valen (40 min)', ($aRightC[0]['status'] ?? null) === 'live' && abs($aRightC[0]['delaySeconds'] - 2400) <= 2, json_encode($aRightC));
 // Sin GPS, el feed lo pone en B 25 min tarde y ya han pasado otros 25: se enseñarían 50 min, más del tope de 45.
 $iStaleMidnight = time() - (T0 + 600 + 1500 + 1500);
 $aStaleTimes = [['tripId' => '22123', 'stops' => [['B', $iStaleMidnight + T0 + 600 + 1500], ['C', $iStaleMidnight + T0 + 1200 + 1500]]]];
