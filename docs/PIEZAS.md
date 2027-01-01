@@ -261,7 +261,7 @@ Cada archivo empieza con un comentario que dice para qué sirve. Aquí, una lín
 | `Store` | almacén Redis por la API REST de Upstash (sección 8) |
 | `Cache` | caché en archivos del directorio temporal (sección 7) |
 | `Live` | el directo: motor de la red o feed GTFS-Realtime, y el emparejador que toca |
-| `Http` | peticiones `curl` (`get`, `getFirst`); en PHP 8.5 reutiliza conexiones con `curl_share_init_persistent` |
+| `Http` | peticiones `curl` (`get`, `getFirst` y `getAll`, varias a la vez); en PHP 8.5 reutiliza conexiones con `curl_share_init_persistent` |
 | `Lang` | idiomas, traducción del HTML y enlaces `hreflang` (sección 13) |
 | `Seo` | título (hasta 60 caracteres) y descripción (120–155) |
 | `NotFound` | páginas `404` por idioma |
