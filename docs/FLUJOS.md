@@ -224,7 +224,7 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/<fich
    - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/seo-check.py`, `tests/offline-schedule.mjs`,
      `tests/schedule-periods.mjs`, `tests/linkify.mjs`, `tests/fares.mjs`, `tests/aviso-script.py`.
    - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/planner-packs.py`,
-     `tests/vercel-deploy.py`, `tests/rebuild-commit.py` y `tests/avisos-reconstruccion.py`.
+     `tests/vercel-deploy.py`, `tests/rebuild-commit.py`, `tests/avisos-reconstruccion.py` y `tests/pace-data.py`.
    - Las de navegador (`CHROME_PATH=google-chrome`): `ui-battery.mjs`, `ui-offline.mjs`, `ui-alerts.mjs`,
      `ui-nearby.mjs`, `ui-bide.mjs`, `ui-edge.mjs` y `ui-route.mjs`.
 8. Si algo falla, el paso «Server log (on failure)» imprime el registro del servidor PHP.
@@ -817,7 +817,8 @@ Qué hace `.github/scripts/paquete-casa-github.sh <carpeta>`:
 5. Crea la release `casa` si falta (prerelease, con `--latest=false`: nunca sale como la última versión).
 6. Sube el cifrado (3 intentos), comprueba que en GitHub ocupa lo que tiene que ocupar y solo entonces cambia
    `casa.json`, con `subir_acumulado` de `pace-data.sh` (sube `casa.json.nuevo`, borra el viejo y lo renombra: la
-   release nunca se queda sin ficha). Casa nunca ve la ficha de un paquete a medio subir.
+   release nunca se queda sin ficha; si GitHub borra el viejo pero contesta con un error, sigue igual). Casa nunca ve la
+   ficha de un paquete a medio subir.
 7. Borra los cifrados viejos: quedan los 2 más nuevos. Escribe en el resumen «Copia cifrada del paquete de casa en la
    release «casa»: <versión> (N MB)».
 
@@ -909,8 +910,8 @@ Sale de los filtros `paths` de `tests.yml` y `rebuild-schedule.yml`:
 | `docs/**`, los `*.md` de la raíz, `bocetos/`, `screenshots/` | no | no | nunca: no se despliegan |
 
 Las pruebas de varios scripts de `.github/scripts/` viven en `bideplus/tests/` (`aviso-script.py`, `live-health.py`,
-`vercel-deploy.py`, `podar-acumulado.py`, `planner-packs.py`, `rebuild-commit.py`, `avisos-reconstruccion.py`). Un PR
-que solo toca `.github/scripts/` no las lanza: pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
+`vercel-deploy.py`, `podar-acumulado.py`, `planner-packs.py`, `rebuild-commit.py`, `avisos-reconstruccion.py`,
+`pace-data.py`). Un PR que solo toca `.github/scripts/` no las lanza: pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
 
 ## 5. Volver atrás
 

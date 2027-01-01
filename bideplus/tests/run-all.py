@@ -36,6 +36,7 @@ STEPS = [
     ('Lanzador de Vercel (PHP en frío y caído)', ['node', 'tests/vercel-launcher.mjs']),
     ('Commit del bot tras desplegar', [PY, 'tests/rebuild-commit.py']),
     ('Avisos de la reconstrucción (qué se cuenta)', [PY, 'tests/avisos-reconstruccion.py']),
+    ('Ficheros de las releases (cambiar uno por otro)', [PY, 'tests/pace-data.py']),
 ]
 # Con ONLY_APPS y APPS, de la interfaz solo la batería de esas redes (sin las comprobaciones comunes).
 if not QUICK and os.environ.get('ONLY_APPS') and os.environ.get('APPS'):
