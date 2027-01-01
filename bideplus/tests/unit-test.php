@@ -116,21 +116,23 @@ $aNoData = array_keys(array_filter(\Core\Networks::all(), fn(array $aNetwork) =>
 $Expect('cada red dice en los cuatro idiomas qué publica, cómo calcula y sus límites', $aNoData === [], implode(', ', $aNoData));
 $Expect('cada red dice su billete sencillo (tipo, precios comprobados, fuente, fecha y nota)', $aBadFares === [], implode('; ', $aBadFares));
 $FareOf = fn(string $sSlug) => \Core\Networks::get($sSlug)['fares'];
-$Expect('los precios comprobados del 17-12-2026: Bilbobus 1,70 €, Metro 2,00/2,20/2,25 €, Dbus 1,95 € y 2,65 € de noche',
-    $FareOf('bilbobus')['price'] === '1.70' && $FareOf('metro')['prices'] === ['2.00', '2.20', '2.25']
+$Expect('los precios comprobados del 1-1-2027: Bilbobus 1,90 €, Metro 2,10/2,30/2,35 €; Dbus (17-12-2026), 1,95 € y 2,65 € de noche',
+    $FareOf('bilbobus')['price'] === '1.90' && $FareOf('metro')['prices'] === ['2.10', '2.30', '2.35']
     && $FareOf('dbus')['price'] === '1.95' && $FareOf('dbus')['prices'] === ['1.95', '2.65']);
 $Expect('una tarifa mal escrita se ve: sin decimales, fuera de prices, tipo desconocido o sin fecha',
     \Services\Fares::problems(['kind' => 'flat', 'gtfs' => false, 'price' => '1.7', 'prices' => ['1.7'], 'source' => 'https://a.eus',
         'checked' => '2026-12-17', 'note' => 'x']) !== []
     && \Services\Fares::problems(['kind' => 'flat', 'gtfs' => false, 'price' => '2.00', 'prices' => ['1.70'], 'source' => 'https://a.eus',
         'checked' => '2026-12-17', 'note' => 'x']) !== []
+    && \Services\Fares::problems(['kind' => 'od', 'gtfs' => true, 'prices' => ['2.10'], 'gtfs_before' => ['2.00' => '2.20'],
+        'source' => 'https://a.eus', 'checked' => '2026-12-17', 'note' => 'x']) !== []
     && \Services\Fares::problems(['kind' => 'gratis', 'source' => null, 'checked' => '2026-12-17', 'note' => 'x']) !== []
     && \Services\Fares::problems(['kind' => 'none', 'source' => null, 'note' => 'x']) !== []
     && \Services\Fares::problems(null) === ['falta fares']);
 $Expect('Info: precio único con su nocturno; por zonas con su explicación; sin tabla, de cuánto a cuánto; sin precio, nada',
     \Services\Fares::rows($FareOf('dbus')) === [['bide.fares.single', ['1.95']], ['bide.fares.night', ['2.65']]]
-    && \array_slice(\Services\Fares::rows($FareOf('metro')), 0, 2) === [['bide.fares.byZones', []], ['bide.fares.zones.1', ['2.00']]]
-    && \Services\Fares::rows($FareOf('alavabus')) === [['bide.fares.range', ['1.55', '12.30']]]
+    && \array_slice(\Services\Fares::rows($FareOf('metro')), 0, 2) === [['bide.fares.byZones', []], ['bide.fares.zones.1', ['2.10']]]
+    && \Services\Fares::rows($FareOf('alavabus')) === [['bide.fares.range', ['1.60', '12.70']]]
     && \Services\Fares::rows($FareOf('renfe')) === []);
 $Expect('Info: el precio como en las webs de los operadores, «1,95 €»', \Services\Fares::money('1.95') === '1,95 €');
 $Expect('al navegador va lo que usa el planificador, sin la fuente, la fecha ni la nota',

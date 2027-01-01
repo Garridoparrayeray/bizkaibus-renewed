@@ -47,7 +47,8 @@ class Fares
         if ($aPrices === [] || ($aFares['source'] ?? null) === null || !is_bool($aFares['gtfs'] ?? null)) {
             $aProblems[] = 'con precio hacen falta prices, source y gtfs';
         }
-        $aUsed = array_merge(array_column($aFares['table'] ?? [], 'price'), array_filter($aFares['lines'] ?? []));
+        $aUsed = array_merge(array_column($aFares['table'] ?? [], 'price'), array_filter($aFares['lines'] ?? []),
+            array_values($aFares['gtfs_before'] ?? []));
         if (isset($aFares['price'])) {
             $aUsed[] = $aFares['price'];
         }

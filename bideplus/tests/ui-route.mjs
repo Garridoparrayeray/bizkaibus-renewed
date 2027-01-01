@@ -556,16 +556,18 @@ await waitTrue(optionsReady, PLANNER_MS);
 const aRenfe = (await ev(OPTION_FARES)).filter((o) => o.steps.some(([sRide]) => sRide.startsWith('Renfe')));
 check('sin datos · el tramo de Renfe dice «Sin datos» y el total no se inventa', aRenfe.length > 0 && aRenfe.every((o) => faresAddUp(o)
     && o.steps.every(([sRide, sFare]) => !sRide.startsWith('Renfe') || sFare === 'Billete sencillo: Sin datos')), JSON.stringify(aRenfe));
-// Precio único de la red (de su ficha, sin fares.json): Ribera-Guggenheim va en tranvía (2,00 €) o en Bilbobus (1,70 €,
-// salvo el Bus Turístico, sin precio comprobado).
+// Precio único de la red (de su ficha, sin fares.json): Ribera-Guggenheim va en tranvía o en Bilbobus (salvo el Bus
+// Turístico, sin precio comprobado), cada uno con el de su ficha.
 await go('/planificador?de=parada&de_red=tranvia-bilbao&de_id=ES%3AEuskotren%3AStopPlace%3A1473%3A&de_nombre=Ribera&a=parada&a_red=tranvia-bilbao&a_id=ES%3AEuskotren%3AStopPlace%3A1476%3A&a_nombre=Guggenheim');
 await waitTrue(optionsReady, PLANNER_MS);
-const FLAT = { 'Tranvía Bilbao+ TR': 'Billete sencillo: 2,00\u00a0€', 'Bilbobus+ BT': 'Billete sencillo: Sin datos' };
+const flatText = async (sSlug) => `Billete sencillo: ${(await ev(`BideNetworks.get('${sSlug}').fares.price`)).replace('.', ',')}\u00a0€`;
+const FLAT = { 'Tranvía Bilbao+ TR': await flatText('tranvia-bilbao'), 'Bilbobus+ BT': 'Billete sencillo: Sin datos' };
+const sBilbobusFare = await flatText('bilbobus');
 const aTram = await ev(OPTION_FARES);
 const aFlatSteps = aTram.flatMap((o) => o.steps).filter(([sRide]) => /^(Tranvía Bilbao|Bilbobus)\+ /.test(sRide));
-check('precio único · el tranvía, 2,00 €, Bilbobus, 1,70 € (su Bus Turístico, «Sin datos»), y el total, su suma',
+check('precio único · el tranvía y Bilbobus, el de su ficha (su Bus Turístico, «Sin datos»), y el total, su suma',
     aFlatSteps.some(([sRide]) => sRide.startsWith('Tranvía')) && aTram.every(faresAddUp)
-    && aFlatSteps.every(([sRide, sFare]) => sFare === (FLAT[sRide.split(',')[0].split(' · ')[0]] || 'Billete sencillo: 1,70\u00a0€')), JSON.stringify(aTram));
+    && aFlatSteps.every(([sRide, sFare]) => sFare === (FLAT[sRide.split(',')[0].split(' · ')[0]] || sBilbobusFare)), JSON.stringify(aTram));
 
 // «Cómo llegar aquí» o «Salir desde aquí» (js/planner-link.js) y la dirección vieja /planificador llevan al inicio,
 // que rellena la tarjeta y busca.
