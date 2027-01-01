@@ -29,16 +29,19 @@ Si un operador no responde de noche, la red se queda con su último horario buen
 
 **Cada semana, diez minutos:**
 
-1. GitHub › Issues › «Avisos de la reconstrucción diaria». Lee los comentarios nuevos:
+1. GitHub › Issues › «Avisos de la reconstrucción diaria». Solo hay comentario nuevo si algo ha cambiado: «Nuevo» es lo
+   que mirar, «Ya está bien» son las redes que se han recuperado y «Sigue igual», lo que ya sabías (se recuerda a los
+   siete días). El detalle de cada red está en el resumen de la ejecución.
 
    | Dice | Qué haces |
    |---|---|
-   | «no responde ni la fuente ni su respaldo; se usa su copia guardada» | nada, si es un día suelto. Si la misma red lleva una semana, mira si el operador ha cambiado la dirección |
-   | «lo que publica hoy es un recorte (le falta: …); se usa su copia guardada» | nada: el operador acorta su fichero hasta el horario nuevo. Si dura más de dos semanas, pregúntale cuándo sale |
+   | «No responden y se usa la copia guardada» | nada, si es un día suelto. Si la misma red lleva una semana, mira si el operador ha cambiado la dirección |
+   | «Publican un recorte y se usa la copia guardada» | nada: el operador acorta su fichero hasta el horario nuevo. Si dura más de dos semanas, pregúntale cuándo sale |
    | «desaparecen N líneas y aparecen N» | comprueba en la web del operador si es un cambio de verdad |
    | un precio que no está en la ficha, o tarifas comprobadas otro año | sección 3, «un precio» |
    | «El planificador nuevo no se ha podido hacer…» | sigue el de ayer. Si se repite, mira la ejecución; si es un recorte real de horarios, relanza con `aceptar_planificador` ([FLUJOS.md](FLUJOS.md), sección 10) |
-   | «No se pudo reconstruir <red>: va la de ayer» | nada, si es un día suelto |
+   | «Su fichero no sirve o no responde y sigue su último horario bueno» | casi siempre es que ha caducado: pregunta al operador cuándo sale el nuevo. Entra solo cuando lo publique |
+   | «No se han podido reconstruir y va la base de ayer» | su fichero está bien y falla lo nuestro: mira la ejecución |
 
    Cuando lo hayas mirado todo, cierra la incidencia. El siguiente aviso abre otra.
 2. En el servidor, la rutina de [CASA.md](CASA.md), sección 18.

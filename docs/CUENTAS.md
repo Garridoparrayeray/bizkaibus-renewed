@@ -96,8 +96,8 @@ qué hay en cada cuenta, dónde se toca y qué la une al resto.
   aviso general que lee la app), `pace-data` y `pace-data-<red>` (acumulados del motor) y `casa` (el paquete de casa
   cifrado con age y su ficha `casa.json`: la segunda vía de `deploy.sh` si R2 no responde; solo lo abre la clave del
   servidor). **Del motor**: `capturas-*` (archivo de capturas por meses).
-- **Avisos al dueño**: la incidencia abierta «Avisos de la reconstrucción diaria» (un comentario por noche con
-  avisos) y los correos de GitHub cuando falla un flujo, por ejemplo «Vigilar el directo».
+- **Avisos al dueño**: la incidencia abierta «Avisos de la reconstrucción diaria» (un comentario cuando
+  algo cambia) y los correos de GitHub cuando falla un flujo, por ejemplo «Vigilar el directo».
 - **Seguridad**: los informes llegan por *Security › Report a vulnerability* (`SECURITY.md`).
 - Tokens de grano fino que existen o se crean según el repo: el del cron externo (Contents: write en
   `bizkaibus-renewed`), `serverplusa-trabajos` (Contents: read and write en `bideplus-engine`, caducidad 1 año) y,
