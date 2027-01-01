@@ -12,7 +12,7 @@ $aKeywords = [
     'fr' => 'horaires bus, temps réel, TER, {apps}, transports en commun, Pays basque, Euskal Herria, Iparralde, Euskadi, Navarre, Bayonne, Biarritz, Anglet, Saint-Jean-de-Luz, Hendaye, Bilbao, Saint-Sébastien, Pampelune',
 ];
 $sTitle = Lang::t('menu.seoTitle', $sLang);
-$sDescription = Lang::t('menu.seoDescription', $sLang);
+$sDescription = Lang::t('menu.seoDescription', $sLang, ['n' => count(\Core\Networks::slugs())]);
 // Las redes de las palabras clave salen del registro (Networks::brandList): una red nueva entra sola.
 $sKeywords = str_replace('{apps}', \Core\Networks::brandList($sLang), $aKeywords[$sLang]);
 $sCanonicalEs = $aSite['url'] . '/';
