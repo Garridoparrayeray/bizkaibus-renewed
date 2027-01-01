@@ -78,9 +78,35 @@ check('sin la marca (red sin motor), a menudo vacío sigue siendo aviso',
       errors == [] and len(notices) == 1, (errors, notices))
 
 errors, notices, summary = live_health.check({'noLive': True, 'publishedUntil': '2000-01-01'})
-check('horario publicado caducado (también sin directo): error', len(errors) == 1 and 'caducó' in errors[0], errors)
+check('horario publicado caducado (también sin directo): aviso, no error',
+      errors == [] and len(notices) == 1 and 'caducó' in notices[0], (errors, notices))
+errors, notices, summary = live_health.check({'ok': False, 'scheduled': 40, 'publishedUntil': '2000-01-01'})
+check('caducado y con el feed vacío: el feed sigue siendo error', len(errors) == 1 and 'vacío' in errors[0], errors)
 errors, notices, summary = live_health.check({'noLive': True, 'publishedUntil': '2999-01-01'})
 check('horario publicado vigente: bien', errors == [] and notices == [], (errors, notices))
+
+# Tres redes: una bien, una que vuelve a la segunda y una que sigue caída.
+asked = []
+waits = []
+
+
+def fake_status(base, network, attempt=1):
+    asked.append((network, attempt))
+    if network == 'bien' or (network == 'vuelve' and attempt == 2):
+        return {'noLive': True, 'publishedUntil': '2999-01-01'}
+    return {'ok': False, 'scheduled': 40}
+
+
+live_health.status = fake_status
+live_health.time.sleep = waits.append
+reports, results = live_health.look('', ['caida', 'bien', 'vuelve'])
+check('las redes con error se vuelven a mirar con una sola espera, y solo ellas',
+      waits == [live_health.RETRY_SECONDS] and asked[3:] == [('caida', 2), ('vuelve', 2)], (waits, asked))
+check('la que vuelve queda bien, la caída con su error, y en el orden pedido',
+      list(results) == ['caida', 'bien', 'vuelve'] and len(results['caida'][0]) == 1 and results['vuelve'][0] == [], results)
+waits.clear()
+live_health.look('', ['bien'])
+check('sin errores no se espera', waits == [], waits)
 
 check('cron con su latido de hace 12 min (cada 10): bien',
       live_health.cron_silent({'cronSeconds': 720, 'cronEverySeconds': 600}) is None)

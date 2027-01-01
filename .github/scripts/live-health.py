@@ -15,12 +15,13 @@ Los dos primeros, solo si según el horario van en marcha al menos MIN_SCHEDULED
 trenes y los dos tranvías), que no haya nada de la red es lo normal. Una red «oftenEmpty» vacía y con servicio es error
 si lleva más de MAX_EMPTY_HOURS sin venir llena («lastFullSeconds», que apunta el cron en el almacén; sin marca, no
 se sabe). Con huelga o servicio reducido hoy («reducedService»), un feed vacío es aviso.
-También son errores: el horario publicado de una red ya caducado («publishedUntil») y el cron externo de cada minuto
-callado más de MAX_CRON_SILENCE_SECONDS después del latido que toca («cronSeconds» y «cronEverySeconds»; sin
-ningún latido, aviso).
-Avisos (en el resumen, sin fallar): el feed copia el horario o sus horas contradicen al GPS (ya se tratan solos), o trae
+También es error el cron externo de cada minuto callado más de MAX_CRON_SILENCE_SECONDS después del latido que toca
+(«cronSeconds» y «cronEverySeconds»; sin ningún latido, aviso).
+Avisos (en el resumen, sin fallar): el horario publicado de una red ya caducado («publishedUntil»; puede durar días,
+hasta que el operador publique, y ya lo pone en rojo cada día «Horario publicado de cada red»), el feed copia el horario o sus horas contradicen al GPS (ya se tratan solos), o trae
 vehículos sin hora de hoy (de 23:58 a 05:00 el de Bizkaibus repite los de antes de medianoche: la app usa el horario).
-Una red con error se vuelve a mirar al minuto: un feed que viene vacío en una sola lectura no es un fallo.
+Las redes con error se vuelven a mirar al minuto: un feed que viene vacío en una sola lectura no es un fallo. Todas
+juntas y con una sola espera: con una por red, nueve a la vez pasaban del tope del flujo y se cortaba sin decir nada.
 """
 import datetime
 import json
@@ -186,7 +187,7 @@ def check(report):
         return errors, notices, 'sin directo'
     until = report.get('publishedUntil')
     if until and until < today():
-        errors.append(f'el horario publicado caducó el {until}')
+        notices.append(f'el horario publicado caducó el {until}')
     if report.get('noLive'):
         return errors, notices, f'sin directo, horario hasta {until}'
     feed_empty(report, errors, notices)
@@ -195,13 +196,28 @@ def check(report):
     return errors, notices, figures_line(report)
 
 
+def look(base, networks):
+    """Lo que da /api/status de cada red y lo que dice check(), mirando otra vez al minuto las que tienen errores."""
+    reports = {network: status(base, network) for network in networks}
+    results = {network: check(report) for network, report in reports.items()}
+    failing = [network for network, (errors, _, _) in results.items() if errors]
+    for network in failing:
+        print(f'{network}: ' + '; '.join(results[network][0]) + f'; se vuelve a mirar en {RETRY_SECONDS} s')
+    if failing:
+        time.sleep(RETRY_SECONDS)
+    for network in failing:
+        results[network] = check(status(base, network, 2))
+    return reports, results
+
+
 def main():
     base = sys.argv[1].rstrip('/')
     lines = ['### Directo de cada red', '', '| Red | Estado | Datos |', '| --- | --- | --- |']
     failed = False
     cron_checked = False
-    for network in sys.argv[2:]:
-        report = status(base, network)
+    reports, results = look(base, sys.argv[2:])
+    for network, (errors, notices, summary) in results.items():
+        report = reports[network]
         if not cron_checked and report and 'cronSeconds' in report:
             cron_checked = True
             silent = cron_silent(report)
@@ -212,11 +228,6 @@ def main():
                 print(f'::error::{silent}')
             if unknown:
                 print(f'::notice::{unknown}')
-        errors, notices, summary = check(report)
-        if errors:
-            print(f'{network}: ' + '; '.join(errors) + f'; se vuelve a mirar en {RETRY_SECONDS} s')
-            time.sleep(RETRY_SECONDS)
-            errors, notices, summary = check(status(base, network, 2))
         state = 'bien'
         if notices:
             state = 'aviso: ' + '; '.join(notices)
