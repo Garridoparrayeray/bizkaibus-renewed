@@ -37,14 +37,7 @@ class Http
 
     public static function get(string $sUrl, int $iTimeoutSeconds = 8): string
     {
-        $Ch = self::handle($sUrl);
-        curl_setopt_array($Ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => $iTimeoutSeconds,
-            CURLOPT_CONNECTTIMEOUT => 4,
-            CURLOPT_ENCODING => '',
-            CURLOPT_FOLLOWLOCATION => true,
-        ]);
+        $Ch = self::request($sUrl, $iTimeoutSeconds);
         $sBody = curl_exec($Ch);
         $sError = curl_error($Ch);
         $iStatus = curl_getinfo($Ch, CURLINFO_HTTP_CODE);
@@ -55,5 +48,46 @@ class Http
             throw new \RuntimeException("GET $sUrl returned HTTP $iStatus");
         }
         return $sBody;
+    }
+
+    // Varias direcciones a la vez: [clave => respuesta], sin las que fallan. Tarda lo que la más lenta y no la suma: con
+    // una fuente que se queda colgada, las 8 de Lurraldebus de una en una eran más de medio minuto.
+    public static function getAll(array $aUrls, int $iTimeoutSeconds = 8): array
+    {
+        $Multi = curl_multi_init();
+        $aHandles = [];
+        foreach ($aUrls as $Key => $sUrl) {
+            $aHandles[$Key] = self::request($sUrl, $iTimeoutSeconds);
+            curl_multi_add_handle($Multi, $aHandles[$Key]);
+        }
+        do {
+            $iStatus = curl_multi_exec($Multi, $iRunning);
+            if ($iRunning) {
+                curl_multi_select($Multi, 1.0);
+            }
+        } while ($iRunning && $iStatus === CURLM_OK);
+        $aBodies = [];
+        foreach ($aHandles as $Key => $Ch) {
+            $sBody = curl_multi_getcontent($Ch);
+            if (is_string($sBody) && $sBody !== '' && curl_getinfo($Ch, CURLINFO_HTTP_CODE) === 200) {
+                $aBodies[$Key] = $sBody;
+            }
+            curl_multi_remove_handle($Multi, $Ch);
+        }
+        curl_multi_close($Multi);
+        return $aBodies;
+    }
+
+    private static function request(string $sUrl, int $iTimeoutSeconds): \CurlHandle
+    {
+        $Ch = self::handle($sUrl);
+        curl_setopt_array($Ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => $iTimeoutSeconds,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_ENCODING => '',
+            CURLOPT_FOLLOWLOCATION => true,
+        ]);
+        return $Ch;
     }
 }
