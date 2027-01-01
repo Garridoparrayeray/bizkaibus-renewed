@@ -166,7 +166,7 @@ return [
         'prices' => ['1.40'],
         'cards' => ['Pass Liberté'],
         'source' => 'https://www.txiktxak.fr/titres-et-tarifs/titres-occasionnels/',
-        'checked' => '2026-12-17',
+        'checked' => '2027-01-01',
         'note' => 'Ticket 1 voyage, 1,40 €: vale 1 h 30 desde que se valida, con transbordos, salvo para volver '
             . 'por la misma línea.',
     ],
