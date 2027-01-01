@@ -1857,6 +1857,35 @@ foreach ([[Services\ScheduleTextClient::class, '<html>Mantenimiento</html>'], [S
     }
 }
 $Expect('fuentes: una página de error no se lee como «ninguna incidencia» ni «ningún horario»: lanza', $aUnreadable === [], implode(', ', $aUnreadable));
+// Los avisos de Lurraldebus vienen de 8 direcciones del mismo servidor, que a ratos acepta la conexión y no contesta (1 de
+// enero de 2027): pedidas de una en una, la ficha de una parada esperaba la suma. Aquí, puertos que aceptan y callan.
+$aSilent = [];
+$aSilentUrls = [];
+for ($i = 0; $i < 4; $i++) {
+    $aSilent[$i] = stream_socket_server('tcp://127.0.0.1:0');
+    $aSilentUrls['callado' . $i] = 'http://' . stream_socket_get_name($aSilent[$i], false) . '/';
+}
+$sSourceDir = sys_get_temp_dir() . '/bide-fuentes-' . getmypid();
+mkdir($sSourceDir);
+file_put_contents($sSourceDir . '/avisos.xml', '<Siri/>');
+file_put_contents($sSourceDir . '/vacio.xml', '');
+$iSourcePort = 19000 + getmypid() % 1000;
+$SourceServer = proc_open(['php', '-S', '127.0.0.1:' . $iSourcePort, '-t', $sSourceDir], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $aSourcePipes);
+for ($i = 0; $i < 50 && @fsockopen('127.0.0.1', $iSourcePort) === false; $i++) {
+    usleep(100000);
+}
+$sSource = 'http://127.0.0.1:' . $iSourcePort;
+$dStart = microtime(true);
+$aAnswers = \Core\Http::getAll($aSilentUrls + ['bueno' => $sSource . '/avisos.xml', 'vacio' => $sSource . '/vacio.xml', 'falta' => $sSource . '/no-esta.xml'], 1);
+$dSeconds = microtime(true) - $dStart;
+$Expect('fuentes: varias a la vez, la que contesta llega con su clave y las colgadas, vacías o con error no están', $aAnswers === ['bueno' => '<Siri/>'], json_encode($aAnswers));
+$Expect('fuentes: con cuatro colgadas se espera una vez y no cuatro', $dSeconds < 2.5, round($dSeconds, 1) . ' s');
+$Expect('fuentes: sin direcciones no pide nada', \Core\Http::getAll([]) === []);
+proc_terminate($SourceServer);
+proc_close($SourceServer);
+array_map('unlink', glob($sSourceDir . '/*'));
+rmdir($sSourceDir);
+array_map('fclose', $aSilent);
 $IncidentFetch = new ReflectionMethod(Services\IncidentAlerts::class, 'fetch');
 $aFetched = $IncidentFetch->invoke(null, function () {
     \Core\Cache::$iEmptyFailures++;
