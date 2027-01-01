@@ -224,7 +224,7 @@ gh api -X POST repos/garridoparrayeray/bizkaibus-renewed/actions/workflows/<fich
    - `tests/api-smoke.py`, `tests/api-contract.py`, `tests/seo-check.py`, `tests/offline-schedule.mjs`,
      `tests/schedule-periods.mjs`, `tests/linkify.mjs`, `tests/fares.mjs`, `tests/aviso-script.py`.
    - Los scripts de los flujos: `tests/live-health.py`, `tests/podar-acumulado.py`, `tests/planner-packs.py`,
-     `tests/vercel-deploy.py` y `tests/rebuild-commit.py`.
+     `tests/vercel-deploy.py`, `tests/rebuild-commit.py` y `tests/avisos-reconstruccion.py`.
    - Las de navegador (`CHROME_PATH=google-chrome`): `ui-battery.mjs`, `ui-offline.mjs`, `ui-alerts.mjs`,
      `ui-nearby.mjs`, `ui-bide.mjs`, `ui-edge.mjs` y `ui-route.mjs`.
 8. Si algo falla, el paso «Server log (on failure)» imprime el registro del servidor PHP.
@@ -312,7 +312,7 @@ se guardan y cómo se renuevan: [CUENTAS.md](CUENTAS.md).
 - Un paquete y un `latest.json` nuevos en el bucket privado de R2 de casa.
 - Las releases `bases` y, si el planificador nuevo pasa la puerta, `planificador`.
 - El commit `chore: update geocache, sitemap lastmod and sitemaps` en `master`, si algo cambió.
-- Un comentario en la incidencia abierta «Avisos de la reconstrucción diaria», si hubo avisos.
+- Un comentario en la incidencia abierta «Avisos de la reconstrucción diaria», si los avisos han cambiado.
 - En el resumen: «Redes reconstruidas en este despliegue», «Planificador desplegado», «Mapa base», «Paquete de casa
   subido» y la tabla «Horario publicado de cada red».
 
@@ -886,10 +886,13 @@ En este orden, todo en `rebuild-schedule.yml`:
    respaldo es demasiado viejo.
 8. **Certificado de Vercel para `www`** (aunque algo haya fallado): los días que le quedan, en el resumen; en rojo y
    en la incidencia si son menos de 25 (sección 4.5).
-9. **Avisar al dueño** (siempre, aunque algo haya fallado): si hubo avisos, un comentario en la incidencia abierta
-   «Avisos de la reconstrucción diaria», o la crea. GitHub no avisa de los `::warning::`; la incidencia sí. Entre los
-   avisos van las líneas `CAMBIO: ` de cada construcción: los cambios grandes de una red frente a su base de ayer
-   («Irunbus+: 52 paradas han cambiado de número; se han creado 52 redirecciones»; [DATOS.md](DATOS.md), sección 3.3).
+9. **Avisar al dueño** (siempre, aunque algo haya fallado): todos los avisos van al resumen de la ejecución, y a la
+   incidencia abierta «Avisos de la reconstrucción diaria» (o la crea) solo un comentario corto si hay algo nuevo, si una
+   red se recupera o si hace siete días del último (`.github/scripts/avisos-reconstruccion.py`, que apunta lo ya contado
+   en un comentario HTML al final del texto). Si la ejecución se queda a medias, no da nada por arreglado. GitHub no
+   avisa de los `::warning::`; la incidencia sí. Entre los avisos van las líneas `CAMBIO: ` de cada construcción: los
+   cambios grandes de una red frente a su base de ayer («Irunbus+: 52 paradas han cambiado de número; se han creado 52
+   redirecciones»; [DATOS.md](DATOS.md), sección 3.3).
 
 ### 4.9 Qué cambios no despliegan nada
 
@@ -906,8 +909,8 @@ Sale de los filtros `paths` de `tests.yml` y `rebuild-schedule.yml`:
 | `docs/**`, los `*.md` de la raíz, `bocetos/`, `screenshots/` | no | no | nunca: no se despliegan |
 
 Las pruebas de varios scripts de `.github/scripts/` viven en `bideplus/tests/` (`aviso-script.py`, `live-health.py`,
-`vercel-deploy.py`, `podar-acumulado.py`, `planner-packs.py`, `rebuild-commit.py`). Un PR que solo toca
-`.github/scripts/` no las lanza: pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
+`vercel-deploy.py`, `podar-acumulado.py`, `planner-packs.py`, `rebuild-commit.py`, `avisos-reconstruccion.py`). Un PR
+que solo toca `.github/scripts/` no las lanza: pásalas en local (sección 9) o lanza «Tests» a mano en la rama.
 
 ## 5. Volver atrás
 
