@@ -213,6 +213,7 @@ jobs:
       # también falla si no hay ningún viaje en los próximos 14 días). Si falla una obligatoria (gtfs.required), el
       # flujo se para y producción sigue como estaba; si falla una opcional, va la de ayer.
       - name: Rebuild the other networks
+        id: otras
         if: steps.modo.outputs.redes != ''
         run: |
           REDES="${{ steps.modo.outputs.redes }}"
@@ -795,6 +796,7 @@ jobs:
 
       # El directo de cada red en producción (.github/scripts/live-health.py): si algo no cuadra, avisa y sigue.
       - name: Vigilar el directo
+        id: directo
         run: |
           SITIO=$(php -r 'echo (require "bideplus/api/Config/site.php")["url"];')
           if ! python3 .github/scripts/live-health.py "$SITIO" $(php bideplus/scripts/networks.php --slugs); then
@@ -868,22 +870,19 @@ jobs:
           fi
           echo "Certificado de Vercel para www: quedan $DIAS días (caduca el $FIN)"
 
-      # GitHub no avisa de los ::warning::: los avisos del día van a una incidencia abierta (un comentario cada vez).
+      # GitHub no avisa de los ::warning::: los avisos van a una incidencia abierta, en corto y solo si algo cambia
+      # (.github/scripts/avisos-reconstruccion.py). El detalle de cada red queda en el resumen de la ejecución.
       - name: Avisar al dueño
         if: always()
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          # Una red que ya no sale está bien solo si hoy se ha reconstruido.
+          REDES: ${{ steps.otras.outcome == 'success' && steps.modo.outputs.redes || '' }}
+          TERMINADA: ${{ steps.directo.outcome == 'success' }}
         run: |
-          if [ ! -s "$RUNNER_TEMP/avisos.md" ]; then
-            exit 0
+          if [ -s "$RUNNER_TEMP/avisos.md" ]; then
+            { echo "### Avisos de esta reconstrucción"; cat "$RUNNER_TEMP/avisos.md"; } >> "$GITHUB_STEP_SUMMARY"
           fi
-          TITULO="Avisos de la reconstrucción diaria"
-          CUERPO="$(printf 'Ejecución: %s/%s/actions/runs/%s\n\n' "${{ github.server_url }}" "${{ github.repository }}" "${{ github.run_id }}"; cat "$RUNNER_TEMP/avisos.md")"
-          NUMERO=$(gh issue list --repo "${{ github.repository }}" --state open --search "in:title \"$TITULO\"" --json number,title \
-            --jq "map(select(.title == \"$TITULO\"))[0].number // empty")
-          if [ -n "$NUMERO" ]; then
-            gh issue comment "$NUMERO" --repo "${{ github.repository }}" --body "$CUERPO"
-          else
-            gh issue create --repo "${{ github.repository }}" --title "$TITULO" --body "$CUERPO"
-          fi
+          python3 .github/scripts/avisos-reconstruccion.py "$RUNNER_TEMP/avisos.md"
