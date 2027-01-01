@@ -1857,8 +1857,9 @@ foreach ([[Services\ScheduleTextClient::class, '<html>Mantenimiento</html>'], [S
     }
 }
 $Expect('fuentes: una página de error no se lee como «ninguna incidencia» ni «ningún horario»: lanza', $aUnreadable === [], implode(', ', $aUnreadable));
-// Los avisos de Lurraldebus vienen de 8 direcciones del mismo servidor, que a ratos acepta la conexión y no contesta (1 de
-// enero de 2027): pedidas de una en una, la ficha de una parada esperaba la suma. Aquí, puertos que aceptan y callan.
+// Los avisos de Lurraldebus vienen de 8 direcciones del mismo servidor, que a ratos acepta la conexión y no contesta
+// (1 de enero de 2027): pedidas de una en una, la ficha de una parada esperaba la suma. Aquí, puertos que aceptan y
+// callan.
 $aSilent = [];
 $aSilentUrls = [];
 for ($i = 0; $i < 4; $i++) {
