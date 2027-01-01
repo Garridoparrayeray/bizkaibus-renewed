@@ -167,8 +167,8 @@ return [
         'prices' => ['1.95', '2.00', '2.20', '2.25', '2.90', '3.40', '4.50', '5.40', '7.20', '7.90'],
         'cards' => ['Barik', 'BAT', 'Mugi'],
         'source' => 'https://euskotren.euskadi.eus/tren-tarifas/webetren00-contren/es/',
-        'checked' => '2026-12-17',
-        'note' => 'Billete de ida («Tarifas 2026» y BOPV del 14-4-2026): en Bizkaia, de 1 a 5 zonas, de 2,00 a '
+        'checked' => '2027-01-01',
+        'note' => 'Billete de ida («Tarifas y billetes 2027», igual que en 2026): en Bizkaia, de 1 a 5 zonas, de 2,00 a '
             . '4,50 €; en Gipuzkoa (tarifa de la ATTG), de 1,95 a 7,90 €; entre los dos territorios, 7,20 €. El '
             . 'GTFS coincide.',
     ],

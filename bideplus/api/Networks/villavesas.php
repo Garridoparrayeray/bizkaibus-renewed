@@ -140,13 +140,13 @@ return [
     'fares' => [
         'kind' => 'flat',
         'gtfs' => false,
-        'price' => '1.70',
-        'prices' => ['1.70'],
+        'price' => '1.75',
+        'prices' => ['1.75'],
         'cards' => [],
         'source' => 'https://www.pamplona.es/node/80040',
-        'checked' => '2026-12-17',
-        'note' => 'Billete sencillo 1,70 € de día y de noche (tarifas 2026); del 6 al 14 de julio (San Fermín), '
-            . '2,00 €. Fuera del planificador.',
+        'checked' => '2027-01-01',
+        'note' => 'Billete sencillo en metálico 1,75 € desde el 1-1-2027 (Mancomunidad de la Comarca de Pamplona, '
+            . 'por la prensa); del 6 al 14 de julio (San Fermín), 2,05 €. Fuera del planificador.',
     ],
 
     'gtfs' => [
