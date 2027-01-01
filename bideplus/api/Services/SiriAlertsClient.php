@@ -18,7 +18,7 @@ class SiriAlertsClient
     public function fetchAlerts(): array
     {
         $aCfg = $this->aConfig['siri'];
-        // Redes con varios operadores (Lurraldebus): un feed por operador, pedidos a la vez; se juntan los avisos de todos.
+        // Redes con varios operadores (Lurraldebus): un feed por operador, pedidos a la vez; se juntan todos los avisos.
         if (!empty($aCfg['alerts_urls'])) {
             return Cache::remember('siri_alerts_' . $this->aConfig['network'], $aCfg['cache_ttl_seconds'], function () use ($aCfg) {
                 $aAlerts = [];
