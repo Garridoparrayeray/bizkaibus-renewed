@@ -449,7 +449,8 @@ detalle de pasos, despliegue y casa está en [FLUJOS.md](FLUJOS.md); aquí, lo q
 - La incidencia abierta «Avisos de la reconstrucción diaria» recibe un comentario con los avisos del día (redes
   conservadas, paradas quitadas, release no subida, planificador no guardado) y los cambios grandes de una red frente
   a su base de ayer (paradas renumeradas, líneas que desaparecen o aparecen, muchos menos viajes; sección 3.3).
-- «Vigilar el directo» (`live-health.yml`, de 06:23 a 21:23 UTC) avisa si un horario publicado ha caducado. Ver
+- «Vigilar el directo» (`live-health.yml`, de 06:23 a 21:23 UTC) lo dice en su resumen si un horario publicado ha
+  caducado, sin salir en rojo por ello. Ver
   [VIGILANCIA.md](VIGILANCIA.md).
 - En local, con las bases de producción:
 
@@ -896,7 +897,7 @@ Todas desde `bideplus/`. Las de base necesitan las bases en `data/` (sección 3.
 | `tests/static-checks.py` | Que lo generado desde las fichas está al día; los sitemaps ignoran las redes que no están en `bases.json` | «Tests» |
 | `tests/api-smoke.py` | Todas las rutas en todas las redes | «Tests» |
 | `tests/network-samples.php` | Una muestra por red para las pruebas de API e interfaz | Lo usan las anteriores |
-| `.github/scripts/live-health.py` | Directo creíble, horario publicado no caducado, cron no callado | «Vigilar el directo» |
+| `.github/scripts/live-health.py` | Directo creíble, cron no callado y, como aviso, horario publicado caducado | «Vigilar el directo» |
 
 Lo rápido (sin navegador, unos 15 s):
 

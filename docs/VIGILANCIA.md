@@ -62,12 +62,15 @@ Sale **en rojo** (y GitHub te manda un correo) si:
 - los retrasos que se enseñan no son creíbles: una mediana de más de 30 minutos o un percentil 95 de más de 60 (con
   menos de 20 viajes, uno solo muy tarde no cuenta si las horas son las del operador);
 - más del 15 % de las llegadas con hora del operador se apartan dos minutos o más de esa hora;
-- el horario publicado de una red ha caducado (`publishedUntil`);
 - **el cron externo lleva más de 10 minutos callado** después del latido que toca (`cronSeconds` frente a
   `cronEverySeconds`).
 
-Una red con error se vuelve a mirar al minuto antes de dar el fallo, así que una lectura vacía suelta no lo pone rojo.
-Con huelga o servicio reducido hoy (`reducedService`), un feed vacío es solo un aviso.
+Las redes con error se vuelven a mirar al minuto, todas juntas, antes de dar el fallo, así que una lectura vacía suelta
+no lo pone rojo. Con huelga o servicio reducido hoy (`reducedService`), un feed vacío es solo un aviso.
+
+Un horario publicado que ya ha caducado (`publishedUntil`) también es solo un aviso: puede durar días, hasta que el
+operador publique el siguiente, y «Rebuild schedule data» ya sale en rojo cada día por él («Horario publicado de cada
+red»).
 
 Para leer un fallo: GitHub › Actions › «Vigilar el directo» › la ejecución roja › el paso «Directo de cada red». El
 resumen dice qué red y qué regla.
@@ -171,7 +174,7 @@ guardes aparte ni las publiques.
 | Correo de Plusa: BidePlus caído | lo mismo, visto desde casa | mira UptimeRobot y sigue la fila que toque |
 | «Vigilar el directo» en rojo por una red | el feed de un operador, o una versión que rompe el emparejamiento | lee el resumen; si es el operador, no hay nada que hacer; si empezó tras un despliegue, EMERGENCIAS.md parte E |
 | «Vigilar el directo» en rojo por el cron | el cron externo no llega a nadie | panel del cron: URL, clave, historial (sección 5) |
-| «Vigilar el directo» en rojo por `publishedUntil` | el horario de una red ha caducado | la reconstrucción de la noche ha fallado o el operador no ha publicado: [DATOS.md](DATOS.md) |
+| «Rebuild schedule data» en rojo por «Horario publicado de cada red» | el horario de una red ha caducado o está a punto | la reconstrucción de la noche ha fallado o el operador no ha publicado: [DATOS.md](DATOS.md) |
 | UptimeRobot: «BidePlus casa» caído, BidePlus bien | casa caída con `www` en Vercel, o un bloqueo del fútbol a las sondas | `./bin/vigia.sh estado` y hayahora.futbol; si no es el fútbol, EMERGENCIAS.md parte B |
 | healthchecks.io: la reserva (`RESERVA_PING_URL`) | la copia de casa a Upstash falla (Upstash, su token o el Redis de casa) o no corre | `journalctl -u bideplus-reserva -n 20`; mientras tanto Vercel tiene la reserva anterior. [CASA.md](CASA.md), secciones 11 y 20 |
 | healthchecks.io: el vigía (`VIGIA_PING_URL`) | el vigía ha pasado `www` a Vercel, o ha dejado de correr | `./bin/vigia.sh estado`; EMERGENCIAS.md parte C |
