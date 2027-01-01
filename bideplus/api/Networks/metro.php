@@ -201,16 +201,18 @@ return [
         'gtfs' => true,
         // Un transbordo dentro de la red va con el mismo billete, de la primera parada a la última.
         'through_ticket' => true,
-        'prices' => ['2.00', '2.20', '2.25'],
+        'prices' => ['2.10', '2.30', '2.35'],
+        'gtfs_before' => ['2.00' => '2.10', '2.20' => '2.30', '2.25' => '2.35'],
         'table' => [
-            ['zones' => 1, 'price' => '2.00'],
-            ['zones' => 2, 'price' => '2.20'],
-            ['zones' => 3, 'price' => '2.25'],
+            ['zones' => 1, 'price' => '2.10'],
+            ['zones' => 2, 'price' => '2.30'],
+            ['zones' => 3, 'price' => '2.35'],
         ],
         'cards' => ['Barik'],
         'source' => 'https://www.metrobilbao.eus/es/todas-las-tarifas',
-        'checked' => '2026-12-17',
-        'note' => 'Ocasional por zonas (1, 2 o 3), en la web de Metro Bilbao. El GTFS coincide.',
+        'checked' => '2027-01-01',
+        'note' => 'Ocasional por zonas (1, 2 o 3) desde el 1-1-2027: la tabla «Tarifas Metro (L1-L2-L3)» del cartel '
+            . '«Tarifas y billetes 2027» de Euskotren. El GTFS aún trae las de 2026 (gtfs_before).',
     ],
 
     'gtfs' => [

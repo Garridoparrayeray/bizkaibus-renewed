@@ -98,14 +98,15 @@ class Fares
         }
         $aLines = array_flip($Pdo->query('SELECT id FROM lines')->fetchAll(PDO::FETCH_COLUMN));
         $aVerified = array_flip($aFares['prices'] ?? []);
+        $aNow = self::renewed($Pdo, $aFares);
         $aByKey = [];
         foreach ($Pdo->query('SELECT line_id, origin_zone, destination_zone, price FROM fare_rules') as $aRow) {
             $sLine = (string)$aRow['line_id'];
             if ($sLine !== self::ANY && !isset($aLines[$sLine])) {
                 continue;
             }
-            $aRule = [$sLine, (string)$aRow['origin_zone'], (string)$aRow['destination_zone'],
-                self::price((string)$aRow['price'])];
+            $sPrice = self::price((string)$aRow['price']);
+            $aRule = [$sLine, (string)$aRow['origin_zone'], (string)$aRow['destination_zone'], $aNow[$sPrice] ?? $sPrice];
             if (!isset($aVerified[$aRule[3]])) {
                 $Warn('el GTFS da ' . $aRule[3] . ' € (línea «' . $sLine . '») y no está entre los precios comprobados');
                 continue;
@@ -133,11 +134,30 @@ class Fares
         if ($aTables === []) {
             return [];
         }
-        $aSeen = $Pdo->query("SELECT DISTINCT price FROM fare_rules WHERE line_id = '' OR line_id IN (SELECT id FROM lines)")
-            ->fetchAll(PDO::FETCH_COLUMN);
-        $aNew = array_values(array_diff(array_unique(array_map(fn($Price) => self::price((string)$Price), $aSeen)), $aFares['prices'] ?? []));
+        $aNow = self::renewed($Pdo, $aFares);
+        $aSeen = array_map(fn(string $sPrice) => $aNow[$sPrice] ?? $sPrice, self::seenPrices($Pdo));
+        $aNew = array_values(array_unique(array_diff($aSeen, $aFares['prices'] ?? [])));
         sort($aNew, SORT_NUMERIC);
         return $aNew;
+    }
+
+    // Los precios de las reglas de sus líneas, sin repetir y con dos decimales.
+    private static function seenPrices(PDO $Pdo): array
+    {
+        $aSeen = $Pdo->query("SELECT DISTINCT price FROM fare_rules WHERE line_id = '' OR line_id IN (SELECT id FROM lines)")
+            ->fetchAll(PDO::FETCH_COLUMN);
+        return array_values(array_unique(array_map(fn($Price) => self::price((string)$Price), $aSeen)));
+    }
+
+    // Las tarifas que el operador ya ha subido pero su GTFS no: gtfs_before de la ficha, [el de antes => el de ahora].
+    // Solo mientras todos los del GTFS sean de antes: en cuanto trae otro, ya se ha puesto al día y valen los suyos.
+    private static function renewed(PDO $Pdo, array $aFares): array
+    {
+        $aBefore = $aFares['gtfs_before'] ?? [];
+        if (array_diff(self::seenPrices($Pdo), array_map('strval', array_keys($aBefore))) !== []) {
+            return [];
+        }
+        return $aBefore;
     }
 
     // Las redes con precio cuya ficha se comprobó antes de ese año: las tarifas cambian en enero.

@@ -67,7 +67,7 @@ Dónde está cada cosa (todo dentro de `bideplus/`):
 | un texto de la app | `js/i18n.js`, en los cuatro idiomas |
 | el color de una red | `api/Networks/<red>.php`, `palette` › `primary` |
 | la dirección de los horarios de una red | `api/Networks/<red>.php`, `gtfs` › `source` |
-| un precio | `api/Networks/<red>.php`, `fares`: `price`, `prices`, `table` y la fecha de `checked` |
+| un precio | `api/Networks/<red>.php`, `fares`: `price`, `prices`, `table` y la fecha de `checked`; si el GTFS aún trae los de antes, `gtfs_before` ([DATOS.md](DATOS.md)) |
 | la novedad que sale en «Bide+ se ha actualizado» | [RECETAS.md](RECETAS.md), receta 5 (manda una notificación) |
 | añadir una red | [RECETAS.md](RECETAS.md), receta 8 |
 

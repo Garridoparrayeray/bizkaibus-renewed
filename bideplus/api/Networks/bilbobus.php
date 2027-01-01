@@ -141,18 +141,18 @@ return [
     'fares' => [
         'kind' => 'flat',
         'gtfs' => false,
-        'price' => '1.70',
+        'price' => '1.90',
         'lines' => [
             'G1' => null, 'G2' => null, 'G3' => null, 'G4' => null, 'G5' => null, 'G6' => null, 'G7' => null,
             'G8' => null, 'BT' => null,
         ],
-        'prices' => ['1.70'],
+        'prices' => ['1.90'],
         'cards' => ['Barik'],
         'source' => 'https://www.ctb.eus/es/tarifas-bilbobus',
-        'checked' => '2026-12-17',
-        'note' => 'Ocasional 1,70 € (Consorcio de Transportes de Bizkaia; la página de bilbao.eus no se deja '
-            . 'leer). El GTFS dice 1,30, de antes de 2025. Los Gautxori (G) y el Bus Turístico, sin precio '
-            . 'comprobado.',
+        'checked' => '2027-01-01',
+        'note' => 'Ocasional 1,90 € desde el 1-1-2027 (Ayuntamiento de Bilbao, por Europa Press; la página de '
+            . 'bilbao.eus no se deja leer y la del Consorcio aún tiene las de 2026). El GTFS dice 1,30, de antes de '
+            . '2025. Los Gautxori (G) y el Bus Turístico, sin precio comprobado.',
     ],
 
     // El GTFS del CTB es la versión más reciente; el de Open Data Euskadi, la misma con un par de días de retraso.
