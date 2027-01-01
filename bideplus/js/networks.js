@@ -669,7 +669,7 @@
         "fares": {
             "kind": "flat",
             "gtfs": false,
-            "price": "1.70",
+            "price": "1.90",
             "lines": {
                 "G1": null,
                 "G2": null,
@@ -1381,7 +1381,7 @@
         "fares": {
             "kind": "flat",
             "gtfs": false,
-            "price": "1.70",
+            "price": "1.75",
             "cards": []
         },
         "texts": {

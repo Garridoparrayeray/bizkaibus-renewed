@@ -232,6 +232,17 @@ $aFarePlan = Fares::plannerData($FarePdo, ['prices' => ['2.00', '2.20', '2.25']]
 $Expect('tarifas para el planificador: sin el precio que no está comprobado, sin la línea que no existe ni la que tiene dos precios',
     $aFarePlan['rules'] === [['MB', 'A', 'A', '2.00'], ['MB', 'A', 'B0', '2.20']] && count($aFareWarnings) === 2);
 $Expect('tarifas para el planificador: las zonas de las paradas que existen', $aFarePlan['zones'] === ['A' => ['7', '8'], 'B0' => ['1']]);
+// El operador ha subido las tarifas y su GTFS aún no: gtfs_before, mientras todos los suyos sean de antes.
+$aRaised = ['prices' => ['1.40', '2.10', '2.30', '2.35'],
+    'gtfs_before' => ['1.30' => '1.40', '2.00' => '2.10', '2.20' => '2.30', '2.25' => '2.35']];
+$Expect('tarifas subidas que el GTFS aún no trae: las de ahora, y no hay ninguna sin comprobar',
+    Fares::plannerData($FarePdo, $aRaised, $FareWarn)['rules'] === [['MB', 'A', 'A', '2.10'], ['MB', 'A', 'B0', '2.30'], ['MB', 'B0', 'B0', '1.40']]
+    && Fares::unverifiedPrices($FarePdo, $aRaised) === []);
+$FarePdo->exec("UPDATE fare_rules SET price = '2.30' WHERE price = '2.20'");
+$Expect('en cuanto el GTFS trae uno que no es de antes, valen los suyos y los viejos salen como no comprobados',
+    Fares::plannerData($FarePdo, $aRaised, $FareWarn)['rules'] === [['MB', 'A', 'B0', '2.30']]
+    && Fares::unverifiedPrices($FarePdo, $aRaised) === ['1.30', '2.00', '2.25']);
+$FarePdo->exec("UPDATE fare_rules SET price = '2.20' WHERE price = '2.30'");
 $FarePdo->exec("UPDATE fare_zones SET zone_id = '1'");
 $FarePdo->exec("UPDATE fare_rules SET origin_zone = '1', destination_zone = '1' WHERE origin_zone = 'A' AND destination_zone = 'A'");
 $Expect('tarifas para el planificador: con una sola zona en la red, solo el precio de cada línea y sin zonas',
