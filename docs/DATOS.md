@@ -128,7 +128,10 @@ cuando se hizo esta regla: las completas, del 23 al 31-12-2026, están en `bidep
 borrar en cuanto publiquen el horario de 2027.
 
 Las tarifas (`fares` de cada ficha) también se vigilan ahí: un precio del GTFS que no está en `fares.prices` sale en
-los avisos, y los lunes, las redes con las tarifas comprobadas de otro año.
+los avisos, y los lunes, las redes con las tarifas comprobadas de otro año. Si el operador sube las tarifas y su GTFS
+sigue con las de antes, `fares.gtfs_before` dice cuál es la de ahora para cada una (`'2.00' => '2.10'`, y las que no
+cambian, consigo mismas). Vale mientras todos los precios del GTFS estén ahí: en cuanto trae uno nuevo, mandan los suyos
+y los viejos salen en los avisos; entonces se quita `gtfs_before`.
 
 ### 2.3 Fuentes del directo y de los avisos
 
