@@ -52,6 +52,20 @@ descargar_acumulado() {
   return 2
 }
 
+# borrar_de_release <id>: borra un fichero de la release. Que ya no esté también vale: GitHub a veces lo borra y contesta
+# con un error, y al repetir da 404. Sin esto, el cambio se quedaba a medias (pasó el 1 de enero de 2027 con casa.json).
+borrar_de_release() {
+  local sError
+  if sError=$(gh api -X DELETE "repos/$REPO_APP/releases/assets/$1" 2>&1 >/dev/null); then
+    return 0
+  fi
+  if grep -qF '(HTTP 404)' <<<"$sError"; then
+    return 0
+  fi
+  echo "$sError" >&2
+  return 1
+}
+
 # subir_acumulado <ruta>: sustituye en la release el fichero del mismo nombre sin dejarla nunca sin una copia.
 subir_acumulado() {
   local sRuta=$1 sNombre sTemporal sIds iViejo iNuevo
@@ -72,7 +86,7 @@ subir_acumulado() {
     return 1
   fi
   if [ -n "$iViejo" ]; then
-    reintentar 3 gh api -X DELETE "repos/$REPO_APP/releases/assets/$iViejo" >/dev/null || return 1
+    reintentar 3 borrar_de_release "$iViejo" || return 1
   fi
   reintentar 3 gh api -X PATCH "repos/$REPO_APP/releases/assets/$iNuevo" -f name="$sNombre" >/dev/null
 }
