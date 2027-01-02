@@ -174,7 +174,7 @@ guardes aparte ni las publiques.
 | Correo de Plusa: BidePlus caído | lo mismo, visto desde casa | mira UptimeRobot y sigue la fila que toque |
 | «Vigilar el directo» en rojo por una red | el feed de un operador, o una versión que rompe el emparejamiento | lee el resumen; si es el operador, no hay nada que hacer; si empezó tras un despliegue, EMERGENCIAS.md parte E |
 | «Vigilar el directo» en rojo por el cron | el cron externo no llega a nadie | panel del cron: URL, clave, historial (sección 5) |
-| «Rebuild schedule data» en rojo por «Horario publicado de cada red» | el horario de una red ha caducado o está a punto | la reconstrucción de la noche ha fallado o el operador no ha publicado: [DATOS.md](DATOS.md) |
+| «Rebuild schedule data» en rojo por «Horario publicado de cada red» | el horario de una red principal ha caducado, o el de cualquiera está a punto (una local ya caducada no lo pone en rojo) | la reconstrucción de la noche ha fallado o el operador no ha publicado: [DATOS.md](DATOS.md) |
 | UptimeRobot: «BidePlus casa» caído, BidePlus bien | casa caída con `www` en Vercel, o un bloqueo del fútbol a las sondas | `./bin/vigia.sh estado` y hayahora.futbol; si no es el fútbol, EMERGENCIAS.md parte B |
 | healthchecks.io: la reserva (`RESERVA_PING_URL`) | la copia de casa a Upstash falla (Upstash, su token o el Redis de casa) o no corre | `journalctl -u bideplus-reserva -n 20`; mientras tanto Vercel tiene la reserva anterior. [CASA.md](CASA.md), secciones 11 y 20 |
 | healthchecks.io: el vigía (`VIGIA_PING_URL`) | el vigía ha pasado `www` a Vercel, o ha dejado de correr | `./bin/vigia.sh estado`; EMERGENCIAS.md parte C |

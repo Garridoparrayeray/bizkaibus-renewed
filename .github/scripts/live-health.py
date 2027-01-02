@@ -18,7 +18,8 @@ se sabe). Con huelga o servicio reducido hoy («reducedService»), un feed vací
 También es error el cron externo de cada minuto callado más de MAX_CRON_SILENCE_SECONDS después del latido que toca
 («cronSeconds» y «cronEverySeconds»; sin ningún latido, aviso).
 Avisos (en el resumen, sin fallar): el horario publicado de una red ya caducado («publishedUntil»; puede durar días,
-hasta que el operador publique, y ya lo pone en rojo cada día «Horario publicado de cada red»), el feed copia el horario o sus horas contradicen al GPS (ya se tratan solos), o trae
+hasta que el operador publique, y lo lleva la reconstrucción: su tabla «Horario publicado de cada red» y la incidencia
+de avisos), el feed copia el horario o sus horas contradicen al GPS (ya se tratan solos), o trae
 vehículos sin hora de hoy (de 23:58 a 05:00 el de Bizkaibus repite los de antes de medianoche: la app usa el horario).
 Las redes con error se vuelven a mirar al minuto: un feed que viene vacío en una sola lectura no es un fallo. Todas
 juntas y con una sola espera: con una por red, nueve a la vez pasaban del tope del flujo y se cortaba sin decir nada.
