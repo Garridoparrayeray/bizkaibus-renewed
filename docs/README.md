@@ -19,7 +19,7 @@ despliega en Vercel y deja el paquete de casa en un bucket privado de R2 (y, cif
 por si casa no llega a R2), que casa recoge en menos de 5 minutos.
 cron-job.org llama cada minuto a `/api/live/record` para grabar el directo y mandar las notificaciones.
 
-El esquema con dibujos: el documento «Arquitectura de BidePlus» (un artefacto de claude.ai, fuera del repo).
+El esquema con dibujos: el documento «Arquitectura de BidePlus» (aparte, fuera del repo).
 
 ## Los ficheros
 
