@@ -442,7 +442,8 @@ detalle de pasos, despliegue y casa está en [FLUJOS.md](FLUJOS.md); aquí, lo q
 6. El planificador nuevo pasa `tests/planner-check.php`; si no, va el de ayer (sección 4).
 7. `rebuilt` de `bases.json` solo avanza si la reconstrucción fue completa y sin fallos.
 8. «Horario publicado de cada red» (`scripts/published-schedule.php`): aviso con 10 días o menos de horario, error
-   con 7 o menos en una obligatoria o en una conservada, error si el respaldo usado tiene más de 45 días.
+   con 7 o menos en una obligatoria o en una conservada, error si el respaldo usado tiene más de 45 días. Una red
+   local conservada que ya ha caducado es un aviso: solo queda esperar a que su operador publique.
    `expiry_alert_days` de la ficha cambia los tres umbrales (Euskotren y los tranvías, 2).
 
 ### 5.3 Cómo saber que una reconstrucción salió mal
@@ -479,7 +480,7 @@ No hay un mecanismo para fijar una base vieja en la noche. Lo que hay:
 | Caso | Qué pasa solo | Qué haces |
 |---|---|---|
 | Falla una obligatoria | No se despliega; producción sigue con lo de ayer | Mira el error en el registro. Si la fuente principal está caída, el respaldo ya se probó; si el GTFS caducó, espera al operador o cambia `gtfs.source` en la ficha. Después, vuelve a lanzar el flujo |
-| Falla una opcional | Va la base de ayer | Nada, mientras no caduque. `published-schedule.php` da error si le quedan 7 días o menos |
+| Falla una opcional | Va la base de ayer | Nada, mientras no caduque. `published-schedule.php` da error si le quedan 7 días o menos; si es una red local y ya ha caducado, solo avisa |
 | Una base mala pasa la puerta | Se despliega | «Rollback production» (Vercel) y, en casa, la vuelta atrás de [CASA.md](CASA.md). Después arregla la ficha y relanza |
 | No se suben las bases a la release | La release se queda con las de antes | La noche siguiente lo reintenta |
 

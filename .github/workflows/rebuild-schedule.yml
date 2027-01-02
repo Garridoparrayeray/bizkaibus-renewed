@@ -841,7 +841,8 @@ jobs:
 
       # Al final, para no frenar el despliegue: hasta cuándo vale el horario de cada red y de qué fuente salió. Sale en
       # rojo si una red obligatoria se queda sin horario en pocos días, si una opcional que hoy no se pudo reconstruir
-      # conserva una base a punto de caducar o si el respaldo de una fuente caída es demasiado viejo.
+      # conserva una base a punto de caducar o si el respaldo de una fuente caída es demasiado viejo. Una red local ya
+      # caducada es un aviso: solo queda esperar a su operador, y lo lleva la incidencia de avisos.
       - name: Horario publicado de cada red
         run: |
           grep -h 'Auditoría de calendarios' "$RUNNER_TEMP"/bus-build.log 2>/dev/null | sed 's/^/- Bizkaibus: /' \
