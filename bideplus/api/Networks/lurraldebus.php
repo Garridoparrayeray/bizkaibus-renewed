@@ -46,7 +46,7 @@ return [
             'tile' => 'Gipuzkoako autobusak',
             'switcher' => 'Lurraldebusen ordutegiak Gipuzkoan',
             'subtitle' => 'Lurraldebusen ordutegiak',
-            'liveEmpty' => 'Bilatu parada bat hurrengo autobusa ikusteko.',
+            'liveEmpty' => 'Bilatu geltoki bat hurrengo autobusa ikusteko.',
             'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Lurraldebusekin eta Gipuzkoako Foru Aldundiarekin loturarik gabea. Iritsierak autobus bakoitzaren GPS kokapenarekin kalkulatzen dira; autobusaren daturik gabe, ordutegi ofiziala.',
             'dataPublished' => 'Autobus bakoitzaren GPS kokapena bere 8 operadoreetan, nahiz eta askotan hutsik iritsi.',
             'dataMethod' => 'Bizkaibusen algoritmo bera.',

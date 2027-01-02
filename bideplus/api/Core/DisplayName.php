@@ -13,7 +13,7 @@ class DisplayName
     // Una palabra sin vocales son siglas («JM», «NH», «TC»): se queda en mayúsculas.
     private const VOWELS = '/[AEIOUÁÉÍÓÚÜY]/u';
     // Los campos de las respuestas de la API que son nombres de paradas, líneas o destinos.
-    private const OUTPUT_KEYS = ['name', 'lineName', 'headsign', 'hint', 'area', 'stopName', 'destination', 'label'];
+    private const OUTPUT_KEYS = ['name', 'lineName', 'headsign', 'hint', 'towards', 'area', 'stopName', 'destination', 'label'];
 
     // Las palabras que se escriben tal cual (features.title_case_names.keep de la ficha: siglas y nombres como
     // «McDonalds»), o null si la red no lo usa.

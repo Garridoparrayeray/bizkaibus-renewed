@@ -49,7 +49,7 @@ return [
             'tile' => 'Bilbo - Gasteiz autobusak',
             'switcher' => 'La Uniónen ordutegiak Bizkaia eta Vitoria-Gasteiz artean',
             'subtitle' => 'La Uniónen ordutegiak',
-            'liveEmpty' => 'Bilatu parada bat hurrengo autobusa ikusteko.',
+            'liveEmpty' => 'Bilatu geltoki bat hurrengo autobusa ikusteko.',
             'disclaimer' => 'Proiektu independentea eta ez-ofiziala, Autobuses La Uniónekin loturarik gabea. Ordutegi ofizial programatua: ez ditu atzerapenak eta bertan behera utzitakoak jasotzen.',
             'dataPublished' => 'Bere ordutegia bakarrik.',
             'dataMethod' => 'Ordutegi ofiziala.',

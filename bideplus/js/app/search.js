@@ -31,10 +31,18 @@ async function performSearch(query) {
     renderSearchResults(results.stops, results.lines);
 }
 
+// Hacia dónde van los autobuses de la parada, en el idioma de la app. Una respuesta de antes de 'towards' (guardada en
+// caché) solo trae la frase en castellano.
+function directionText(stop) {
+    if (!stop.hint || stop.towards === undefined) return stop.hint;
+    if (stop.towards === null) return I18n.t('app.search.lastStop');
+    return I18n.t('seo.towardsShort', { headsign: stop.towards });
+}
+
 function renderSearchResults(stops, lines) {
     el.searchResults.innerHTML = '';
     const items = [
-        ...stops.map((s) => ({ type: 'stop', id: s.id, label: s.name, area: s.area, hint: s.hint })),
+        ...stops.map((s) => ({ type: 'stop', id: s.id, label: s.name, area: s.area, hint: directionText(s) })),
         ...lines.map((l) => ({ type: 'line', id: l.id, label: `${l.code} · ${l.name}`, area: '', hint: null })),
     ];
 

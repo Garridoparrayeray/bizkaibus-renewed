@@ -10,7 +10,8 @@ use Models\LineModel;
 use Models\Stop;
 
 // Buscador (/api/search?q=): paradas y líneas. En las redes con stop_hints, cada parada dice hacia dónde van sus
-// autobuses («hacia Gernika»), para distinguir las dos aceras.
+// autobuses, para distinguir las dos aceras: 'towards' trae los destinos y el navegador los escribe en su idioma
+// («hacia Gernika», «Gernika aldera»). 'hint' es la misma frase en castellano, para las versiones guardadas de la app.
 class SearchController
 {
 
@@ -32,6 +33,7 @@ class SearchController
         } else {
             foreach ($aStops as &$aStop) {
                 $aStop['hint'] = null;
+                $aStop['towards'] = null;
             }
         }
 
@@ -45,8 +47,10 @@ class SearchController
         foreach ($aStops as &$aStop) {
             // Sin recorridos que salgan de ella, la parada solo es final de línea.
             $aStop['hint'] = 'final de línea';
+            $aStop['towards'] = null;
             if (isset($aHeadsigns[$aStop['id']])) {
-                $aStop['hint'] = 'hacia ' . implode(', ', $aHeadsigns[$aStop['id']]);
+                $aStop['towards'] = implode(', ', $aHeadsigns[$aStop['id']]);
+                $aStop['hint'] = 'hacia ' . $aStop['towards'];
             }
         }
         return $aStops;
