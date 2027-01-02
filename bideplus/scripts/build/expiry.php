@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace Build;
 
+use Core\Networks;
 use DateTime;
 
 class Expiry
@@ -47,6 +48,12 @@ class Expiry
         $sEnds = "su horario acaba el {$aRow['to']} (quedan $iLeft días)";
         if ($iLeft < 0) {
             $sEnds = "su horario caducó el {$aRow['to']}";
+        }
+        // Una red local ya caducada solo espera a que su operador publique: en rojo cada día tapaba los fallos de verdad.
+        // Lo cuenta la incidencia de avisos, que recuerda cada semana lo que sigue igual.
+        if ($bKept && $iLeft < 0 && Networks::isLocal($aNetwork)) {
+            $aWarnings[] = "$sEnds y hoy no se pudo reconstruir: sigue con su última base buena";
+            return [$aErrors, $aWarnings];
         }
         if ($bKept && $iLeft <= $iKeptDays) {
             $aErrors[] = "hoy no se pudo reconstruir y la última base buena caduca pronto: $sEnds";

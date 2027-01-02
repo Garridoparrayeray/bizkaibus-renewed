@@ -884,7 +884,7 @@ En este orden, todo en `rebuild-schedule.yml`:
    Lo prueba `tests/vercel-deploy.py`.
 7. **Horario publicado de cada red** (`bideplus/scripts/published-schedule.php`): la tabla del resumen. Sale en rojo
    si una red obligatoria se queda sin horario en pocos días, si una base conservada está a punto de caducar o si un
-   respaldo es demasiado viejo.
+   respaldo es demasiado viejo. Una red local ya caducada solo sale como aviso, en la tabla y en la incidencia.
 8. **Certificado de Vercel para `www`** (aunque algo haya fallado): los días que le quedan, en el resumen; en rojo y
    en la incidencia si son menos de 25 (sección 4.5).
 9. **Avisar al dueño** (siempre, aunque algo haya fallado): todos los avisos van al resumen de la ejecución, y a la
