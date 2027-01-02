@@ -124,13 +124,11 @@ for (const size of (sizes.filter((x) => !sizeFilter || sizeFilter.includes(x.n))
         if (noteToday) noteDetail = `publicado hasta ${publishedUntil}`;
         check(`${tag} aviso de fecha sin publicar oculto hoy`, noteToday === '' || (publishedUntil !== '' && publishedUntil < localToday), noteDetail);
         // El primer día que el horario de esta red ya no cubre (Bilbobus publica hasta junio de 2027).
-        await ev(`(()=>{const d=document.getElementById('filter-date');d.value='${a.beyond}';d.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-        await waitTrue("!document.getElementById('timetable-note').hidden");
+        await loadDay(a.beyond);
         check(`${tag} aviso de fecha sin publicar visible en el futuro`, (await ev("document.getElementById('timetable-note').hidden")) === false, (await ev("document.getElementById('timetable-note').textContent")).slice(0, 60));
-        await ev(setDate(shownDay));
-        let noteBack = "!document.getElementById('timetable-note').hidden";
-        if (noteToday === '') noteBack = "document.getElementById('timetable-note').hidden";
-        await waitTrue(noteBack);
+        // Con el horario caducado el aviso está puesto todo el rato: esperar a él no es esperar a la tabla, y se pulsaba la del
+        // otro día, a veces ya vacía (Leioa, 2 de enero de 2027).
+        await loadDay(shownDay);
         check(`${tag} aviso vuelve a ocultarse al volver a hoy`, (await ev("document.getElementById('timetable-note').hidden")) === (noteToday === ''));
         await ev("document.querySelector('#timetable-body tr').click()");
         await waitTrue("document.getElementById('vehicle-modal').open");
