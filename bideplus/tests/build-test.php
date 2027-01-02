@@ -816,6 +816,16 @@ $Expect('caducidad: una red obligatoria con 6 días falla', count($aErr) === 1 &
 $Expect('caducidad: una opcional con 6 días solo avisa', $aErr === [] && count($aWarn) === 1);
 [$aErr, $aWarn] = Expiry::problems($aOptional, $Row('2026-11-21'), true, '2026-11-15');
 $Expect('caducidad: una opcional sin reconstruir hoy cuya última base caduca en 6 días: falla', count($aErr) === 1);
+// Del 1 de enero de 2027: nueve redes locales caducadas a la vez ponían en rojo cada reconstrucción.
+$aLocal = $aOptional + ['local' => ['pack' => 'donostialdea']];
+[$aErr, $aWarn] = Expiry::problems($aLocal, $Row('2026-11-14'), true, '2026-11-15');
+$Expect('caducidad: una red local ya caducada y sin reconstruir solo avisa, una vez', $aErr === [] && count($aWarn) === 1 && str_contains($aWarn[0], 'caducó el 2026-11-14'), json_encode([$aErr, $aWarn]));
+[$aErr, $aWarn] = Expiry::problems($aLocal, $Row('2026-11-15'), true, '2026-11-15');
+$Expect('caducidad: una red local sin reconstruir en su último día aún falla', count($aErr) === 1, json_encode([$aErr, $aWarn]));
+[$aErr, $aWarn] = Expiry::problems($aOptional, $Row('2026-11-14'), true, '2026-11-15');
+$Expect('caducidad: una opcional que no es local (Dbus), caducada y sin reconstruir, falla', count($aErr) === 1, json_encode([$aErr, $aWarn]));
+[$aErr, $aWarn] = Expiry::problems(['local' => []] + $aRequired, $Row('2026-11-14'), false, '2026-11-15');
+$Expect('caducidad: una obligatoria caducada falla siempre', count($aErr) === 1, json_encode([$aErr, $aWarn]));
 [$aErr, $aWarn] = Expiry::problems($aRolling, $Row('2026-11-20'), false, '2026-11-15');
 $Expect('caducidad: Euskotren, que publica solo los próximos días, con 5 días no avisa', $aErr === [] && $aWarn === []);
 [$aErr, $aWarn] = Expiry::problems($aRequired, $Row('2027-01-09', 'fallback', '2026-11-10'), false, '2026-11-15');
