@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Resumen del horario publicado de cada red para el flujo diario: hasta cuándo vale, los días que quedan y de qué
  * fuente salió. Escribe una tabla en Markdown y las anotaciones de GitHub Actions (::error:: y ::warning::), y sale con
  * 1 si hay algún error: una red obligatoria a punto de caducar, la última base buena de una red que hoy no se pudo
- * reconstruir a punto de caducar, o una fuente de respaldo demasiado vieja.
+ * reconstruir a punto de caducar (o ya caducada, si no es una red local), o una fuente de respaldo demasiado vieja.
  *
  * Uso: php scripts/published-schedule.php [--kept=red,red] [--today=AAAA-MM-DD] [--summary=fichero]
  * Con --summary, la tabla se añade a ese fichero (el resumen de la ejecución) en vez de salir por pantalla.
